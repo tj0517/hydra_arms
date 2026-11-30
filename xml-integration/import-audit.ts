@@ -8,6 +8,7 @@
  *                 in exactly one parameter (calibre, diameter, magnification, size)
  *   records     — recordSuppliers: which suppliers a BaseLinker record belongs to
  *   import log  — parseJournalLine, nightKey, summarizeRunLog: the run-bl.sh journal and run logs
+ *   categories  — categoryContradiction, summarizeContradictions: name ↔ Hydra category (HA-2.45)
  *   output      — redactSecrets, toCsv, pickRows
  *
  * Nothing here merges, writes or calls BaseLinker: candidates are lists for a human to judge.
@@ -448,6 +449,132 @@ export function runVerdict(e: JournalEntry): RunVerdict {
   if (r.startsWith('Sync done:')) return 'ok';
   if (/^Matched 0 products/.test(r)) return 'ok_with_errors';
   return 'no_result';
+}
+
+// ── Category contradictions (HA-2.45) ────────────────────────────────────────
+
+/**
+ * Name ↔ category contradictions: a product whose name says one thing and whose Hydra
+ * number says another (a folding knife under "13.1 Noże ze Stałą Klingą"). Terms are
+ * matched on foldText(name) — lower case, Polish letters folded to ASCII.
+ */
+export type ContradictionClass =
+  | 'accessory_in_knives'
+  | 'folding_in_fixed'
+  | 'fixed_in_folding'
+  | 'kitchen_in_knives'
+  | 'ammo_accessory_in_firearm'
+  | 'root_00';
+
+interface ContradictionRule {
+  id: ContradictionClass;
+  label: string;
+  /** the Hydra branches the class looks inside */
+  branches: readonly string[];
+  /** a name contradicts the branch when it matches */
+  terms: RegExp;
+}
+
+/** Hydra number without leading zeros per segment: "01" → "1", "00" → "0". */
+function normHydra(num: string): string {
+  return num.trim().split('.').map((seg) => seg.replace(/^0+(?=\d)/, '')).join('.');
+}
+
+/** True when `num` is `branch` itself or any node under it ("13.1" covers "13.1", "13.1.2"). */
+export function inHydraBranch(num: string | null, branch: string): boolean {
+  if (num === null) return false;
+  const n = normHydra(num);
+  const b = normHydra(branch);
+  return n === b || n.startsWith(`${b}.`);
+}
+
+/**
+ * Checked in this order; a product is counted in the first class it hits, so an "Etui na nóż
+ * składany" (a sheath) is an accessory, not a folding knife.
+ */
+export const CONTRADICTION_RULES: readonly ContradictionRule[] = [
+  {
+    id: 'accessory_in_knives',
+    label: 'akcesorium (nie nóż) w nożach 13.1/13.2',
+    branches: ['13.1', '13.2'],
+    // the product noun is the first word: "Klips Civivi…", "Etui na nóż…", "Ostrzałka…"
+    terms: /^(klips|przywieszk|etui|pochw|ostrzalk|ostrzark|osel|nozyczk|brelok|okladzin|smycz|kabur|pokrowi|srub|kamien|lanyard|paracord)/,
+  },
+  {
+    id: 'folding_in_fixed',
+    label: 'nóż składany/automatyczny w 13.1 (stała klinga)',
+    branches: ['13.1'],
+    terms: /skladan|\bfolder\b|scyzoryk|\botf\b|automatyczn|sprezynow|motyl|balisong/,
+  },
+  {
+    id: 'fixed_in_folding',
+    label: 'nóż ze stałą klingą w 13.2 (składane)',
+    branches: ['13.2'],
+    terms: /stal(a|e|ej|ym) (klinga|klinge|klingi|ostrze|glownia)|\bfixed\b|\bfixie\b|full ?tang/,
+  },
+  {
+    id: 'kitchen_in_knives',
+    label: 'nóż kuchenny w nożach 13.1/13.2',
+    branches: ['13.1', '13.2'],
+    terms: /kuchenn|japonsk|santoku|\bchef\b|\bdeba\b|obierak|do warzyw|do pieczywa|do chleba|do miesa|do ryb|sashimi|nakiri|steak|tasak/,
+  },
+  {
+    id: 'ammo_accessory_in_firearm',
+    label: 'amunicja/akcesorium w broni palnej 01',
+    branches: ['1'],
+    terms: /amunicj|\bnaboj|magazyn|kabur|pokrowi|futeral|lunet|sprezyn|\bspust|muszk|szczerbin|okladzin|tlumik|komin(ek|ki)|\bklucz|gilz|\bsrut|\bsrub|\bbeben|\bbebna|\blufa\b/,
+  },
+];
+
+export const CONTRADICTION_LABEL: Record<ContradictionClass, string> = {
+  ...(Object.fromEntries(CONTRADICTION_RULES.map((r) => [r.id, r.label])) as Record<Exclude<ContradictionClass, 'root_00'>, string>),
+  root_00: 'w korzeniu „00. DO PRZYPISANIA” / bez numeru',
+};
+
+/** The first contradiction class a product falls in, or null when name and category agree. */
+export function categoryContradiction(name: string, hydraNum: string | null): ContradictionClass | null {
+  if (hydraNum === null || normHydra(hydraNum) === '0') return 'root_00';
+  const folded = foldText(name).replace(/\s+/g, ' ').trim();
+  for (const r of CONTRADICTION_RULES) {
+    if (r.branches.some((b) => inHydraBranch(hydraNum, b)) && r.terms.test(folded)) return r.id;
+  }
+  return null;
+}
+
+export interface ContradictionItem {
+  supplier: string;
+  name: string;
+  hydraNum: string | null;
+  /** the map entry that gave the number (resolve-category.ts categorySource), null = unknown */
+  source: string | null;
+}
+
+export interface ContradictionGroup {
+  cls: ContradictionClass;
+  supplier: string;
+  source: string;
+  count: number;
+  /** up to 3 names, alphabetical — stable across runs */
+  examples: string[];
+}
+
+/** Contradictions grouped by class × supplier × source, biggest first within a class. */
+export function summarizeContradictions(items: readonly ContradictionItem[]): ContradictionGroup[] {
+  const order = [...CONTRADICTION_RULES.map((r) => r.id), 'root_00'] as ContradictionClass[];
+  const groups = new Map<string, ContradictionGroup & { names: string[] }>();
+  for (const i of items) {
+    const cls = categoryContradiction(i.name, i.hydraNum);
+    if (!cls) continue;
+    const source = i.source ?? 'brak trafienia w mapie';
+    const key = `${cls}\u0000${i.supplier}\u0000${source}`;
+    const g = groups.get(key) ?? { cls, supplier: i.supplier, source, count: 0, examples: [], names: [] };
+    g.count++;
+    g.names.push(i.name);
+    groups.set(key, g);
+  }
+  return [...groups.values()]
+    .map(({ names, ...g }) => ({ ...g, examples: [...names].sort((a, b) => a.localeCompare(b, 'pl')).slice(0, 3) }))
+    .sort((a, b) => order.indexOf(a.cls) - order.indexOf(b.cls) || a.supplier.localeCompare(b.supplier) || b.count - a.count || a.source.localeCompare(b.source));
 }
 
 // ── Output ───────────────────────────────────────────────────────────────────

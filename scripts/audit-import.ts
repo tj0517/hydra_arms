@@ -18,6 +18,13 @@
  *   --nights       how many cron nights section G covers (default 7)
  *   --suppliers    which suppliers to audit (default: all three)
  *
+ * Category mode (HA-2.45) — feed files only, no BaseLinker, no network, no env needed:
+ *   npx tsx scripts/audit-import.ts --categories --out <dir> --from-file=<connector>:<path>…
+ *     [--suppliers=kolba,sharg] [--compare-map=<old category-map.json>] [--example=<name>]…
+ *   name ↔ category contradictions of the products the import admits, with the map entry that
+ *   gave each category; with --compare-map also "product, old → new category" for every admitted
+ *   product whose number differs between the old map and the current one.
+ *
  *   Smoke test without network or BaseLinker:
  *   BASELINKER_MOCK=true npx tsx scripts/audit-import.ts --out <dir> \
  *     --from-file=kolba:<file> --from-file=sharg:<file> --from-file=spechurt:<file> --logs=<dir>
@@ -48,7 +55,7 @@ if (mockFlagFromShell !== undefined) process.env.BASELINKER_MOCK = mockFlagFromS
 import type { NormalizedProduct } from '../xml-integration/types';
 import { filterProduct, type FilterReason } from '../xml-integration/assortment-filter';
 import { ASSORTMENT_RULES } from '../xml-integration/assortment-rules';
-import { resolveCategory, type CategoryMapFile, type HydraTreeLike, type StatusTag } from '../xml-integration/resolve-category';
+import { categorySource, resolveCategory, type CategoryMapFile, type HydraTreeLike, type StatusTag } from '../xml-integration/resolve-category';
 import {
   IMPORT_OWNED_TAGS,
   TAG_AGE_18,
@@ -76,7 +83,9 @@ import {
   type Supplier,
 } from '../xml-integration/bl-match-key';
 import {
+  CONTRADICTION_LABEL,
   GAP_SOURCE_LABEL,
+  categoryContradiction,
   duplicateCandidates,
   gapSource,
   isSharedRecord,
@@ -87,10 +96,12 @@ import {
   recordSuppliers,
   redactSecrets,
   runVerdict,
+  summarizeContradictions,
   summarizeRunLog,
   toCsv,
   variantGroupCandidates,
   type CatalogueItem,
+  type ContradictionItem,
   type GapSource,
   type JournalEntry,
   type NameIssue,
@@ -111,6 +122,8 @@ import {
 const USAGE = `Usage:
   npx tsx scripts/audit-import.ts --out <dir> [--from-file=<connector>:<path>]…
     [--logs=<dir>] [--cron-stderr=<file>] [--nights=7] [--suppliers=kolba,sharg,spechurt]
+  npx tsx scripts/audit-import.ts --categories --out <dir> --from-file=<connector>:<path>…
+    [--suppliers=kolba,sharg] [--compare-map=<old category-map.json>] [--example=<name>]…
 Read-only: BaseLinker reads through src/lib/baselinker/readonly.ts only; writes only into --out.`;
 
 const MAX_CSV_ROWS = 50;
@@ -210,6 +223,10 @@ interface Args {
   cronStderr: string | null;
   nights: number;
   suppliers: Supplier[];
+  /** HA-2.45: category mode — feed files only */
+  categories: boolean;
+  compareMap: string | null;
+  examples: string[];
 }
 
 const isSupplier = (s: string): s is Supplier => (SUPPLIERS as readonly string[]).includes(s);
@@ -225,6 +242,9 @@ function parseArgs(argv: string[]): Args {
   let cronStderr: string | null = null;
   let nights = 7;
   let suppliers: Supplier[] = [...SUPPLIERS];
+  let categories = false;
+  let compareMap: string | null = null;
+  const examples: string[] = [];
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     const value = (name: string) => (a === `--${name}` ? argv[++i] : a.slice(`--${name}=`.length));
@@ -242,14 +262,21 @@ function parseArgs(argv: string[]): Args {
       const list = a.slice('--suppliers='.length).split(',').map((s) => s.trim()).filter(Boolean);
       if (list.length === 0 || !list.every(isSupplier)) fail('--suppliers=kolba,sharg,spechurt');
       suppliers = list as Supplier[];
-    } else fail(`unknown argument: ${a}\n${USAGE}`);
+    } else if (a === '--categories') categories = true;
+    else if (a.startsWith('--compare-map=')) compareMap = path.resolve(a.slice('--compare-map='.length));
+    else if (a.startsWith('--example=')) examples.push(a.slice('--example='.length));
+    else fail(`unknown argument: ${a}\n${USAGE}`);
   }
   if (!out) fail(`--out <dir> is required\n${USAGE}`);
   if (!Number.isInteger(nights) || nights < 1) fail('--nights must be a positive whole number');
   const home = os.homedir();
   if (logs === null && fs.existsSync(path.join(home, 'logs'))) logs = path.join(home, 'logs');
   if (cronStderr === null && fs.existsSync(path.join(home, 'cron-stderr.log'))) cronStderr = path.join(home, 'cron-stderr.log');
-  return { out: path.resolve(out), fromFile, logs, cronStderr, nights, suppliers };
+  if (categories) {
+    const missing = suppliers.filter((s) => !fromFile.has(s));
+    if (missing.length) fail(`--categories reads feed files only — add --from-file for: ${missing.join(', ')} (or narrow --suppliers)`);
+  } else if (compareMap || examples.length) fail('--compare-map and --example work only with --categories');
+  return { out: path.resolve(out), fromFile, logs, cronStderr, nights, suppliers, categories, compareMap, examples };
 }
 
 // ── BaseLinker (read-only) ───────────────────────────────────────────────────
@@ -446,6 +473,8 @@ interface FeedItem {
   hasDescription: boolean;
   supplierCategory: string;
   hydraNum: string | null;
+  /** the category-map.json entry that gave hydraNum (HA-2.45), null = no match */
+  categorySource: string | null;
   status: StatusTag;
   computedTags: string[];
   admitted: boolean;
@@ -496,10 +525,12 @@ function sellingPrice(p: NormalizedProduct, markupPct: number): { price: number;
 async function loadFeed(
   supplier: Supplier,
   file: string | undefined,
-  cfg: Config,
-  bl: BLState,
+  cfg: Pick<Config, 'markup' | 'hydraWarehouse'>,
+  bl: BLState | null,
   categoryMap: CategoryMapFile,
   tree: HydraTreeJson,
+  /** HA-2.45: called for every parsed product, e.g. to resolve it against a second map */
+  onItem?: (p: NormalizedProduct, item: FeedItem) => void,
 ): Promise<FeedResult> {
   // Connector configs build feed URLs from env at module load, so dotenv must run first
   const { connectors } = await import('../xml-integration/connectors');
@@ -554,14 +585,14 @@ async function loadFeed(
   const markup = cfg.markup[supplier];
   for (const p of products) {
     const r = resolveCategory(p, categoryMap, tree, unknownNums);
-    const match = findBLMatch(bl.index, supplier, p.ean, p.connector_sku);
-    const ownStock = match && cfg.hydraWarehouse ? (bl.records.get(match.id)?.stock[cfg.hydraWarehouse] ?? 0) : 0;
+    const match = bl ? findBLMatch(bl.index, supplier, p.ean, p.connector_sku) : null;
+    const ownStock = bl && match && cfg.hydraWarehouse ? (bl.records.get(match.id)?.stock[cfg.hydraWarehouse] ?? 0) : 0;
     const sp = markup !== null ? sellingPrice(p, markup) : null;
     // Filter price as in the dry-run: purchase + markup, purchase/gross when the markup is unknown
     const filterPrice = sp ? sp.price : (p.price_purchase ?? p.price_gross);
     const fr = filterProduct(p, r.hydraNum, p.stock ?? 0, ownStock, filterPrice, ASSORTMENT_RULES);
     const variantEans = p.variants.map((v) => (v.ean ?? '').trim()).filter(Boolean);
-    result.items.push({
+    const item: FeedItem = {
       supplier,
       id: p.connector_product_id,
       sku: (p.connector_sku ?? '').trim(),
@@ -579,6 +610,7 @@ async function loadFeed(
       hasDescription: (p.description_html ?? '').replace(/<[^>]*>|&lt;[^&]*&gt;/g, '').trim().length > 0,
       supplierCategory: p.supplier_category_name ?? '',
       hydraNum: r.hydraNum,
+      categorySource: r.hydraNum ? categorySource(p, categoryMap).source : null,
       status: r.status,
       computedTags: computeImportTags(r),
       admitted: fr.allowed,
@@ -589,11 +621,13 @@ async function loadFeed(
       variantNames: p.variants.slice(0, 6).map((v) => v.variant_name),
       blId: match?.id,
       via: match?.via,
-    });
+    };
+    result.items.push(item);
+    onItem?.(p, item);
   }
   result.ok = true;
   result.unknownNums = [...unknownNums].sort();
-  log(`  admitted by the assortment filter: ${result.items.filter((i) => i.admitted).length}, matched in BL: ${result.items.filter((i) => i.blId !== undefined).length}`);
+  log(`  admitted by the assortment filter: ${result.items.filter((i) => i.admitted).length}${bl ? `, matched in BL: ${result.items.filter((i) => i.blId !== undefined).length}` : ''}`);
   return result;
 }
 
@@ -1429,10 +1463,186 @@ function summary(ctx: Ctx): string[] {
   ];
 }
 
+// ── Category mode (HA-2.45): name ↔ category, feed files only ──────────────────
+
+interface Move {
+  supplier: Supplier;
+  name: string;
+  supplierCategory: string;
+  oldNum: string | null;
+  newNum: string | null;
+  oldAdmitted: boolean;
+  newAdmitted: boolean;
+  newSource: string | null;
+}
+
+/** What the next nightly import does with a product whose number changes. */
+function moveKind(m: Move): string {
+  if (m.oldAdmitted && m.newAdmitted) return 'zmieni kategorię w BL';
+  if (m.newAdmitted) return 'nowy w imporcie (utworzy/zaktualizuje rekord)';
+  return 'wypada z importu (rekord w BL zostaje ze starą kategorią)';
+}
+
+async function categoryAudit(args: Args): Promise<void> {
+  const started = new Date();
+  log('Category audit (HA-2.45) — feed files only: no BaseLinker, no network');
+  const root = process.cwd();
+  const treeFile = path.join(root, 'xml-integration/hydra-categories.json');
+  const mapFile = path.join(root, 'xml-integration/category-map.json');
+  if (!fs.existsSync(treeFile) || !fs.existsSync(mapFile)) fail('run from the repo root (xml-integration/hydra-categories.json, category-map.json)');
+  const tree = new HydraTreeJson(JSON.parse(fs.readFileSync(treeFile, 'utf8')) as Record<string, number>);
+  const categoryMap = JSON.parse(fs.readFileSync(mapFile, 'utf8')) as CategoryMapFile;
+  const oldMap = args.compareMap ? (JSON.parse(fs.readFileSync(args.compareMap, 'utf8')) as CategoryMapFile) : null;
+
+  // As on the import server: own Hydra stock unset (0); the markup only matters for a minimum
+  // price, which is 0 (off) — so the filter price is the purchase price, as in the dry-run.
+  const cfg = { markup: { kolba: null, sharg: null, spechurt: null }, hydraWarehouse: null };
+  const moves: Move[] = [];
+  const feeds: FeedResult[] = [];
+  for (const s of args.suppliers) {
+    const onItem = oldMap
+      ? (p: NormalizedProduct, item: FeedItem) => {
+          const old = resolveCategory(p, oldMap, tree, new Set());
+          if (old.hydraNum === item.hydraNum) return;
+          const oldAdmitted = filterProduct(p, old.hydraNum, p.stock ?? 0, 0, p.price_purchase ?? p.price_gross, ASSORTMENT_RULES).allowed;
+          if (!oldAdmitted && !item.admitted) return;
+          moves.push({
+            supplier: s, name: item.name, supplierCategory: item.supplierCategory,
+            oldNum: old.hydraNum, newNum: item.hydraNum, oldAdmitted, newAdmitted: item.admitted, newSource: item.categorySource,
+          });
+        }
+      : undefined;
+    feeds.push(await loadFeed(s, args.fromFile.get(s), cfg, null, categoryMap, tree, onItem));
+  }
+
+  const admitted = feeds.flatMap((f) => f.items.filter((i) => i.admitted));
+  const contra = admitted.map((i): ContradictionItem & { path: string } => ({
+    supplier: i.supplier, name: i.name, hydraNum: i.hydraNum, source: i.categorySource, path: i.supplierCategory,
+  }));
+  const groups = summarizeContradictions(contra);
+  const withClass = contra
+    .map((c) => ({ ...c, cls: categoryContradiction(c.name, c.hydraNum) }))
+    .filter((c) => c.cls !== null);
+
+  let commit = 'unknown';
+  try { commit = execSync('git rev-parse --short HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim(); } catch { /* not a git checkout */ }
+  const branch = (num: string | null, b: string) => num !== null && (num === b || num.startsWith(`${b}.`) || num.replace(/^0/, '') === b);
+  const absent = SUPPLIERS.filter((s) => !args.suppliers.includes(s));
+
+  const md: string[] = [
+    '# Audyt kategorii: nazwa produktu ↔ kategoria Hydry (HA-2.45)',
+    '',
+    `- wykonano: ${started.toISOString()} (UTC), commit \`${commit}\`, tylko odczyt plików feedów — bez BaseLinkera, bez sieci`,
+    `- mapa: \`xml-integration/category-map.json\` z tego commita${oldMap ? `; porównanie ze starą mapą (\`--compare-map\`)` : ''}`,
+    `- feedy: ${feeds.map((f) => f.ok ? `${SUPPLIER_LABEL[f.supplier]} ${f.sizeMb} MB, wygenerowany ${f.generated}, ${fmt(f.items.length)} produktów po filtrze konektora${f.beforeConnectorFilter !== null ? ` (z ${fmt(f.beforeConnectorFilter)})` : ''}` : `${SUPPLIER_LABEL[f.supplier]} **niedostępny: ${f.error}**`).join('; ')}`,
+    ...(absent.length ? [`- **feed niedostępny w tym uruchomieniu:** ${absent.map((s) => SUPPLIER_LABEL[s]).join(', ')} — ta hurtownia nie jest objęta tym raportem`] : []),
+    '- populacja: produkty, które filtr asortymentu przyjmuje dziś (P1 + stan > 0) — dokładnie te, którym nocny import zapisuje kategorię w BL. Klasy sprzeczności i słowa: `xml-integration/import-audit.ts` (`CONTRADICTION_RULES`), sprawdzane po kolei, produkt liczony w pierwszej klasie, w którą trafia.',
+    '',
+    '## 1. Populacja',
+    '',
+    ...table(['hurtownia', 'w feedzie', 'przyjęte przez filtr', 'w 13.1.x', 'w 13.2.x', 'w 01 (broń palna)'],
+      feeds.filter((f) => f.ok).map((f) => {
+        const a = f.items.filter((i) => i.admitted);
+        return [SUPPLIER_LABEL[f.supplier], fmt(f.items.length), fmt(a.length), fmt(a.filter((i) => branch(i.hydraNum, '13.1')).length), fmt(a.filter((i) => branch(i.hydraNum, '13.2')).length), fmt(a.filter((i) => branch(i.hydraNum, '1')).length)];
+      })),
+    '',
+    '## 2. Sprzeczności — klasa × hurtownia',
+    '',
+    ...table(['klasa', ...args.suppliers.map((s) => SUPPLIER_LABEL[s])],
+      (['accessory_in_knives', 'folding_in_fixed', 'fixed_in_folding', 'kitchen_in_knives', 'ammo_accessory_in_firearm', 'root_00'] as const).map((c) => [
+        CONTRADICTION_LABEL[c], ...args.suppliers.map((s) => fmt(withClass.filter((x) => x.cls === c && x.supplier === s).length)),
+      ])),
+    '',
+    '`root_00` jest zawsze 0 w tej populacji: „00” nie jest na liście P1, więc import nie zapisuje produktu bez mapowania (O3 audytu HA-2.37).',
+    '',
+    '## 3. Sprzeczności — źródło przypisania',
+    '',
+    'Źródło = wpis `category-map.json`, który dał numer: `sharg["ścieżka z feedu"]` (słownik ścieżek), `sharg_rules[i]` (reguła nazwowa HA-2.27), `kolba_rules[i]` (reguła po atrybucie/nazwie), `kolba_brands["marka"]`.',
+    '',
+    ...table(['klasa', 'hurtownia', 'źródło przypisania', 'liczba', '3 przykłady'],
+      groups.map((g) => [CONTRADICTION_LABEL[g.cls], SUPPLIER_LABEL[g.supplier as Supplier], `\`${g.source}\``, fmt(g.count), g.examples.join(' · ')])),
+    '',
+    `Pełna lista: \`sprzecznosci.csv\` (${fmt(withClass.length)} wierszy).`,
+    '',
+  ];
+
+  // Where the knives come from — all admitted 13.x products by source, so a fix can be pinned
+  const knifeSources = new Map<string, { supplier: Supplier; source: string; num: string; n: number }>();
+  for (const i of admitted.filter((x) => branch(x.hydraNum, '13'))) {
+    const k = `${i.supplier}|${i.categorySource}|${i.hydraNum}`;
+    const e = knifeSources.get(k) ?? { supplier: i.supplier, source: i.categorySource ?? '—', num: i.hydraNum ?? '—', n: 0 };
+    e.n++;
+    knifeSources.set(k, e);
+  }
+  md.push('## 4. Wszystkie przyjęte produkty w sekcji 13 — źródło przypisania', '',
+    ...table(['hurtownia', 'źródło przypisania', 'numer', 'liczba'],
+      [...knifeSources.values()].sort((a, b) => a.supplier.localeCompare(b.supplier) || b.n - a.n).map((e) => [SUPPLIER_LABEL[e.supplier], `\`${e.source}\``, e.num, fmt(e.n)])),
+    '');
+
+  if (args.examples.length) {
+    md.push('## 5. Wskazane przykłady', '');
+    const rows: Array<Array<string | number>> = [];
+    for (const ex of args.examples) {
+      const hits = feeds.flatMap((f) => f.items).filter((i) => i.name.toLowerCase().includes(ex.toLowerCase()));
+      if (!hits.length) rows.push([ex, '— nie ma w feedach tego uruchomienia', '', '', '', '']);
+      for (const h of hits) {
+        const mv = moves.find((m) => m.supplier === h.supplier && m.name === h.name);
+        rows.push([h.name, SUPPLIER_LABEL[h.supplier], h.supplierCategory, `\`${h.categorySource ?? '—'}\``, mv ? `${mv.oldNum ?? '—'} → ${mv.newNum ?? '—'}` : (h.hydraNum ?? '—'), h.admitted ? 'tak' : `nie (${h.reason})`]);
+      }
+    }
+    md.push(...table(['nazwa', 'hurtownia', 'ścieżka w feedzie', 'źródło', oldMap ? 'numer (stara → nowa mapa)' : 'numer', 'przyjęty'], rows), '');
+  }
+
+  const files: Array<{ name: string; content: string }> = [{
+    name: 'sprzecznosci.csv',
+    content: toCsv(['klasa', 'hurtownia', 'numer_hydry', 'zrodlo_przypisania', 'sciezka_w_feedzie', 'nazwa'],
+      withClass.sort((a, b) => String(a.cls).localeCompare(String(b.cls)) || a.supplier.localeCompare(b.supplier) || a.name.localeCompare(b.name, 'pl'))
+        .map((c) => [c.cls, c.supplier, c.hydraNum ?? '', c.source ?? '', c.path, c.name])),
+  }];
+
+  if (oldMap) {
+    const kinds = [...new Set(moves.map(moveKind))].sort();
+    md.push('## 6. Przesunięcia przy następnym nocnym imporcie (stara mapa → obecna)', '',
+      'Każdy produkt feedu, który filtr przyjmuje przy starej albo nowej mapie i którego numer się zmienia. Liczone resolverem importu na pełnych feedach — nic nie zapisano.', '',
+      ...table(['hurtownia', ...kinds, 'razem'], args.suppliers.map((s) => {
+        const ms = moves.filter((m) => m.supplier === s);
+        return [SUPPLIER_LABEL[s], ...kinds.map((k) => fmt(ms.filter((m) => moveKind(m) === k).length)), fmt(ms.length)];
+      })), '',
+      ...table(['stary numer → nowy', 'hurtownia', 'liczba'], (() => {
+        const by = new Map<string, number>();
+        for (const m of moves) { const k = `${m.oldNum ?? '—'} → ${m.newNum ?? '—'}|${m.supplier}`; by.set(k, (by.get(k) ?? 0) + 1); }
+        return [...by.entries()].sort((a, b) => b[1] - a[1]).map(([k, n]) => { const [mv, s] = k.split('|'); return [mv, SUPPLIER_LABEL[s as Supplier], fmt(n)]; });
+      })()), '',
+      `Pełna lista „produkt, stara → nowa kategoria”: \`przesuniecia.csv\` (${fmt(moves.length)} wierszy).`, '');
+    files.push({
+      name: 'przesuniecia.csv',
+      content: toCsv(['hurtownia', 'nazwa', 'stary_numer', 'nowy_numer', 'co_zrobi_import', 'zrodlo_nowego', 'sciezka_w_feedzie'],
+        moves.sort((a, b) => a.supplier.localeCompare(b.supplier) || a.name.localeCompare(b.name, 'pl'))
+          .map((m) => [m.supplier, m.name, m.oldNum ?? '', m.newNum ?? '', moveKind(m), m.newSource ?? '', m.supplierCategory])),
+    });
+  }
+
+  fs.mkdirSync(args.out, { recursive: true, mode: 0o700 });
+  const written: string[] = [];
+  const write = (name: string, content: string) => {
+    const file = path.join(args.out, name);
+    fs.writeFileSync(file, redactSecrets(content), { mode: 0o644 });
+    written.push(file);
+  };
+  write('raport.md', md.map(redactSecrets).join('\n') + '\n');
+  for (const f of files) write(f.name, f.content);
+  let leaks = 0;
+  for (const f of written) leaks += (fs.readFileSync(f, 'utf8').match(/\b(key|token|client)=(?!<hidden>)|https?:\/\//gi) ?? []).length;
+  log(`\nWritten ${written.length} files to ${args.out}; contradictions ${withClass.length}; moves ${moves.length}`);
+  log(`credential/URL patterns in output: ${leaks}`);
+  if (leaks > 0) fail('output contains credential-like text — delete the directory and report this');
+}
+
 // ── Main ─────────────────────────────────────────────────────────────────────
 
 async function main(): Promise<void> {
   const args = parseArgs(process.argv.slice(2));
+  if (args.categories) return categoryAudit(args);
   const cfg = loadConfig();
   const started = new Date();
   log(`Import audit (HA-2.37) — read-only${cfg.mock ? ' [BASELINKER_MOCK=true]' : ''}`);
