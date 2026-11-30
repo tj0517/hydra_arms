@@ -40,38 +40,57 @@ export interface ResolvedCategory {
   hydraNum: string | null;
 }
 
+/** Where a product's Hydra number came from — the map entry the resolver used (HA-2.45). */
+export interface CategorySource {
+  hydraNum: string | null;
+  forcedReview: boolean;
+  /** e.g. `sharg["…path…"]`, `sharg_rules[3] name~"klucz"`, `kolba_brands["Fox"]`; null = nothing matched */
+  source: string | null;
+}
+
+function describeRule(list: string, i: number, r: CategoryRule): string {
+  const parts: string[] = [];
+  if (r.match.attr) parts.push(`attr="${r.match.attr}"${r.match.value ? `~"${r.match.value}"` : ''}`);
+  if (r.match.name) parts.push(`name~"${r.match.name}"`);
+  return `${list}[${i}] ${parts.join(' ')}`;
+}
+
+/**
+ * The lookup half of resolveCategory: which map entry gives this product its Hydra number.
+ * Same order as the import (rules first, then brand / supplier-path dictionary).
+ */
+export function categorySource(p: NormalizedProduct, map: CategoryMapFile): CategorySource {
+  if (p.connector === 'kolba') {
+    // Rules first (can target deep leaves), brand fallback (usually branch-level)
+    const rules = map.kolba_rules ?? [];
+    const i = rules.findIndex((r) => ruleMatches(r, p));
+    if (i >= 0) return { hydraNum: rules[i].cat, forcedReview: rules[i].review === true, source: describeRule('kolba_rules', i, rules[i]) };
+    if (p.brand && map.kolba_brands?.[p.brand]) {
+      return { hydraNum: map.kolba_brands[p.brand], forcedReview: false, source: `kolba_brands["${p.brand}"]` };
+    }
+    return { hydraNum: null, forcedReview: false, source: null };
+  }
+  // Sharg: name rules first (first match wins) — they split supplier paths the
+  // dictionary cannot tell apart; a rule's `paths` keeps it off every other path
+  if (p.connector === 'sharg') {
+    const rules = map.sharg_rules ?? [];
+    const i = rules.findIndex((r) => shargRuleMatches(r, p));
+    if (i >= 0) return { hydraNum: rules[i].cat, forcedReview: rules[i].review === true, source: describeRule('sharg_rules', i, rules[i]) };
+  }
+  const dict = (map[p.connector as 'sharg' | 'spechurt'] ?? {}) as Record<string, string>;
+  if (p.supplier_category_name && dict[p.supplier_category_name]) {
+    return { hydraNum: dict[p.supplier_category_name], forcedReview: false, source: `${p.connector}["${p.supplier_category_name}"]` };
+  }
+  return { hydraNum: null, forcedReview: false, source: null };
+}
+
 export function resolveCategory(
   p: NormalizedProduct,
   map: CategoryMapFile,
   tree: HydraTreeLike,
   unknownNums: Set<string>,
 ): ResolvedCategory {
-  let hydraNum: string | null = null;
-  let forcedReview = false;
-
-  if (p.connector === 'kolba') {
-    // Rules first (can target deep leaves), brand fallback (usually branch-level)
-    const rule = (map.kolba_rules ?? []).find((r) => ruleMatches(r, p));
-    if (rule) {
-      hydraNum = rule.cat;
-      forcedReview = rule.review === true;
-    } else if (p.brand && map.kolba_brands?.[p.brand]) {
-      hydraNum = map.kolba_brands[p.brand];
-    }
-  } else {
-    // Sharg: name rules first (first match wins) — they split supplier paths the
-    // dictionary cannot tell apart; a rule's `paths` keeps it off every other path
-    const rule = p.connector === 'sharg'
-      ? (map.sharg_rules ?? []).find((r) => shargRuleMatches(r, p))
-      : undefined;
-    const dict = (map[p.connector as 'sharg' | 'spechurt'] ?? {}) as Record<string, string>;
-    if (rule) {
-      hydraNum = rule.cat;
-      forcedReview = rule.review === true;
-    } else if (p.supplier_category_name && dict[p.supplier_category_name]) {
-      hydraNum = dict[p.supplier_category_name];
-    }
-  }
+  const { hydraNum, forcedReview } = categorySource(p, map);
 
   if (!hydraNum) {
     return { categoryId: tree.unassignedId, status: 'flag', hydraNum: null };

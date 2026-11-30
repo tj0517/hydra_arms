@@ -478,3 +478,25 @@ test('sharg_rules guard: every 04 part-rule keyword is excluded by the „rewolw
     assert.equal(r.status, 'review');
   }
 });
+
+// ── HA-2.45: categorySource — which map entry gave the number ───────────────────────────────
+
+test('categorySource names the map entry: Sharg path dictionary, Sharg name rule, Kolba rule, Kolba brand, no match', async () => {
+  const { categorySource } = await import('../resolve-category');
+  const map = {
+    sharg: { 'Artykuły dla dorosłych > Broń > Noże szturmowe': '13.1.1' },
+    sharg_rules: [{ paths: ['P'], match: { name: 'klucz' }, cat: '7.3.1', review: true }],
+    kolba_rules: [{ match: { attr: 'Typ noża', value: 'składany' }, cat: '13.2' }],
+    kolba_brands: { Fox: '13' },
+  };
+  const sharg = (name: string, path: string) => ({ ...fakeProduct(name), connector: 'sharg' as const, supplier_category_name: path });
+  assert.deepEqual(categorySource(sharg('Nóż składany TOKISU Tactical, Black G10, Satin (18685)', 'Artykuły dla dorosłych > Broń > Noże szturmowe'), map),
+    { hydraNum: '13.1.1', forcedReview: false, source: 'sharg["Artykuły dla dorosłych > Broń > Noże szturmowe"]' });
+  assert.deepEqual(categorySource(sharg('Klucz do kominków', 'P'), map),
+    { hydraNum: '7.3.1', forcedReview: true, source: 'sharg_rules[0] name~"klucz"' });
+  assert.deepEqual(categorySource(fakeProduct('Nóż X', { 'Typ noża': 'Składany' }), map),
+    { hydraNum: '13.2', forcedReview: false, source: 'kolba_rules[0] attr="Typ noża"~"składany"' });
+  assert.deepEqual(categorySource({ ...fakeProduct('Nóż Y'), brand: 'Fox' }, map),
+    { hydraNum: '13', forcedReview: false, source: 'kolba_brands["Fox"]' });
+  assert.deepEqual(categorySource(sharg('Coś', 'Nieznana'), map), { hydraNum: null, forcedReview: false, source: null });
+});

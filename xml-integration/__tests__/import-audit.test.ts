@@ -10,7 +10,10 @@ import assert from 'node:assert/strict';
 import * as fs from 'fs';
 import * as path from 'path';
 import {
+  categoryContradiction,
   decodeEntities,
+  inHydraBranch,
+  summarizeContradictions,
   duplicateCandidates,
   extractVariantAttrs,
   gapSource,
@@ -253,4 +256,109 @@ test('gapSource: weight in the feed, BL 0 — accepted by the filter → import;
   assert.equal(gapSource([{ admitted: true, weightG: null }], noWeight), 'feed');
   assert.equal(gapSource([], noWeight), 'orphan');
   assert.equal(gapSource([{ admitted: false }]), 'outside_filter', 'a check without a feed counterpart');
+});
+
+// ── HA-2.45: name ↔ category contradictions (names from the 2026-11-30 Sharg feed) ───────────
+
+const TOKISU = 'Nóż składany TOKISU Tactical, Black G10, Satin (18685)';
+
+test('inHydraBranch: a branch covers itself and its nodes, leading zeros ignored', () => {
+  assert.equal(inHydraBranch('13.1', '13.1'), true);
+  assert.equal(inHydraBranch('13.1.1', '13.1'), true);
+  assert.equal(inHydraBranch('13.10', '13.1'), false);
+  assert.equal(inHydraBranch('13.2', '13.1'), false);
+  assert.equal(inHydraBranch('01', '1'), true);
+  assert.equal(inHydraBranch('1.4', '1'), true);
+  assert.equal(inHydraBranch('11.1.3', '1'), false);
+  assert.equal(inHydraBranch(null, '13'), false);
+});
+
+test('categoryContradiction folding_in_fixed: folding, OTF, automatic, penknife names in 13.1.x', () => {
+  for (const name of [
+    TOKISU,
+    'Nóż automatyczny Dulotec OTF Aluminium / Carbon Fiber, Two-Tone Finish 3Cr13MoV (K183A)',
+    'Scyzoryk Fox Vulpis Black Aluminium, Polished N690Co (FX-VP108 BK)',
+    'Nóż sprężynowy Frank Beltrame Switch Bayonet w/Serigraphy 23cm (FB 23/SGB)',
+    'Nóż motylkowy Fox PHI Black PVD Titanium, Black PVD M390 by Vincenzo Fiore (FX-570 TiB)',
+    'Nóż Puma Solingen Tactic Drop Point 83 mm Folder - 315711',
+  ]) {
+    assert.equal(categoryContradiction(name, '13.1.1'), 'folding_in_fixed', name);
+    assert.equal(categoryContradiction(name, '13.2'), null, `${name} — fine in 13.2`);
+  }
+});
+
+test('categoryContradiction fixed_in_folding: fixed-blade terms in 13.2.x; „stal nierdzewna” is steel, not a fixed blade', () => {
+  for (const name of [
+    'Nóż Muela Full Tang Olive Wood, Satin X50CrMoV15 (JABALI-21OL)',
+    'Nóż Civivi Elementum Fixed Tactical Black G10, Black Stonewashed D2 (C2105A)',
+    'Nóż Kubey JL Drop Point Fixie Polished Ultem, Bead Blasted 14C28N by Justin Lundquist (KU356C)',
+  ]) {
+    assert.equal(categoryContradiction(name, '13.2'), 'fixed_in_folding', name);
+    assert.equal(categoryContradiction(name, '13.1.1'), null, `${name} — fine in 13.1.1`);
+  }
+  assert.equal(categoryContradiction("Nóż Lindbloms Craftman's Knife Blue Stal Nierdzewna 115mm (6000 FORCE)", '13.2'), null);
+});
+
+test('categoryContradiction accessory_in_knives wins over folding words in the same name', () => {
+  for (const name of [
+    'Etui na nóż FOX Ballistic Nylon 105mm (47CM10)',
+    'Przywieszka do noża M-Tac Cuboid Skull Black/Coyote paracord (10285205)',
+    'Klips Civivi 2 szt. Flamed Blue/Golden Titanium 50mm/55mm (T002B)',
+    'Ostrzałka diamentowa BlackFox Folding Oval (BF-300)',
+    'Brelok do kluczy Herbertz CJH Smart Key Ring (271300)',
+  ]) assert.equal(categoryContradiction(name, '13.1.1'), 'accessory_in_knives', name);
+  // a knife whose name mentions a sheath is still a knife
+  assert.equal(categoryContradiction('Nóż survivalowy Fox Outdoor 30 cm ze skórzaną pochewką', '13.1.2'), null);
+});
+
+test('categoryContradiction kitchen_in_knives: kitchen knives in 13.1.x', () => {
+  for (const name of [
+    'Due Cigni Classic nóż do warzyw 100mm (2C 750/10)',
+    'Nóż Kasumi Tora Chef, MoVa  200mm (36851)',
+    'Herbertz japoński nóż kuchenny Petty 129mm (349813)',
+  ]) assert.equal(categoryContradiction(name, '13.1.1'), 'kitchen_in_knives', name);
+});
+
+test('categoryContradiction ammo_accessory_in_firearm and root_00', () => {
+  assert.equal(categoryContradiction('Amunicja myśliwska kulowa PMC kal. 270 Win PSP 130 GR op. 20 szt', '1.2.1'), 'ammo_accessory_in_firearm');
+  assert.equal(categoryContradiction('Amunicja myśliwska kulowa PMC kal. 270 Win PSP 130 GR op. 20 szt', '2.2'), null);
+  assert.equal(categoryContradiction('Sprężyna główna rewolwer Pietta 1858 Remington New Model Army / Navy (446)', '1.4'), 'ammo_accessory_in_firearm');
+  assert.equal(categoryContradiction('Rewolwer Pietta 1858 Remington New Model Army Steel .44 (RGA44)', '1.4'), null);
+  assert.equal(categoryContradiction('Cokolwiek', null), 'root_00');
+  assert.equal(categoryContradiction('Cokolwiek', '00'), 'root_00');
+});
+
+test('categoryContradiction: consistent names stay clean', () => {
+  for (const [name, num] of [
+    ['Nóż LionSteel Bushcraft Olive Wood, Satin Blade (M3 UL)', '13.1.1'],
+    ['Nóż taktyczny Condor Operator Bowie', '13.1.1'],
+    ['Nóż składany Joker JKR0862', '13.2'],
+    ['Scyzoryk Victorinox Spartan', '13.2'],
+  ] as const) assert.equal(categoryContradiction(name, num), null, name);
+});
+
+test('summarizeContradictions: class × supplier × source, count, 3 alphabetical examples, clean items skipped', () => {
+  const src = 'sharg["Artykuły dla dorosłych > Broń > Noże szturmowe"]';
+  const groups = summarizeContradictions([
+    { supplier: 'sharg', name: TOKISU, hydraNum: '13.1.1', source: src },
+    { supplier: 'sharg', name: 'Nóż automatyczny Dulotec OTF (K183A)', hydraNum: '13.1.1', source: src },
+    { supplier: 'sharg', name: 'Nóż składany Antonini Old Bear (9306)', hydraNum: '13.1.1', source: src },
+    { supplier: 'sharg', name: 'Nóż składany Civivi Baby Banter (C19068S-1)', hydraNum: '13.1.1', source: src },
+    { supplier: 'sharg', name: 'Etui na nóż FOX Ballistic Nylon 105mm (47CM10)', hydraNum: '13.1.1', source: src },
+    { supplier: 'sharg', name: 'Nóż LionSteel Bushcraft Olive Wood (M3 UL)', hydraNum: '13.1.1', source: src },
+    { supplier: 'kolba', name: 'Nóż składany Joker JKR0862', hydraNum: '13.2', source: 'kolba_rules[101] name~"nóż składan"' },
+    { supplier: 'kolba', name: 'Bez mapowania', hydraNum: null, source: null },
+  ]);
+  assert.deepEqual(groups.map((g) => [g.cls, g.supplier, g.count]), [
+    ['accessory_in_knives', 'sharg', 1],
+    ['folding_in_fixed', 'sharg', 4],
+    ['root_00', 'kolba', 1],
+  ]);
+  assert.equal(groups[1].source, src);
+  assert.deepEqual(groups[1].examples, [
+    'Nóż automatyczny Dulotec OTF (K183A)',
+    'Nóż składany Antonini Old Bear (9306)',
+    'Nóż składany Civivi Baby Banter (C19068S-1)',
+  ]);
+  assert.equal(groups[2].source, 'brak trafienia w mapie');
 });
