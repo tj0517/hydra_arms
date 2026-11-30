@@ -50,3 +50,6 @@ Klient znalazł składany nóż w kategorii „Noże ze stałą klingą”. Bł�
 
 ## Notatki z realizacji
 - 2026-11-30 tj (wf-plan): z uwag klienta (pkt 12). Opisy dostawców (pkt 5) odłożone.
+- 2026-11-30 agent (STOP — źródło przypisania): `shop_products` nie przechowuje kategorii z feedu dostawcy (`source_warehouse`/`connector` puste w 7 380 wierszach, hurtownia tylko z prefiksu SKU), więc nie da się ustalić, który wpis mapy/reguła dał 13.1.1 dla 1 153 aktywnych produktów Sharga z nazwą „składan/folder/scyzoryk/OTF/automatyczn”. Opcje: (1) feedy z serwera importu + tryb audytu czytający tylko pliki, (2) pobranie feedu Sharga z WSL tokenem z `.env.local`, (3) tylko nazwy, źródło „prawdopodobne”.
+- 2026-11-30 tj: **decyzja — opcja 1.** tj pobiera feedy Kolby, Sharga i Spechurtu na serwerze importu i kopiuje je na maszynę agenta do katalogu poza repo; agent dokłada do audytu tryb kategorii czytający wyłącznie lokalne pliki (bez BaseLinkera, bez sieci). Pliki feedów nigdy nie trafiają do repo — weryfikacja obejmuje `git status --porcelain` bez żadnego pliku feedu.
+- 2026-11-30 tj: **przykład klienta** — nikt nie zna nazwy produktu, który zgłosił klient. Jako przypadek reprezentatywny przypięty „Nóż składany TOKISU Tactical, Black G10, Satin (18685)” (Sharg, aktywny, dziś w 13.1.1 — odczyt prod 2026-11-30); test red proof idzie na tej nazwie.
