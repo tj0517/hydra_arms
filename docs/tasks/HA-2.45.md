@@ -1,12 +1,12 @@
 ---
 id: HA-2.45
 title: Audyt przypisań kategorii po imporcie i poprawki reguł mapowania (np. nóż składany w „Nożach ze stałą klingą”)
-status: todo
+status: in_progress
 difficulty: M
-model: null
+model: claude-opus-5-5
 model_approved: null
 effort: null
-branch: null
+branch: feat/ha-2.45-category-audit
 due: null
 depends_on: []
 blocked_by_questions: []
