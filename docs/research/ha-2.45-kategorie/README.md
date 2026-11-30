@@ -134,9 +134,9 @@ NODE_OPTIONS=--max-old-space-size=8192 npx tsx scripts/audit-import.ts --categor
 | hurtownia | zmieni kategorię w BL | nowy w imporcie | wypada z importu | razem |
 |---|---|---|---|---|
 | Kolba | 0 | 0 | 0 | **0** |
-| Sharg | 1118 | 0 | 0 | **1118** |
+| Sharg | 1117 | 0 | 0 | **1117** |
 | Spechurt | — | — | — | feed niedostępny (reguły D1 dotyczą tylko ścieżki Sharga — Spechurt bez zmian z konstrukcji) |
 
-Wszystkie 1118 to `13.1.1 → 13.2`, źródła: `składan` 992, `scyzoryk` 34, `sprężynow` 31, `otf` 30, `motyl` 14, `automatyczn` 12, `folder` 5. Pełna lista „produkt, stara → nowa kategoria”: `audyt/przesuniecia.csv`. Przesunięte = dokładnie klasa „składany w 13.1” sprzed poprawki (1118 → 0); akcesoria (79) i kuchenne (34) bez zmian — `audyt/sprzecznosci.csv` (113 wierszy po poprawce). Przykład klienta: `13.1.1 → 13.2`, źródło `sharg_rules[36] name~"składan"` (sekcja 5 `audyt/raport.md`).
+Wszystkie 1117 to `13.1.1 → 13.2`, źródła: `składan` 991, `scyzoryk` 34, `sprężynow` 31, `otf` 30, `motyl` 14, `automatyczn` 12, `folder` 5. Pełna lista „produkt, stara → nowa kategoria”: `audyt/przesuniecia.csv`. Przesunięte = klasa „składany w 13.1” sprzed poprawki (1118) minus jeden produkt świadomie wykluczony przy odbiorze PR #72 (tj 2026-11-30): „Zestaw składanych sztućców kempingowych Barbaric (11022)” — reguła `składan` ma `excludeName: ["sztućc"]`, sztućce zostają w 13.1.1 i w `sprzecznosci.csv` figurują jako `folding_in_fixed` (fałszywy alarm klasyfikatora: słowo „składanych”, ale to nie nóż). Akcesoria (79) i kuchenne (34) bez zmian — `audyt/sprzecznosci.csv` (114 wierszy po poprawce = 79 + 34 + sztućce). Przykład klienta: `13.1.1 → 13.2`, źródło `sharg_rules[36] name~"składan"` (sekcja 5 `audyt/raport.md`).
 
 Widoczność w sklepie: BL zmieni się przy pierwszym nocnym imporcie Sharga po wdrożeniu reguł na serwer (tj); sklep pokaże to dopiero, gdy ruszy sync BL→Supabase (stoi od 2026-10-19 — deferred).

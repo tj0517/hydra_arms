@@ -539,6 +539,8 @@ test('HA-2.45 traps: fixed blades, accessories, kitchen knives and brand-only na
     'Przywieszka do noża M-Tac Cuboid Skull Black/Coyote paracord (10285205)',
     'Due Cigni Classic nóż do warzyw 100mm (2C 750/10)',
     'Nóż Spyderco Ambitious G-10 Black Plain (C148GP)',
+    // review PR #72 (tj 2026-11-30): folding cutlery is not a knife — „składan” excludes „sztućc”
+    'Zestaw składanych sztućców kempingowych Barbaric (11022)',
   ]) {
     const r = resolveSharg(name, SHARG_KNIVES_PATH);
     assert.deepEqual([r.hydraNum, r.status], ['13.1.1', 'auto'], name);
