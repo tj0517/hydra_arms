@@ -1,7 +1,7 @@
 ---
 id: HA-2.45
 title: Audyt przypisań kategorii po imporcie i poprawki reguł mapowania (np. nóż składany w „Nożach ze stałą klingą”)
-status: in_progress
+status: review
 difficulty: M
 model: claude-opus-5-5
 model_approved: null
@@ -54,3 +54,6 @@ Klient znalazł składany nóż w kategorii „Noże ze stałą klingą”. Bł�
 - 2026-11-30 tj: **decyzja — opcja 1.** tj pobiera feedy Kolby, Sharga i Spechurtu na serwerze importu i kopiuje je na maszynę agenta do katalogu poza repo; agent dokłada do audytu tryb kategorii czytający wyłącznie lokalne pliki (bez BaseLinkera, bez sieci). Pliki feedów nigdy nie trafiają do repo — weryfikacja obejmuje `git status --porcelain` bez żadnego pliku feedu.
 - 2026-11-30 tj: **przykład klienta** — nikt nie zna nazwy produktu, który zgłosił klient. Jako przypadek reprezentatywny przypięty „Nóż składany TOKISU Tactical, Black G10, Satin (18685)” (Sharg, aktywny, dziś w 13.1.1 — odczyt prod 2026-11-30); test red proof idzie na tej nazwie.
 - 2026-11-30 tj: feedy Kolby i Sharga skopiowane (przez Maca) do katalogu poza repo na maszynie agenta; **Spechurt zwrócił HTTP 404 z serwera importu**. **Decyzja:** HA-2.45 idzie dalej na Kolbie i Shargu; Spechurt raportowany wyłącznie z odczytu bazy (1 aktywny produkt w 13.1.x, bez sprzeczności) i oznaczony w raporcie „feed niedostępny”. 404 Spechurtu — osobna pozycja w `docs/deferred-tasks.md`, bez diagnozy w tym zadaniu.
+- 2026-11-30 agent (STOP 1): raport `docs/research/ha-2.45-kategorie/` — jedyne źródło sprzeczności to wpis słownika `sharg["Artykuły dla dorosłych > Broń > Noże szturmowe"] → 13.1.1` (1719 przyjętych produktów każdego rodzaju); Kolba 0 sprzeczności, Spechurt 0 (z bazy).
+- 2026-11-30 tj: **D1 = A** — reguła nazwowa Sharga przypięta do ścieżki „Noże szturmowe” wysyła nazwy składanych/automatycznych/scyzoryków do 13.2; bez nowych kategorii na liście P1. **D2 = A** — akcesoria i noże kuchenne zostają w 13.1.1, lista w `docs/deferred-tasks.md` pod HA-2.24. **D3** — przyjęte jak w propozycji: obie opcje (feed parametrów Sharga / prośba do Sharga o rozdzielenie ścieżki) w deferred, bez reguł po marce. tj sprawdził u siebie: listing kategorii obejmuje produkty potomków (`src/lib/shop/listing.ts:178`), a `approved` przeżywa reimport (`import-tags.ts`).
+- 2026-11-30 agent: D1 wdrożone (8 reguł `sharg_rules`, `cat: "13.2"`); dry-run na feedach: Sharg 1118 × `13.1.1 → 13.2`, Kolba 0, Spechurt — feed niedostępny. Test strażnika `sharg_rules` rozszerzony o ścieżkę noży (słownik 13.1.1 zostaje jako fallback, reguły tylko na 13.2).

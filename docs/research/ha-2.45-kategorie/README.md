@@ -87,15 +87,9 @@ Przykłady (3 pierwsze alfabetycznie z wyniku):
 - składany — „Nóż automatyczny Dulotec OTF Aluminium / Carbon Fiber… (K183A)” [13.1.1], „Nóż automatyczny Everts Solingen Predator…” [13.1.1], „Nóż automatyczny Extrema Ratio Caimano Nero…” [13.1.1]
 - kuchenny — „Due Cigni Classic nóż do warzyw 100mm (2C 750/10)” [13.1.1], „Due Cigni Classic Paring nóż do warzyw 70mm” [13.1.1], „Due Cigni Florence kuty nóż Santoku 180mm” [13.1.1]
 
-## 3. Źródło przypisania (feedy) — `audyt/raport.md`
+## 3. Źródło przypisania (feedy) — stan PRZED poprawką
 
-Wygenerowany komendą (pliki feedów poza repo):
-
-```bash
-NODE_OPTIONS=--max-old-space-size=8192 npx tsx scripts/audit-import.ts --categories \
-  --out docs/research/ha-2.45-kategorie/audyt --suppliers=kolba,sharg \
-  --from-file=kolba:<plik> --from-file=sharg:<plik> "--example=TOKISU Tactical, Black G10, Satin"
-```
+Liczby z przebiegu `--categories` na mapie z `main` (commit `fd91561`, przed D1). Plik `audyt/raport.md` w PR to przebieg PO poprawce, z porównaniem do mapy `main` (sekcja 6 tutaj).
 
 Wniosek: **całe zjawisko to jeden wpis słownika Sharga** — `sharg["Artykuły dla dorosłych > Broń > Noże szturmowe"] → 13.1.1`. Pod tą ścieżką Sharg trzyma **1719** przyjętych produktów każdego rodzaju (składane, automatyczne, motylkowe, kuchenne, akcesoria, stałe). Własna kategoria Sharga dla tych produktów też ich nie rozróżnia (3970 × „Hobby/Militaria i strzelectwo/Noże i akcesoria”, 63 × „…/Noże kuchenne”, 30 × „*Kategoria tymczasowa”). Feed parametrów Sharga (z którego dałoby się wziąć typ noża) jest dziś scalany dla 0 produktów (deferred 2026-10-15) — **jedyną cechą rozróżniającą jest nazwa**.
 
@@ -123,3 +117,26 @@ Nikt nie zna nazwy zgłoszonego produktu — przypięty reprezentant (decyzja tj
 - Sklep (A) i feed (B) różnią się w liczbach (1197 vs 1118 składanych): A to aktywne z 2026-10-19, B to przyjęte przez filtr dziś — inne populacje i inny dzień.
 - Klasy łapią tylko to, co jest w nazwie. 398 nazw „marka + model” w `Noże szturmowe` jest poza zasięgiem każdej reguły nazwowej.
 - Spechurt: bez feedu nie ma źródła przypisania; w sklepie 1 aktywny produkt w 13.1.x, bez sprzeczności.
+
+## 6. Po poprawce D1 — przesunięcia przy następnym nocnym imporcie
+
+Decyzje tj 2026-11-30: D1 = reguły nazwowe Sharga przypięte do ścieżki `Noże szturmowe` → 13.2 (bez nowych kategorii na liście P1); D2 = akcesoria i noże kuchenne zostają w 13.1.1 (HA-2.24); D3 = nazwy „marka + model” zostają, opcje w deferred.
+
+Wygenerowane (pliki feedów poza repo; `category-map.main.json` = `git show origin/main:xml-integration/category-map.json`):
+
+```bash
+NODE_OPTIONS=--max-old-space-size=8192 npx tsx scripts/audit-import.ts --categories \
+  --out docs/research/ha-2.45-kategorie/audyt --suppliers=kolba,sharg \
+  --from-file=kolba:<plik> --from-file=sharg:<plik> \
+  --compare-map=<category-map.main.json> "--example=TOKISU Tactical, Black G10, Satin"
+```
+
+| hurtownia | zmieni kategorię w BL | nowy w imporcie | wypada z importu | razem |
+|---|---|---|---|---|
+| Kolba | 0 | 0 | 0 | **0** |
+| Sharg | 1118 | 0 | 0 | **1118** |
+| Spechurt | — | — | — | feed niedostępny (reguły D1 dotyczą tylko ścieżki Sharga — Spechurt bez zmian z konstrukcji) |
+
+Wszystkie 1118 to `13.1.1 → 13.2`, źródła: `składan` 992, `scyzoryk` 34, `sprężynow` 31, `otf` 30, `motyl` 14, `automatyczn` 12, `folder` 5. Pełna lista „produkt, stara → nowa kategoria”: `audyt/przesuniecia.csv`. Przesunięte = dokładnie klasa „składany w 13.1” sprzed poprawki (1118 → 0); akcesoria (79) i kuchenne (34) bez zmian — `audyt/sprzecznosci.csv` (113 wierszy po poprawce). Przykład klienta: `13.1.1 → 13.2`, źródło `sharg_rules[36] name~"składan"` (sekcja 5 `audyt/raport.md`).
+
+Widoczność w sklepie: BL zmieni się przy pierwszym nocnym imporcie Sharga po wdrożeniu reguł na serwer (tj); sklep pokaże to dopiero, gdy ruszy sync BL→Supabase (stoi od 2026-10-19 — deferred).
