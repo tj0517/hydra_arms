@@ -3,12 +3,12 @@
 import { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import DOMPurify from 'isomorphic-dompurify';
 import type { ShopProduct, ShopCategory } from '@/lib/supabase/types';
 import { useCart } from './CartProvider';
 import CartDrawer from './CartDrawer';
 import { categoryDisplayName } from '@/lib/shop/categoryLabel';
 import { productBreadcrumbs } from '@/lib/shop/breadcrumbs';
+import { sanitizeDescription } from '@/lib/shop/sanitizeDescription';
 import Breadcrumbs from './Breadcrumbs';
 
 import ProductCard from './ProductCard';
@@ -23,34 +23,6 @@ interface Props {
 
 const fmt = (n: number) =>
   new Intl.NumberFormat('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
-
-function sanitizeHtml(html: string): string {
-  const decoded = html
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&amp;/g, '&')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/&nbsp;/g, ' ');
-  // BaseLinker descriptions use inline-styled spans (Tahoma, pt sizes) and embed
-  // HTML tables for "Dane techniczne". Strip inline styles so our CSS takes over,
-  // strip the table (we show features as our own clean table), then remove the
-  // orphaned "Dane techniczne:" label and empty paragraphs left behind.
-  const withoutTables = decoded.replace(/<table[\s\S]*?<\/table>/gi, '');
-  const purified = DOMPurify.sanitize(withoutTables, {
-    ALLOWED_TAGS: ['p', 'br', 'b', 'strong', 'i', 'em', 'ul', 'ol', 'li', 'span', 'h2', 'h3', 'h4'],
-    FORBID_ATTR: ['style', 'class'],
-  });
-  return purified
-    // Remove paragraphs whose only content is "Dane techniczne" (the table label)
-    .replace(/<p>[^<]*<span>[^<]*[Dd]ane\s+[Tt]echniczne[^<]*<\/span>[^<]*<\/p>/gi, '')
-    // Remove paragraphs that are empty or contain only whitespace/nbsp
-    .replace(/<p>(?:\s|&nbsp;|<span>(?:\s|&nbsp;)*<\/span>)*<\/p>/gi, '')
-    // Remove outer wrapper span if the whole thing is just a span
-    .replace(/^<span>([\s\S]*)<\/span>$/, '$1')
-    .trim();
-}
-
 
 export default function ProductDetailClient({ product, categories, related, baseUrl }: Props) {
   const { addItem, openCart, items } = useCart();
@@ -101,7 +73,7 @@ export default function ProductDetailClient({ product, categories, related, base
     setActiveImg(valid[(cur + 1) % valid.length]);
   }
 
-  const cleanedDescription = product.description ? sanitizeHtml(product.description) : '';
+  const cleanedDescription = product.description ? sanitizeDescription(product.description) : '';
   const hasDesc = cleanedDescription.replace(/<[^>]*>/g, '').trim().length > 0;
   const features = product.features && Object.keys(product.features).length > 0 ? product.features : null;
   const extraRows: [string, string][] = [];

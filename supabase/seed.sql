@@ -215,6 +215,29 @@ UPDATE shop_products
    SET features = '{"Powiększenie": "10x", "Średnica obiektywu": "42 mm", "Wodoodporność": "IPX7"}'::jsonb
  WHERE id = 304002;
 
+-- ── Product description (HA-2.46, decision tj D2 2026-11-30) ────────────────
+-- Seed data only, no schema change. Until now no seed product had a description, so the
+-- product page never rendered the cleaner's output. 314001 gets one in BaseLinker style:
+-- Tahoma-styled spans, a "Dane techniczne:" label + HTML table (both removed by
+-- sanitizeDescription — the page shows features in its own table), an nbsp-only paragraph
+-- (removed) and a list. Listing/search never read `description`, so no listing test sees
+-- it. Exercised by tests/shop/pdp-prod/pdp-prod.spec.ts on a production build.
+UPDATE shop_products
+   SET description = '<p style="text-align: justify;"><span style="font-family: Tahoma; font-size: 10pt;">Luneta celownicza <strong>Łowca 3-9x40</strong> to uniwersalna optyka na polowania i strzelnicę. </span><span style="font-family: Tahoma; font-size: 10pt;" class="opis">Siatka celownicza z podświetleniem w drugiej płaszczyźnie ogniskowej, 11 poziomów jasności.</span></p>
+<p><span style="font-family: Tahoma; font-size: 10pt;">&nbsp;</span></p>
+<ul style="margin-left: 20px;">
+<li><span style="font-family: Tahoma;">Tubus 1&quot; z aluminium lotniczego</span></li>
+<li><span style="font-family: Tahoma;">Wypełnienie azotem — odporna na parowanie</span></li>
+<li><span style="font-family: Tahoma;">Bębny regulacji 1/4 MOA z resetem zera</span></li>
+</ul>
+<p style="text-align: justify;"><span style="font-family: Tahoma; font-size: 10pt;">Dane techniczne:</span></p>
+<table border="1" style="border-collapse: collapse; width: 100%;"><tbody>
+<tr><td style="width: 50%;">Powiększenie</td><td>3-9x</td></tr>
+<tr><td>Średnica obiektywu</td><td>40 mm</td></tr>
+<tr><td>Masa</td><td>520 g</td></tr>
+</tbody></table>'
+ WHERE id = 314001;
+
 -- ── Bulk catalogue (HA-2.35, decision tj 2026-10-25: seed bulk = A) ─────────
 -- 1 100 generated products so the server-side listing is exercised past one page
 -- of PostgREST rows (max_rows = 1000) and past many pages of 24. All in one root

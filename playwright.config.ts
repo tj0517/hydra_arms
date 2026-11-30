@@ -36,6 +36,7 @@ export default defineConfig({
     '**/shipping-env/**',         // playwright.shipping-env.config.ts (HA-2.02)
     '**/listing-no-service-role/**', // playwright.listing-no-service-role.config.ts (HA-2.35)
     '**/site-url/**',             // playwright.site-url.config.ts (HA-2.21)
+    '**/pdp-prod/**',             // playwright.pdp-prod.config.ts (HA-2.46)
   ],
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
