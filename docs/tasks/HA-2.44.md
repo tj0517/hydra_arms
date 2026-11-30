@@ -1,0 +1,59 @@
+---
+id: HA-2.44
+title: Sklep po uwagach klienta — slider na górze strony, podpowiedzi wyszukiwarki, pasek filtrów u góry na telefonie, powrót do miejsca na liście
+status: todo
+difficulty: L
+model: null
+model_approved: null
+effort: high
+branch: null
+due: null
+depends_on: []
+blocked_by_questions: []
+touches_db: false
+touches_prod: false
+pr: null
+---
+
+## Cel
+Uwagi klienta z 2026-11-30 dotyczące wyglądu i zachowania sklepu, w jednym PR-ze. Strona sklepu dostaje niski slider na całą szerokość z osobnym kadrem na telefon. Wyszukiwarka podpowiada produkty ze zdjęciem i ceną już podczas wpisywania. Na telefonie przyciski „Filtry” i „Sortuj” są u góry i nie zderzają się z pływającym koszykiem. Po powrocie z karty produktu użytkownik ląduje w tym samym miejscu listy, z tymi samymi filtrami.
+
+## Zakres
+- [ ] odczyt stanu: `src/sanity/schemas/shop/shopBannerBlock.ts`, `ShopPageSections.tsx`, `src/sanity/queries.ts`, `HeaderSearch.tsx`, `ListingToolbar.tsx`, `SklepClient.tsx` (stan URL, `router.push(..., { scroll: false })`, panel sticky przy wierszu 244), `MobileFilterSheet.tsx`, `CartTrigger.tsx` (`aboveListingBar`), `supabase/migrations/020_shop_listing_narrow.sql` (`shop_listing`), `PUBLIC_PRODUCT_COLUMNS`
+- [ ] **żywa strona (punkty 6 i 7 klienta):** zestawienie zrzutów /sklep z produkcji, które wf-task przekazuje w prompcie (desktop 1440 po przewinięciu oraz chipsy po włączeniu filtra), ze stanem na `main`. Jeśli panel filtrów nie trzyma się przy przewijaniu albo nie ma chipsów, przyczyna i poprawka wchodzą do tego PR-a
+- [ ] **slider:** nowy blok Sanity `shopHeroSliderBlock` (`shopBannerBlock` zostaje bez zmian). Ma 2–3 slajdy (walidacja), a każdy slajd: obraz desktop, obraz mobile (opcjonalny, wtedy zastępczo desktop z hotspotem), nagłówek, podtytuł, CTA. Grafika do krawędzi ekranu, tekst i CTA w kontenerze strony. Przewijanie tylko ręczne (strzałki od md, kropki, swipe), bez autoplay. Wysokość dobrana tak, żeby przy 1440×900 i 375×812 pod banerem było widać początek sekcji kategorii
+- [ ] **podpowiedzi:** trasa `GET /api/shop/suggest` (q od 2 znaków, opcjonalnie te same parametry co listing) wołająca `shop_listing` z limitem 6. Zwraca tylko id/slug, nazwę, cenę i miniaturę. Pod polem w headerze: debounce ~200 ms, 4–6 pozycji (miniatura, nazwa, cena), link „Zobacz wszystkie wyniki” → `/sklep?q=`, obsługa klawiatury (↑ ↓ Enter Esc), stan „brak wyników”. Pole nad listą podpowiada w bieżącej kategorii i z aktywnymi filtrami, a Enter zachowuje je w URL
+- [ ] **telefon (< 1024 px):** pasek „Filtry (n) · Sortuj” przeniesiony z dołu na górę, przykleja się pod headerem po dojściu do listy produktów. Bottom sheet i „Pokaż N produktów” bez zmian. Koszyk na /sklep wraca na `bottom-6` (koniec obejścia z HA-2.30)
+- [ ] **powrót z karty produktu:** „Wstecz” z PDP przywraca filtry, sortowanie, stronę i pozycję przewijania listy, także przy animacjach GSAP
+- [ ] testy Playwright w `tests/shop/` (lokalny stack) dla czterech punktów powyżej; zrzuty do `docs/screenshots/ha-2.44/`
+
+## Gotowe, gdy
+- slider: blok w Studio przyjmuje 2–3 slajdy (1 i 4 odrzucone), renderuje się na pełną szerokość z osobnym kadrem na 375 px i przewija tylko ręcznie; przy 1440×900 i 375×812 nad dolną krawędzią widać nagłówek sekcji kategorii — **jak sprawdzić:** zrzuty `hero-1440.png`, `hero-375.png`; test: brak zmiany slajdu po 8 s bez interakcji, klik w strzałkę/kropkę zmienia slajd
+- podpowiedzi: po wpisaniu ≥ 2 znaków lista 4–6 pozycji z miniaturą, nazwą i ceną, a „Zobacz wszystkie wyniki” prowadzi do `/sklep?q=`; pole nad listą przy `?cat=X&stock=1` zwraca tylko produkty z X na stanie — **jak sprawdzić:** testy Playwright; zrzut `suggest-1440.png`, `suggest-375.png`
+- odpowiedź `/api/shop/suggest` nie zawiera pól spoza listy publicznej; red proof: test sprawdzający brak `price_purchase` i `notes_internal` pada, gdy trasa zwraca pełny wiersz — **jak sprawdzić:** nazwa testu + `git diff main... -- 'src/**' | grep -n "select('\*')"` puste
+- telefon 375 px: pasek „Filtry (n) · Sortuj” przyklejony u góry po przewinięciu do listy, koszyk na `bottom-6` i żadne z nich nie zasłania drugiego — **jak sprawdzić:** test na 375×812 (pozycje pasków z `boundingBox`) + zrzut `mobile-bar-375.png`
+- „Wstecz” z karty produktu: po przewinięciu do ~15. produktu z dwoma filtrami i sortowaniem, wejściu w kartę i powrocie URL jest identyczny, a `scrollY` różni się o ≤ 100 px — **jak sprawdzić:** test Playwright (wartości wklejone)
+- żywa strona: punkty 6 i 7 opisane w raporcie (działa / nie działało, bo…, poprawione); `npx tsc --noEmit`, `npm run lint`, `npm run build`, `npm run test:shop:local` zielone poza znanymi flaky z deferred — **jak sprawdzić:** wklejone podsumowania
+
+## Poza zakresem
+- grafiki do slidera, ilustracje kategorii, wstawki między sekcjami — treści klienta w Studio
+- „Polecane” vs „Nowości” — klient ustawia blok „Polecane” w Studio na ręczny wybór (decyzja tj 2026-11-30), bez kodu
+- warianty w jednym kafelku → HA-2.40/2.41/2.42
+- zmiany w `shop_listing` / nowa migracja — trasa podpowiedzi korzysta z istniejącej funkcji; gdyby to nie wystarczało, STOP
+- produkcyjny dataset Sanity — agent nie zapisuje treści
+
+## Bramki STOP
+- STOP 1 — po pierwszym renderze slidera i listy podpowiedzi na desktopie i 375 px: zrzuty do akceptacji tj, potem reszta
+- przed jakąkolwiek zmianą kluczy lub wartości parametrów URL listingu
+- przed zmianą funkcji SQL lub dodaniem migracji
+- testy tylko na lokalnym stacku (`SUPABASE_TARGET=local`)
+
+## Kontekst
+- `src/components/shop/{SklepClient,ListingToolbar,MobileFilterSheet,HeaderSearch,CartTrigger,ShopPageSections}.tsx`, `src/components/Nav.tsx`
+- `src/sanity/schemas/shop/`, `src/sanity/queries.ts`
+- `supabase/migrations/020_shop_listing_narrow.sql` — kontrakt `shop_listing`
+- `COLORS.md`, `REFACTOR_PLAN.md`; HA-2.30, HA-2.32, HA-2.43 — wcześniejsze decyzje UI
+- `tests/shop/listing.spec.ts`; WSL: `HYDRA_TEST_PORT=3101`
+
+## Notatki z realizacji
+- 2026-11-30 tj (wf-plan): uwagi klienta scalone w jedno zadanie frontendowe (tj nie chce rozbicia na małe zadania). D1 A — „Polecane” ustawia klient w Studio. D3 — sprawdzenie panelu sticky i chipsów na żywej stronie w zakresie. Punkt 5 (opisy dostawców) odłożony.
