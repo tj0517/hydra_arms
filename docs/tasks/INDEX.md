@@ -60,4 +60,4 @@ Etap 1: bezpieczny fundament (audyt 2026-09-22). Etap 2: płatności i uruchomie
 | HA-2.42 | Warianty C2 — sklep: jedna karta na grupę wariantów („od X zł”), wybór wariantu na stronie produktu, bezpiecznik dla grup mieszanych | todo | L | HA-2.40 | — | — |
 | HA-2.43 | Poprawki graficzne sklepu po spotkaniu z klientem — sekcja produktów jako slider, kafelki kategorii z ikoną i tłem (wariant „icon”), certyfikaty w stopce jeden pod drugim na mobile | review | S | — | — | feat/ha-2.43-shop-visual-tweaks, PR #70 |
 | HA-2.44 | Sklep po uwagach klienta — slider na górze strony, podpowiedzi wyszukiwarki, pasek filtrów u góry na telefonie, powrót do miejsca na liście | todo | L | — | — | — |
-| HA-2.45 | Audyt przypisań kategorii po imporcie i poprawki reguł mapowania | review | M | — | — | — |
+| HA-2.45 | Audyt przypisań kategorii po imporcie i poprawki reguł mapowania | done | M | — | — | — |
