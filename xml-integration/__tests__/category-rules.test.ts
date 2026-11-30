@@ -261,15 +261,22 @@ function resolveSharg(name: string, path: string = SHARG_FIREARMS_PATH) {
   return resolveCategory(shargProduct(name, path), REAL_MAP, TREE, new Set());
 }
 
-test('sharg_rules data: every rule declares `paths`, and only the two paths removed from the dictionary in HA-2.25', () => {
+const SHARG_KNIVES_PATH = 'Artykuły dla dorosłych > Broń > Noże szturmowe';
+
+test('sharg_rules data: every rule declares `paths` — the two HA-2.25 paths (no dictionary entry) or the HA-2.45 knife path (dictionary 13.1.1 stays as fallback)', () => {
   const rules = REAL_MAP.sharg_rules ?? [];
   assert.ok(rules.length > 0, 'sharg_rules must not be empty');
   for (const rule of rules) {
     const label = JSON.stringify(rule.match);
     assert.ok(rule.paths && rule.paths.length > 0, `rule ${label} has no paths — it would fire on every Sharg product`);
     for (const path of rule.paths) {
-      assert.ok([SHARG_FIREARMS_PATH, SHARG_AMMO_PATH].includes(path), `rule ${label}: unexpected path ${path}`);
-      assert.equal(REAL_MAP.sharg?.[path], undefined, `path ${path} is also a dictionary key`);
+      assert.ok([SHARG_FIREARMS_PATH, SHARG_AMMO_PATH, SHARG_KNIVES_PATH].includes(path), `rule ${label}: unexpected path ${path}`);
+      if (path === SHARG_KNIVES_PATH) {
+        assert.equal(REAL_MAP.sharg?.[path], '13.1.1', 'knife path keeps its dictionary fallback (fixed blade)');
+        assert.equal(rule.cat, '13.2', `knife rule ${label} must target 13.2 (P1), not a 13.2.x leaf`);
+      } else {
+        assert.equal(REAL_MAP.sharg?.[path], undefined, `path ${path} is also a dictionary key`);
+      }
     }
   }
 });
@@ -499,4 +506,47 @@ test('categorySource names the map entry: Sharg path dictionary, Sharg name rule
   assert.deepEqual(categorySource({ ...fakeProduct('Nóż Y'), brand: 'Fox' }, map),
     { hydraNum: '13', forcedReview: false, source: 'kolba_brands["Fox"]' });
   assert.deepEqual(categorySource(sharg('Coś', 'Nieznana'), map), { hydraNum: null, forcedReview: false, source: null });
+});
+
+// ── HA-2.45 D1 (tj 2026-11-30): folding knives on Sharg „Noże szturmowe” → 13.2 ─────────────
+// Names from docs/research/ha-2.45-kategorie (feed Sharga 2026-11-29).
+
+test('HA-2.45 client example: TOKISU folding knife on Sharg „Noże szturmowe” → 13.2, not 13.1.1', () => {
+  const r = resolveSharg('Nóż składany TOKISU Tactical, Black G10, Satin (18685)', SHARG_KNIVES_PATH);
+  assert.deepEqual([r.hydraNum, r.status], ['13.2', 'review']);
+});
+
+test('HA-2.45 folding_in_fixed: folding, automatic/OTF, spring, butterfly, penknife and „Folder” names → 13.2 (review)', () => {
+  for (const name of [
+    'Nóż automatyczny Dulotec OTF Aluminium / Carbon Fiber, Two-Tone Finish 3Cr13MoV (K183A)',
+    'Scyzoryk Fox Vulpis Black Aluminium, Polished N690Co (FX-VP108 BK)',
+    'Nóż sprężynowy Frank Beltrame Switch Bayonet w/Serigraphy 23cm (FB 23/SGB)',
+    'Nóż motylkowy Fox PHI Black PVD Titanium, Black PVD M390 by Vincenzo Fiore (FX-570 TiB)',
+    'Nóż Puma Solingen Tactic Drop Point 83 mm Folder - 315711',
+    'Mikov Appet Stainless Nóż składany technologiczny, degustacyjny (215-NN-1)',
+    'Nóż składany brelok LionSteel lionBeat Ebony Wood (LB EB)',
+  ]) {
+    const r = resolveSharg(name, SHARG_KNIVES_PATH);
+    assert.deepEqual([r.hydraNum, r.status], ['13.2', 'review'], name);
+  }
+});
+
+test('HA-2.45 traps: fixed blades, accessories, kitchen knives and brand-only names stay in 13.1.1 (D2/D3)', () => {
+  for (const name of [
+    'Nóż LionSteel Bushcraft Olive Wood, Satin Blade (M3 UL)',
+    'Nóż Muela Full Tang Olive Wood, Satin X50CrMoV15 (JABALI-21OL)',
+    'Etui na nóż FOX Ballistic Nylon 105mm (47CM10)',
+    'Przywieszka do noża M-Tac Cuboid Skull Black/Coyote paracord (10285205)',
+    'Due Cigni Classic nóż do warzyw 100mm (2C 750/10)',
+    'Nóż Spyderco Ambitious G-10 Black Plain (C148GP)',
+  ]) {
+    const r = resolveSharg(name, SHARG_KNIVES_PATH);
+    assert.deepEqual([r.hydraNum, r.status], ['13.1.1', 'auto'], name);
+  }
+});
+
+test('HA-2.45 knife rules are pinned to the knife path: the same name elsewhere keeps that path\'s mapping', () => {
+  const name = 'Nóż składany TOKISU Tactical, Black G10, Satin (18685)';
+  assert.equal(resolveSharg(name, 'Sprzęt sportowy > Rekreacja na świeżym powietrzu > Camping i chodzenie po górach > Narzędzia kempingowe > Noże myśliwskie i survivalowe').hydraNum, '13.1.2');
+  assert.equal(resolveSharg(name, SHARG_FIREARMS_PATH).hydraNum, null);
 });
