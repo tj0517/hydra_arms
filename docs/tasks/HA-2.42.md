@@ -36,7 +36,7 @@ Grupa, której produkty różnią się pozwoleniem, odbiorem osobistym albo 18+,
   
   Liczniki facet (kategorie, marki, odbiór) liczą karty, czyli grupy — to widzi klient (decyzja tj 2026-10-26). Wyszukiwarka i paginacja na kartach
 - [ ] karta produktu: „od X zł”, gdy grupa ma różne ceny; liczba wariantów; link do reprezentanta
-- [ ] strona grupy (decyzja tj 2026-10-26): grupa ma jedną stronę pod stałym adresem, a wybrany wariant jest parametrem tej strony (np. `?wariant=<id produktu>`); canonical = strona grupy bez parametru. Adres grupy nie może zależeć od cen ani stanów — reprezentant „najtańszy dostępny” służy tylko karcie na liście. Dokładną postać adresu ustala zadanie. `/sklep/<id>` produktu z grupy prowadzi na stronę grupy z tym wariantem. Wybór wariantu z rodzeństwa grupy: etykiety „Wariant”, niedostępne wyszarzone. Cena, stan, EAN, dostępność dostawy i tagi pozwolenie/18+ zawsze wybranego produktu
+- [ ] strona grupy (decyzja tj 2026-10-26): grupa ma jedną stronę pod stałym adresem, a wybrany wariant jest parametrem tej strony (np. `?wariant=<id produktu>`); canonical = strona grupy bez parametru. Adres grupy nie może zależeć od cen ani stanów — reprezentant „najtańszy dostępny” służy tylko karcie na liście. Dokładną postać adresu ustala zadanie. `/sklep/<id>` produktu z grupy prowadzi na stronę grupy z tym wariantem. Wybór wariantu z rodzeństwa grupy: etykiety „Wariant”, niedostępne wyszarzone. Cena, zdjęcia, stan, EAN, dostępność dostawy i tagi pozwolenie/18+ zawsze wybranego produktu
 - [ ] koszyk / checkout / zamówienie BL bez zmian modelu (`product_id` konkretnego wariantu); nazwa w koszyku z etykietą wariantu
 - [ ] seed lokalny (`supabase/seed.sql`) + fixtures mocka BL: grupa 3 wariantów, grupa mieszana (pozwolenie / bez), produkt bez grupy
 - [ ] testy Playwright (`tests/shop/`, lokalny stack)
@@ -44,7 +44,7 @@ Grupa, której produkty różnią się pozwoleniem, odbiorem osobistym albo 18+,
 ## Gotowe, gdy
 - listing: grupa 3 wariantów → jedna karta „od <min> zł”, stan = suma; produkt bez grupy bez zmian — **jak sprawdzić:** test Playwright + test SQL `shop_listing` na lokalnym stacku
 - red proof bezpiecznika: grupa mieszająca pozwolenie (albo odbiór / 18+) → osobne karty, w logu syncu ostrzeżenie; po usunięciu bezpiecznika test pada (jedna karta) — **jak sprawdzić:** test syncu z mockiem BL + Playwright
-- strona grupy: wybór wariantu zmienia parametr w URL, cena i stan zmieniają się, wariantu bez stanu nie da się dodać do koszyka; canonical = strona grupy bez parametru; `/sklep/<id>` wariantu otwiera stronę grupy z tym wariantem — **jak sprawdzić:** test Playwright
+- strona grupy: wybór wariantu zmienia parametr w URL, cena, zdjęcie i stan zmieniają się, wariantu bez stanu nie da się dodać do koszyka; canonical = strona grupy bez parametru; `/sklep/<id>` wariantu otwiera stronę grupy z tym wariantem — **jak sprawdzić:** test Playwright
 - koszyk i zamówienie zawierają `product_id` wybranego wariantu, payload BL na konkretny produkt — **jak sprawdzić:** test checkoutu na lokalnym stacku (mock BL)
 - filtry (facety), wyszukiwarka i paginacja liczą karty (grupy), nie produkty — **jak sprawdzić:** test Playwright
 - migracja: `npm run db:reset` czysto, diff migracji pokazany przed zatwierdzeniem; `npx tsc --noEmit`, `npm run lint`, `npm run test:shop:local` zielone — **jak sprawdzić:** wklejone podsumowania
