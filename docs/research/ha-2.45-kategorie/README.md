@@ -7,7 +7,7 @@ Dwa źródła, dwie populacje:
 | | co mierzy | populacja | świeżość |
 |---|---|---|---|
 | **A. Sklep (prod, `shop_products`)** | co widzi kupujący | aktywne (`is_active` = tag `approved` w BL), 3 hurtownie | lustro BL z **2026-10-19** (sync BL→Supabase stoi — deferred HA-2.45) |
-| **B. Feedy (`audyt-feedow/`)** | skąd się bierze kategoria i co zrobi nocny import | produkty przyjęte dziś przez filtr asortymentu (to, czemu import zapisuje kategorię) | feed Sharga wygenerowany 2026-11-29 23:19; Kolba bez daty w feedzie, pobrany 2026-11-30 |
+| **B. Feedy (`audyt/`)** | skąd się bierze kategoria i co zrobi nocny import | produkty przyjęte dziś przez filtr asortymentu (to, czemu import zapisuje kategorię) | feed Sharga wygenerowany 2026-11-29 23:19; Kolba bez daty w feedzie, pobrany 2026-11-30 |
 
 Spechurt: **feed niedostępny** (HTTP 404 z serwera importu 2026-11-30 — decyzja tj: raport tylko z odczytu bazy, deferred HA-2.45).
 
@@ -87,13 +87,13 @@ Przykłady (3 pierwsze alfabetycznie z wyniku):
 - składany — „Nóż automatyczny Dulotec OTF Aluminium / Carbon Fiber… (K183A)” [13.1.1], „Nóż automatyczny Everts Solingen Predator…” [13.1.1], „Nóż automatyczny Extrema Ratio Caimano Nero…” [13.1.1]
 - kuchenny — „Due Cigni Classic nóż do warzyw 100mm (2C 750/10)” [13.1.1], „Due Cigni Classic Paring nóż do warzyw 70mm” [13.1.1], „Due Cigni Florence kuty nóż Santoku 180mm” [13.1.1]
 
-## 3. Źródło przypisania (feedy) — `audyt-feedow/raport.md`
+## 3. Źródło przypisania (feedy) — `audyt/raport.md`
 
 Wygenerowany komendą (pliki feedów poza repo):
 
 ```bash
 NODE_OPTIONS=--max-old-space-size=8192 npx tsx scripts/audit-import.ts --categories \
-  --out docs/research/ha-2.45-kategorie/audyt-feedow --suppliers=kolba,sharg \
+  --out docs/research/ha-2.45-kategorie/audyt --suppliers=kolba,sharg \
   --from-file=kolba:<plik> --from-file=sharg:<plik> "--example=TOKISU Tactical, Black G10, Satin"
 ```
 
@@ -116,7 +116,7 @@ Wpis z promptu `"Noże myśliwskie": "13.1.2"` jest w słowniku **Spechurtu**, n
 
 ## 4. Przykład klienta
 
-Nikt nie zna nazwy zgłoszonego produktu — przypięty reprezentant (decyzja tj 2026-11-30): **„Nóż składany TOKISU Tactical, Black G10, Satin (18685)”** — Sharg, aktywny w sklepie, w 13.1.1; w feedzie ścieżka `Artykuły dla dorosłych > Broń > Noże szturmowe`, źródło `sharg["Artykuły dla dorosłych > Broń > Noże szturmowe"]`, przyjęty przez filtr (sekcja 5 `audyt-feedow/raport.md`).
+Nikt nie zna nazwy zgłoszonego produktu — przypięty reprezentant (decyzja tj 2026-11-30): **„Nóż składany TOKISU Tactical, Black G10, Satin (18685)”** — Sharg, aktywny w sklepie, w 13.1.1; w feedzie ścieżka `Artykuły dla dorosłych > Broń > Noże szturmowe`, źródło `sharg["Artykuły dla dorosłych > Broń > Noże szturmowe"]`, przyjęty przez filtr (sekcja 5 `audyt/raport.md`).
 
 ## 5. Ograniczenia
 
