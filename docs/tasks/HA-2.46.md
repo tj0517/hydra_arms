@@ -1,7 +1,7 @@
 ---
 id: HA-2.46
 title: Karty produktów zwracają 500 na produkcji — czyszczenie opisu bez jsdom
-status: review
+status: done
 difficulty: M
 model: claude-opus-5-5
 model_approved: null
@@ -58,3 +58,4 @@ Każda karta produktu (`/sklep/<id>`) na produkcji zwraca 500. W logach Vercela 
 - 2026-11-30 agent (claude-opus-5-5) — odtworzenie: build produkcyjny `main` na lokalnym Node 22.23.2 daje **200** (Node ładuje ESM przez `require()`); z `NODE_OPTIONS=--no-experimental-require-module` → **500** i dokładny komunikat produkcji (`Failed to load external module jsdom-4cccfac9827ebcfe: Error [ERR_REQUIRE_ESM]: require() of ES Module …/@exodus/bytes/encoding-lite.js from …/html-encoding-sniffer/…`). Dlaczego Node 24 na Vercelu zachowuje się jak z wyłączonym `require(esm)` — nie ustalono (deferred).
 - 2026-11-30 agent — realizacja: `src/lib/shop/sanitizeDescription.ts` (własny cleaner, wynik budowany od zera z gołych dozwolonych tagów i escapowanego tekstu; limit zagnieżdżenia 256); dwa regexy z oryginału (tabela, „Dane techniczne”) przepisane na pętle liniowe o identycznym wyniku — oryginały wieszały się kwadratowo na wrogim wejściu 1 MB (testy równoważności). `isomorphic-dompurify` usunięty (jsdom zostaje w drzewie tylko przez Sanity). Fixtures: 6 × Sharg + 1 × mock BL (mock ma 26 opisów, nie 1 — wzięty najdłuższy, 301001). Seed D2 na **314001** (nie 313003 — ten jest w wielu testach kart/listingu; listing/wyszukiwarka nie czytają `description`).
 - 2026-11-30 agent — testy: `listing.spec.ts:499` pada także z seedem z `main` (pre-existing, deferred); `listing.spec.ts:578` (314004) zależny od kolejności (znany, deferred HA-2.36), osobno zielony; `listing.spec.ts:561` flaky (znany, deferred HA-2.36); 2 testy `prod-guard` w `test:unit` padają jak na `main` (deferred HA-2.45).
+- 2026-12-01 tj: odbiór PR #74 — udowodnione: red proof 500 (--no-experimental-require-module, komunikat jak na produkcji), 200 po poprawce w obu wariantach, sanitizer bez atrybutów 59/59 (48/59 pada z wyłączonym sanitizerem), tekst 7/7 zgodny z DOMPurify, isomorphic-dompurify usunięte. Do potwierdzenia po wdrożeniu: zero błędów /sklep/<id> w logach Vercela. Model: Opus zamiast rekomendowanego Sonnet — przyjęte.
