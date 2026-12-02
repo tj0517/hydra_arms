@@ -3,14 +3,23 @@
 /**
  * Listing toolbar (HA-2.30): product count, search input, sort dropdown with
  * full labels ("Cena: od najniższej"). Stateless — SklepClient owns the values.
+ * HA-2.44: the search field suggests products within the current category and filters
+ * (`suggestScope`); the listing changes only on Enter / "Zobacz wszystkie wyniki".
  */
 import { useEffect, useRef, useState } from 'react';
+import SearchSuggest from './SearchSuggest';
 import { SORT_OPTIONS, type SortKey } from './listingFilters';
 
 interface ListingToolbarProps {
   count: number;
   searchInput: string;
   onSearchChange: (value: string) => void;
+  /** Enter / "Zobacz wszystkie wyniki" — the trimmed phrase ('' clears the search). */
+  onSearchSubmit: (phrase: string) => void;
+  /** Clear button: empties the field and the search. */
+  onSearchClear: () => void;
+  /** Listing parameters without q/page, as a query string — scopes the suggestions. */
+  suggestScope: string;
   sortBy: SortKey;
   onSortChange: (value: SortKey) => void;
 }
@@ -110,6 +119,9 @@ export default function ListingToolbar({
   count,
   searchInput,
   onSearchChange,
+  onSearchSubmit,
+  onSearchClear,
+  suggestScope,
   sortBy,
   onSortChange,
 }: ListingToolbarProps) {
@@ -120,8 +132,18 @@ export default function ListingToolbar({
       </p>
 
       <div className="flex items-center gap-3 flex-1 sm:flex-none min-w-0">
-        <label className="relative flex-1 sm:flex-none min-w-0">
-          <span className="sr-only">Szukaj produktu</span>
+        <SearchSuggest
+          id="listing-search"
+          label="Szukaj produktu"
+          placeholder="Szukaj produktu…"
+          value={searchInput}
+          onValueChange={onSearchChange}
+          onSubmit={onSearchSubmit}
+          scope={suggestScope}
+          wrapperClassName="relative flex-1 sm:flex-none min-w-0"
+          listClassName="left-0 right-0 sm:left-auto sm:w-[400px] lg:left-0 lg:right-auto"
+          inputClassName="h-10 w-full sm:w-56 lg:w-72 bg-transparent border border-white/20 pl-9 pr-8 text-[13px] text-text placeholder:text-text-dim/60 focus:outline-none focus:border-white/60 transition-colors [&::-webkit-search-cancel-button]:appearance-none"
+        >
           <svg
             aria-hidden="true"
             className="absolute left-3 top-1/2 -translate-y-1/2 text-text-dim pointer-events-none"
@@ -130,17 +152,10 @@ export default function ListingToolbar({
             <circle cx="6" cy="6" r="4.5" />
             <path d="M9.5 9.5L13 13" />
           </svg>
-          <input
-            type="search"
-            value={searchInput}
-            onChange={e => onSearchChange(e.target.value)}
-            placeholder="Szukaj produktu…"
-            className="h-10 w-full sm:w-56 lg:w-72 bg-transparent border border-white/20 pl-9 pr-8 text-[13px] text-text placeholder:text-text-dim/60 focus:outline-none focus:border-white/60 transition-colors [&::-webkit-search-cancel-button]:appearance-none"
-          />
           {searchInput && (
             <button
               type="button"
-              onClick={() => onSearchChange('')}
+              onClick={onSearchClear}
               aria-label="Wyczyść wyszukiwanie"
               className="absolute right-2 top-1/2 -translate-y-1/2 w-6 h-6 flex items-center justify-center text-text-dim hover:text-text transition-colors"
             >
@@ -149,7 +164,7 @@ export default function ListingToolbar({
               </svg>
             </button>
           )}
-        </label>
+        </SearchSuggest>
 
         <div className="hidden lg:block">
           <SortDropdown sortBy={sortBy} onSortChange={onSortChange} />

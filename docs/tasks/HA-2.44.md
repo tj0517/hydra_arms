@@ -1,12 +1,12 @@
 ---
 id: HA-2.44
 title: Sklep po uwagach klienta — slider na górze strony, podpowiedzi wyszukiwarki, pasek filtrów u góry na telefonie, powrót do miejsca na liście
-status: todo
+status: in_progress
 difficulty: L
-model: null
+model: claude-opus-5-5
 model_approved: null
 effort: high
-branch: null
+branch: feat/ha-2.44-shop-client-remarks
 due: null
 depends_on: []
 blocked_by_questions: []
@@ -57,3 +57,7 @@ Uwagi klienta z 2026-11-30 dotyczące wyglądu i zachowania sklepu, w jednym PR-
 
 ## Notatki z realizacji
 - 2026-11-30 tj (wf-plan): uwagi klienta scalone w jedno zadanie frontendowe (tj nie chce rozbicia na małe zadania). D1 A — „Polecane” ustawia klient w Studio. D3 — sprawdzenie panelu sticky i chipsów na żywej stronie w zakresie. Punkt 5 (opisy dostawców) odłożony.
+- 2026-12-01 tj (wf-task): D1 A — the filter-click jump to the top of the page found on prod goes into this PR; D2 A — Studio criterion replaced by a unit test of the 2–3 slides rule + render from a read-only fixture, tj checks the block in Studio after deploy; D3 — branch started after PR #74 (HA-2.46) was merged.
+- 2026-12-01 tj: decyzja A (skok po filtrze). Na produkcji też nie do powtórzenia — tj sprawdził w świeżej karcie przy 1440×900: klik filtra został w stronie (bez nowego wpisu nawigacji, znacznik na window przetrwał), lista wróciła do paska narzędzi (top 96 px). Wcześniejszy skok to karta otwarta przed wdrożeniem 08:53 UTC, kliknięta po nim. Zakres: test na buildzie produkcyjnym, że klik filtra zostaje w stronie i trzyma obszar produktów w widoku; red proof „pada na main” dla tego punktu skreślony. Bez awaryjnego sessionStorage. Skew Protection to ustawienie Vercel tj — agent go nie rusza. Punkty 6 i 7 na `main` lokalnie (1440): panel sticky top 96 px przy przewinięciu 553→2953 — działa; chipsy „Seed-bulk”, „Tylko dostępne”, „Wyczyść wszystko” — działa.
+- 2026-12-01 tj: slider pod nagłówkiem wideo „SKLEP” (nagłówek zostaje, slider to zwykła sekcja Sanity, kolejność ustala klient w Studio) — slider niski, tak żeby przy 1440×900 i 375×812 był widoczny nagłówek sekcji kategorii. Pole szukania nad listą: wpisywanie pokazuje tylko podpowiedzi (w bieżącej kategorii i z filtrami), lista zmienia się dopiero po Enter albo „Zobacz wszystkie wyniki” (koniec filtrowania na żywo co 300 ms).
+- 2026-12-02 tj (STOP 1): zrzuty slidera i podpowiedzi przyjęte z poprawką. (1) Pozycja slidera: A — gdy na stronie sklepu jest blok `shopHeroSliderBlock`, zastępuje nagłówek wideo na samej górze /sklep (pierwsza rzecz pod paskiem menu), bez bloku nagłówek wideo zostaje; strona zachowuje h1 „Sklep” (wizualnie ukryty). Zmienia decyzję z 2026-12-01 („pod nagłówkiem wideo”). Wykonanie: slider 360 px (telefon) / 400 px (md+), obraz pod przezroczystym paskiem menu, tekst od 92 px; nagłówek „Kategorie” przy 1440×900 na y=485–517, przy 375×812 na y=421–449. (2) Limit zapytań na `/api/shop/suggest` (120/min na IP, istniejący `rateLimit`) zostaje. (3) 2 padające testy prod-guard — wpis w deferred z nazwami i liniami błędów. (4) Commit i push gałęzi teraz (bez PR), dalej reszta zakresu.

@@ -101,6 +101,17 @@ function useUrlInput(urlValue: string, delay: number, commit: (value: string) =>
   return [input, change] as const;
 }
 
+/** A field that follows its URL value when the URL changes (chip ×, clear, back), otherwise free. */
+function useUrlValue(urlValue: string) {
+  const [input, setInput] = useState(urlValue);
+  const [seenUrlValue, setSeenUrlValue] = useState(urlValue);
+  if (urlValue !== seenUrlValue) {
+    setSeenUrlValue(urlValue);
+    setInput(urlValue);
+  }
+  return [input, setInput] as const;
+}
+
 const PAGER_BUTTON =
   'h-9 min-w-9 px-3 text-[13px] border transition-colors disabled:opacity-60 disabled:cursor-not-allowed';
 
@@ -121,7 +132,9 @@ export default function SklepClient({ data }: SklepClientProps) {
     });
   }
 
-  const [searchInput, setSearchInput] = useUrlInput(current.q, 300, q => navigate({ q }));
+  // Toolbar search (HA-2.44): typing only suggests; Enter / "Zobacz wszystkie" applies q.
+  const [searchInput, setSearchInput] = useUrlValue(current.q);
+  const suggestScope = listingHref({ ...current, q: '', page: 1 }).split('?')[1] ?? '';
   const [priceMinInput, setPriceMinInput] = useUrlInput(current.min, 350, min => navigate({ min }));
   const [priceMaxInput, setPriceMaxInput] = useUrlInput(current.max, 350, max => navigate({ max }));
 
@@ -264,6 +277,9 @@ export default function SklepClient({ data }: SklepClientProps) {
                 count={total}
                 searchInput={searchInput}
                 onSearchChange={setSearchInput}
+                onSearchSubmit={q => navigate({ q })}
+                onSearchClear={() => { setSearchInput(''); if (current.q) navigate({ q: '' }); }}
+                suggestScope={suggestScope}
                 sortBy={current.sort}
                 onSortChange={sort => navigate({ sort })}
               />

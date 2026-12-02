@@ -18,6 +18,7 @@ export const shopPage = defineType({
       type: 'array',
       description: 'Dodaj, usuń i przeciągnij sekcje w dowolnej kolejności.',
       of: [
+        defineArrayMember({ type: 'shopHeroSliderBlock', title: 'Slider (góra strony)' }),
         defineArrayMember({ type: 'shopBannerBlock', title: 'Baner' }),
         defineArrayMember({ type: 'shopProductPickerBlock', title: 'Produkty' }),
         defineArrayMember({ type: 'shopTileGridBlock', title: 'Siatka kafelków' }),

@@ -11,6 +11,7 @@ import { blogPost } from './blogPost'
 import { certyfikatyPage } from './certyfikatyPage'
 import { shopPage } from './shopPage'
 import { shopBannerBlock } from './shop/shopBannerBlock'
+import { shopHeroSliderBlock } from './shop/shopHeroSliderBlock'
 import { shopProductPickerBlock } from './shop/shopProductPickerBlock'
 import { shopTileGridBlock } from './shop/shopTileGridBlock'
 import { shopTextCtaBlock } from './shop/shopTextCtaBlock'
@@ -36,6 +37,7 @@ export const schemaTypes = [
   // Shop page builder
   shopPage,
   shopBannerBlock,
+  shopHeroSliderBlock,
   shopProductPickerBlock,
   shopTileGridBlock,
   shopTextCtaBlock,

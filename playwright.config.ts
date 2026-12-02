@@ -72,6 +72,9 @@ export default defineConfig({
       // Empty (not absent) for the same reason as P24_NOTIFY_ALLOWED_IPS: a SHOP_MODE exported in
       // the shell must not leak into the default server. Banner/verification tests have own configs (HA-2.08).
       SHOP_MODE: '',
+      // HA-2.44: lets a test pick local /sklep sections with the `x-ha-shop-fixture` header.
+      // Read only under `next dev` — a production build does not contain the switch.
+      SHOP_TEST_FIXTURES: '1',
       // Empty (not absent): webServer env is additive over the test-runner's
       // process.env, so an explicit '' guarantees the notify IP filter is OFF
       // here and the mock-pay -> notify path keeps working (HA-2.20).

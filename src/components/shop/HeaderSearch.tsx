@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
+import SearchSuggest from './SearchSuggest';
 
 /**
  * Shop search in the site header (HA-2.32). Mounted by Nav only on /sklep*.
@@ -13,6 +14,8 @@ import { usePathname, useRouter } from 'next/navigation';
  * remount the grid on every keystroke — so no listing files are touched.
  * Both forms carry action="/sklep" method="get": a submit before hydration (or
  * without JS) still lands on /sklep?q=<phrase> with the same encoding.
+ * HA-2.44: both fields suggest products while typing (SearchSuggest, whole catalogue);
+ * "Zobacz wszystkie wyniki" is the same submit → /sklep?q=<phrase>.
  */
 export default function HeaderSearch() {
   const router = useRouter();
@@ -24,15 +27,22 @@ export default function HeaderSearch() {
     if (open) mobileInput.current?.focus();
   }, [open]);
 
-  function submit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const phrase = (new FormData(e.currentTarget).get('q') as string | null)?.trim() ?? '';
+  const [desktopValue, setDesktopValue] = useState('');
+  const [mobileValue, setMobileValue] = useState('');
+
+  function go(phrase: string) {
     if (!phrase) return;
     const params = new URLSearchParams({ q: phrase });
     const url = `/sklep?${params.toString()}`;
     setOpen(false);
     if (pathname === '/sklep') window.location.assign(url);
     else router.push(url);
+  }
+
+  // Pre-hydration / no-JS path is the native GET; after hydration SearchSuggest handles Enter.
+  function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    go((new FormData(e.currentTarget).get('q') as string | null)?.trim() ?? '');
   }
 
   const input =
@@ -42,8 +52,17 @@ export default function HeaderSearch() {
     <>
       {/* Desktop field */}
       <form role="search" action="/sklep" method="get" onSubmit={submit} className="hidden lg:block w-[200px] xl:w-[240px] ml-auto mr-9" data-testid="header-search">
-        <label htmlFor="header-search-q" className="sr-only">Szukaj w sklepie</label>
-        <input id="header-search-q" name="q" type="search" autoComplete="off" placeholder="Szukaj w sklepie" className={input} />
+        <SearchSuggest
+          id="header-search-q"
+          name="q"
+          label="Szukaj w sklepie"
+          placeholder="Szukaj w sklepie"
+          value={desktopValue}
+          onValueChange={setDesktopValue}
+          onSubmit={go}
+          inputClassName={input}
+          listClassName="right-0 w-[400px]"
+        />
       </form>
 
       {/* Mobile toggle — sits beside the burger */}
@@ -73,8 +92,19 @@ export default function HeaderSearch() {
         }`}
         data-testid="header-search-mobile"
       >
-        <label htmlFor="header-search-q-mobile" className="sr-only">Szukaj w sklepie</label>
-        <input ref={mobileInput} id="header-search-q-mobile" name="q" type="search" autoComplete="off" placeholder="Szukaj w sklepie" className={input} tabIndex={open ? 0 : -1} />
+        <SearchSuggest
+          id="header-search-q-mobile"
+          name="q"
+          label="Szukaj w sklepie"
+          placeholder="Szukaj w sklepie"
+          value={mobileValue}
+          onValueChange={setMobileValue}
+          onSubmit={go}
+          inputClassName={input}
+          inputRef={mobileInput}
+          tabIndex={open ? 0 : -1}
+          listClassName="left-0 right-0"
+        />
       </form>
     </>
   );
