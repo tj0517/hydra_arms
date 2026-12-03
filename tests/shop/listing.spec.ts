@@ -64,7 +64,8 @@ test.describe('/sklep — listing page', () => {
 
     // Scope both assertions to the first card container so PLN cannot match
     // anything in the filters aside or any other page element.
-    const firstCard = page.getByTestId('product-area').locator('.bg-bg-card').first();
+    // HA-2.44: by test id — the phone bar (also .bg-bg-card) now sits first in the product area.
+    const firstCard = page.getByTestId('product-area').getByTestId('product-card').first();
     await expect(firstCard.locator('a[href^="/sklep/"] h3')).toBeVisible();
     await expect(firstCard.getByText('PLN', { exact: true })).toBeVisible();
   });
@@ -124,7 +125,7 @@ test.describe('/sklep — listing page', () => {
     const searchTerm = firstName?.split(' ')[0] ?? 'nóż';
 
     await page.getByPlaceholder('Szukaj produktu…').fill(searchTerm);
-    await page.waitForTimeout(400);
+    await page.getByPlaceholder('Szukaj produktu…').press('Enter'); // HA-2.44: typing only suggests, Enter applies q
     await expect(page).toHaveURL(/[?&]q=/); // HA-2.35: server round trip done
 
     const count = await productLinks(page).count();
@@ -252,7 +253,7 @@ test.describe('/sklep — listing page', () => {
     const aside = sidebar(page);
 
     await page.getByPlaceholder('Szukaj produktu…').fill('Kamizelka taktyczna JPC');
-    await page.waitForTimeout(400);
+    await page.getByPlaceholder('Szukaj produktu…').press('Enter'); // HA-2.44: Enter applies q
     await expect(productNames(page).first()).toContainText('Kamizelka');
 
     await aside.getByText('Wysyłka kurierem', { exact: true }).click();
@@ -368,7 +369,7 @@ test.describe('/sklep — listing page', () => {
 
   // Acceptance 4: mobile 375 px — sticky bottom bar, bottom sheet with tree and
   // filters, "Pokaż N produktów" closes the sheet and the filters stay applied.
-  test('mobile 375 px: bottom bar opens the sheet, counts products and applies a filter', async ({ page }) => {
+  test('mobile 375 px: top bar (HA-2.44) opens the sheet, counts products and applies a filter', async ({ page }) => {
     await dismissCookies(page);
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto('/sklep', { waitUntil: 'domcontentloaded' });
@@ -376,7 +377,7 @@ test.describe('/sklep — listing page', () => {
     await hideDevOverlay(page);
     await page.waitForSelector('a[href^="/sklep/"]', { timeout: 20_000 });
 
-    // desktop sidebar hidden, sticky bar visible
+    // desktop sidebar hidden, sticky top bar visible
     await expect(sidebar(page)).toBeHidden();
     const bar = page.getByTestId('mobile-filter-bar');
     await expect(bar).toBeVisible();

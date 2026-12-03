@@ -192,7 +192,7 @@ test.describe('/sklep/[id] — shop header (HA-2.32)', () => {
 
   test('header search on desktop lands on /sklep?q= with the search chip', async ({ page }) => {
     await openPdp(page, 1280);
-    const field = page.getByTestId('header-search').getByRole('searchbox');
+    const field = page.getByTestId('header-search').getByRole('combobox', { name: 'Szukaj w sklepie' });
     await field.fill('test');
     await field.press('Enter');
     await expect(page).toHaveURL(/\/sklep\?q=test$/, { timeout: 10_000 });
@@ -205,7 +205,7 @@ test.describe('/sklep/[id] — shop header (HA-2.32)', () => {
 
   test('header search encodes the phrase into the URL only', async ({ page }) => {
     await openPdp(page, 1280);
-    const field = page.getByTestId('header-search').getByRole('searchbox');
+    const field = page.getByTestId('header-search').getByRole('combobox', { name: 'Szukaj w sklepie' });
     await field.fill('broń <b>&x</b>');
     await field.press('Enter');
     await expect(page).toHaveURL(/\/sklep\?q=bro%C5%84\+%3Cb%3E%26x%3C%2Fb%3E$/, { timeout: 10_000 });
@@ -220,7 +220,7 @@ test.describe('/sklep/[id] — shop header (HA-2.32)', () => {
   test('header search from the listing itself reloads /sklep?q= and shows the chip', async ({ page }) => {
     await openPdp(page, 1280, '/sklep?q=pierwsza');
     await expect(page.getByTestId('active-filters').locator('[data-chip="q"]')).toContainText('pierwsza', { timeout: 20_000 });
-    const field = page.getByTestId('header-search').getByRole('searchbox');
+    const field = page.getByTestId('header-search').getByRole('combobox', { name: 'Szukaj w sklepie' });
     await field.fill('druga');
     await Promise.all([
       page.waitForNavigation({ waitUntil: 'domcontentloaded', url: /\/sklep\?q=druga$/, timeout: 10_000 }),
@@ -239,7 +239,7 @@ test.describe('/sklep/[id] — shop header (HA-2.32)', () => {
     await expect(mobileForm).toHaveCSS('opacity', '0');
     await page.getByRole('button', { name: 'Szukaj', exact: true }).click();
     await expect(mobileForm).toHaveCSS('opacity', '1');
-    const field = mobileForm.getByRole('searchbox');
+    const field = mobileForm.getByRole('combobox', { name: 'Szukaj w sklepie' });
     await expect(field).toBeFocused();
     await page.waitForTimeout(700);
     await page.screenshot({ path: `${SHOT_DIR}/ha-2.32-header-search-mobile-open.png` });

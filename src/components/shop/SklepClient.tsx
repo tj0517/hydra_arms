@@ -248,7 +248,7 @@ export default function SklepClient({ data }: SklepClientProps) {
     <>
       <CartDrawer />
 
-      <div className="max-w-[1400px] mx-auto px-[clamp(16px,5vw,64px)] py-10 lg:py-12 pb-24 lg:pb-12">
+      <div className="max-w-[1400px] mx-auto px-[clamp(16px,5vw,64px)] py-10 lg:py-12">
         <div className="flex gap-10 xl:gap-14 items-start">
 
           {/* Sidebar — category tree + filters (desktop ≥ 1024 px). self-stretch: the aside spans
@@ -272,7 +272,25 @@ export default function SklepClient({ data }: SklepClientProps) {
 
           {/* Product area */}
           <div className="flex-1 min-w-0" data-testid="product-area" aria-busy={isPending}>
-            <div ref={toolbarRef} className="scroll-mt-24 mb-6">
+            {/* Mobile (< 1024 px): sticky top bar + bottom sheet with the same tree and filters (HA-2.44: moved from the bottom edge) */}
+            <MobileFilterSheet
+              tree={tree}
+              counts={categoryCounts}
+              totalCount={data.totalActive}
+              selectedCategory={current.cat}
+              onSelectCategory={selectCategory}
+              filters={filters}
+              actions={actions}
+              options={options}
+              activeFilterCount={activeFilterCount + (current.cat !== null ? 1 : 0)}
+              resultCount={total}
+              sortBy={current.sort}
+              onSortChange={sort => navigate({ sort })}
+              onClearAll={clearAllFilters}
+            />
+
+            {/* Below 1024 px the sticky bar (48 px) sits under the 76 px header: scroll target clears both */}
+            <div ref={toolbarRef} className="scroll-mt-[136px] lg:scroll-mt-24 mb-6">
               <ListingToolbar
                 count={total}
                 searchInput={searchInput}
@@ -384,22 +402,6 @@ export default function SklepClient({ data }: SklepClientProps) {
         </div>
       </div>
 
-      {/* Mobile (< 1024 px): sticky bottom bar + bottom sheet with the same tree and filters */}
-      <MobileFilterSheet
-        tree={tree}
-        counts={categoryCounts}
-        totalCount={data.totalActive}
-        selectedCategory={current.cat}
-        onSelectCategory={selectCategory}
-        filters={filters}
-        actions={actions}
-        options={options}
-        activeFilterCount={activeFilterCount + (current.cat !== null ? 1 : 0)}
-        resultCount={total}
-        sortBy={current.sort}
-        onSortChange={sort => navigate({ sort })}
-        onClearAll={clearAllFilters}
-      />
     </>
   );
 }
