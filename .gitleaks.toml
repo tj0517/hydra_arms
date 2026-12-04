@@ -9,6 +9,7 @@ title = "hydra-arms gitleaks config"
     "b7e105981224db75eb4a6a643d02b396c7496b48",  # HA-1.07 red proof — invented value; rule: jwt
     "ea4aa4f7539ffcba8cc023da2638e1cb886c8703",  # HA-1.07 red proof — invented value; rule: jwt
     "858deaac64258ff925bfabb85f38837d04c4bf56",  # HA-1.07 red proof — invented value; rule: jwt
+    "82d4ea1e1782dbee50035ab10150976a18af29a6",  # HA-2.44 test fixture — Sanity _key, not a secret; rule: generic-api-key
   ]
   paths = [
     '''supabase/migrations/004_xml_import_fields\.sql''',
