@@ -10,6 +10,7 @@ import { urlFor } from '@/sanity/image'
 import type { ShopProduct } from '@/lib/supabase/types'
 import type { ListingCategory } from './listingFilters'
 import ProductCard from './ProductCard'
+import type { HeroSliderBlock } from './ShopHeroSlider'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -132,6 +133,7 @@ interface AlertBlock {
 }
 
 export type ShopSection =
+  | HeroSliderBlock
   | BannerBlock
   | ProductPickerBlock
   | TileGridBlock
@@ -843,6 +845,8 @@ export default function ShopPageSections({ sections, resolvedProducts, categorie
     <div>
       {sections.map((section) => {
         switch (section._type) {
+          case 'shopHeroSliderBlock':
+            return null // rendered by the page at the very top, in place of the video header (HA-2.44)
           case 'shopBannerBlock':
             return <BannerSection key={section._key} block={section} />
           case 'shopProductPickerBlock':

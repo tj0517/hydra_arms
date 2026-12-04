@@ -56,6 +56,7 @@ const tagsOf = (card: ReturnType<typeof cardById>) => card.getByRole('list', { n
 /** Narrow the grid by name so the card is on page 1 regardless of pagination, and bring it into view. */
 async function showCard(page: Page, term: string, id: number) {
   await page.getByPlaceholder('Szukaj produktu…').fill(term);
+  await page.getByPlaceholder('Szukaj produktu…').press('Enter'); // HA-2.44: typing only suggests, Enter applies q
   const card = cardById(page, id);
   await card.waitFor({ timeout: 10_000 });
   await card.scrollIntoViewIfNeeded();

@@ -207,6 +207,15 @@ export const shopPageQuery = groq`*[_type == "shopPage"][0] {
     type,
     link,
     linkText,
+    slides[] {
+      _key,
+      heading,
+      subtitle,
+      ctaText,
+      ctaLink,
+      image,
+      mobileImage
+    },
     tiles[] {
       _key,
       label,

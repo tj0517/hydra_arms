@@ -1,8 +1,9 @@
 'use client';
 
 /**
- * Mobile (< 1024 px) filters (HA-2.30): a sticky bottom bar "Filtry (n) · Sortuj"
- * and a full-height bottom sheet with the same category tree and filter
+ * Mobile (< 1024 px) filters (HA-2.30): a bar "Filtry (n) · Sortuj" — since HA-2.44 at the
+ * top of the product area, sticking under the site header once the list is reached (it used
+ * to be fixed to the bottom edge and collided with the floating cart) — and a full-height bottom sheet with the same category tree and filter
  * sections as the desktop sidebar. Filters apply immediately (same state in
  * SklepClient); "Pokaż N produktów" closes the sheet. A second, short sheet
  * holds the sort options.
@@ -111,16 +112,17 @@ export default function MobileFilterSheet({
 
   return (
     <>
-      {/* Sticky bottom bar */}
+      {/* Sticky top bar (HA-2.44): in the flow above the toolbar, then under the scrolled site
+          header (Nav: py-4 + 44 px logo = 76 px). Full bleed — cancels the container padding.
+          The sheets below are siblings, not children, so the bar's z-index does not cap them. */}
       <div
         data-testid="mobile-filter-bar"
-        className="lg:hidden fixed bottom-0 inset-x-0 z-[60] grid grid-cols-2 bg-bg-card border-t border-white/15"
-        style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+        className="lg:hidden sticky top-[76px] z-[60] -mx-[clamp(16px,5vw,64px)] mb-5 grid grid-cols-2 bg-bg-card border-y border-white/15"
       >
         <button
           type="button"
           onClick={() => setFiltersOpen(true)}
-          className="h-14 flex items-center justify-center gap-2 text-[14px] text-text border-r border-white/15"
+          className="h-12 flex items-center justify-center gap-2 text-[14px] text-text border-r border-white/15"
         >
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
             <path d="M2 4h12M4 8h8M6 12h4" />
@@ -133,7 +135,7 @@ export default function MobileFilterSheet({
         <button
           type="button"
           onClick={() => setSortOpen(true)}
-          className="h-14 flex items-center justify-center gap-2 text-[14px] text-text"
+          className="h-12 flex items-center justify-center gap-2 text-[14px] text-text"
         >
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
             <path d="M5 2v12M5 14l-2.5-2.5M5 14l2.5-2.5M11 14V2M11 2L8.5 4.5M11 2l2.5 2.5" />
