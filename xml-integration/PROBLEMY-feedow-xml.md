@@ -53,6 +53,12 @@
 
 | # | Problem | Skutek | Czyja akcja |
 |---|---|---|---|
+> **Adres feedu (HA-2.47, zmiana w kodzie 2026-12-07):** `https://feed.spechurt.eu/key/<klucz>` (klucz
+> w ścieżce, z env `SPECHURT_KEY`). Stary `b2b.spechurt.pl/xml_heavy_export.php?key=…` zwraca 404
+> od 2026-11-13 — Spechurt
+> przeniósł feedy na nowy silnik; struktura feedu, klucz i whitelista IP serwera bez zmian
+> (odpowiedź Spechurtu 2026-12-07).
+
 | 1 | **Dostęp działa tylko z serwera 51.83.134.183 (whitelista IP)** — z Maca (i każdego innego IP) `ERR105` | Podgląd/import lokalny wymaga pliku pobranego na serwerze i skopiowanego na Maca (`--from-file`, patrz README) | Zamknięte — HA-2.11. Import/cron na serwerze → HA-2.15 |
 | 2 | **Stan generowany raz na dobę** (3:00–4:00) | Brak stanów w czasie zbliskim rzeczywistemu → ryzyko przesprzedaży | My (bufor bezpieczeństwa) |
 | 3 | **EAN opcjonalny** — 6,7% pustych na realnym pliku | Część bez klucza EAN | My (fallback na SKU) |
