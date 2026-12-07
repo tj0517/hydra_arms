@@ -62,4 +62,4 @@ Etap 1: bezpieczny fundament (audyt 2026-09-22). Etap 2: płatności i uruchomie
 | HA-2.44 | Sklep po uwagach klienta — slider na górze strony, podpowiedzi wyszukiwarki, pasek filtrów u góry na telefonie, powrót do miejsca na liście | done | L | — | — | feat/ha-2.44-shop-client-remarks, PR #75 |
 | HA-2.45 | Audyt przypisań kategorii po imporcie i poprawki reguł mapowania | done | M | — | — | — |
 | HA-2.46 | Karty produktów zwracają 500 na produkcji — czyszczenie opisu bez jsdom | done | M | — | — | fix/ha-2.46-pdp-sanitizer, PR #74 |
-| HA-2.47 | Feed Spechurtu pod nowym adresem (feed.spechurt.eu, klucz w ścieżce) — klucz poza logami i poza aktualnym kodem | in_progress | M | — | — | fix/ha-2.47-spechurt-feed-url |
+| HA-2.47 | Feed Spechurtu pod nowym adresem (feed.spechurt.eu, klucz w ścieżce) — klucz poza logami i poza aktualnym kodem | review | M | — | — | fix/ha-2.47-spechurt-feed-url, PR #76 |
