@@ -1,7 +1,7 @@
 ---
 id: HA-2.47
 title: Feed Spechurtu pod nowym adresem (feed.spechurt.eu, klucz w ścieżce) — klucz poza logami i poza aktualnym kodem
-status: review
+status: done
 difficulty: M
 model: claude-opus-5-5
 effort: null
@@ -69,3 +69,4 @@ Od 2026-11-13 nocny import i sync Spechurtu kończą się HTTP 404: Spechurt prz
 - 2026-12-07 agent — odczyt stanu: URL feedu wypisywały nie tylko dwie znane linie importu. `xml-check.ts` i `xml-export-bl.ts` wypisywały `url.slice(0, 80)`, czyli cały klucz Spechurtu przy starym i przy nowym adresie. `/api/xml/sync` (`route.ts`) i `engine.ts` wstawiały pełny URL do tekstu błędu. `audit-import`, `diag-prices` i `ean-report` przepuszczają wyjście przez `redactSecrets`, który zamienia cały URL na `<url>`, więc są szczelne. `xml-feed-diagnostics` nie wypisuje URL. Wszystkie miejsca wypisujące URL używają teraz `feedUrlForLog()` (`xml-integration/feed-url.ts`).
 - 2026-12-07 agent — realizacja: `spechurtFeedUrl()` w konektorze; `auth_type` Spechurtu `'query_param'` → `'none'` (klucz w ścieżce, jak token Sharga; pole nie steruje niczym w kodzie). Licznik `url-credentials`: `/key/[^<[:space:]/]`, więc własna linia importu `/key/<hidden>` się nie liczy. Migracja 004: 4 wartości → `REDACTED`, reszta linii bajt w bajt (sprawdzone diffem po zamaskowaniu). Zmyślone klucze w testach nie są hex (`FAKEKEY-…`), żeby nie wyglądały na prawdziwe i nie zawyżały grepa kryterium.
 - 2026-12-07 agent — weryfikacja: `test:unit` 446/448 (2 × `prod-guard`, znane — deferred 2026-11-30 · HA-2.45); `test-run-bl.sh` 102/102; oba red proofy odtworzone na starym kodzie; `db:reset` OK, lokalnie `env:SHARG_TOKEN_FULL` / `env:SPECHURT_KEY`; tsc i lint czyste. Zostaje dla tj: aktualizacja serwera, `run-bl.sh --check spechurt import`, `spechurt sync --zero-preview`. PR #76.
+- 2026-12-07 tj: odbiór PR #76 — udowodnione: nowy adres feedu (test), feedUrlForLog z red proofem (5 padło na url.split('?')[0]), licznik url-credentials z red proofem (101/1 → 102/0), migracja 004 4/4 linie tylko wartości, db:reset + odczyt env:…, brak danych dostępowych w diffie. Dodatkowo poprawione xml-check, xml-export-bl, /api/xml/sync, engine.ts. Do zrobienia po merge'u (tj): aktualizacja serwera, --check, zero-preview, host zdjęć. Model: Opus zamiast rekomendowanego Sonnet — przyjęte.
