@@ -21,6 +21,7 @@ import { shargConnector } from '../../../../../xml-integration/connectors/sharg'
 import { spechurtConnector } from '../../../../../xml-integration/connectors/spechurt'
 import { runFullImport } from '../../../../../xml-integration/engine'
 import type { Connector } from '../../../../../xml-integration/types'
+import { feedUrlForLog } from '../../../../../xml-integration/feed-url'
 
 // Vercel Pro: allow up to 300s for large feeds (Sharg full = ~230 MB)
 export const maxDuration = 300
@@ -33,7 +34,7 @@ const CONNECTORS: Record<string, Connector> = {
 
 async function fetchXml(url: string): Promise<string> {
   const res = await fetch(url)
-  if (!res.ok) throw new Error(`HTTP ${res.status} fetching ${url}`)
+  if (!res.ok) throw new Error(`HTTP ${res.status} fetching ${feedUrlForLog(url)}`)
   return res.text()
 }
 

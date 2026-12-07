@@ -14,6 +14,7 @@ import { kolbaConnector } from '../xml-integration/connectors/kolba'
 import { shargConnector } from '../xml-integration/connectors/sharg'
 import { spechurtConnector } from '../xml-integration/connectors/spechurt'
 import type { NormalizedProduct } from '../xml-integration/types'
+import { feedUrlForLog } from '../xml-integration/feed-url'
 
 const connectors: Record<string, typeof kolbaConnector> = {
   kolba: kolbaConnector,
@@ -22,7 +23,7 @@ const connectors: Record<string, typeof kolbaConnector> = {
 }
 
 async function fetchXml(url: string): Promise<string> {
-  console.log(`\nFetching: ${url.slice(0, 80)}...`)
+  console.log(`\nFetching: ${feedUrlForLog(url)}...`)
   const res = await fetch(url)
   if (!res.ok) throw new Error(`HTTP ${res.status}`)
   const text = await res.text()

@@ -6,6 +6,8 @@
  * Access: feed requires IP whitelisting by Spechurt.
  *         Production server 51.83.134.183 must be whitelisted.
  *         The download key is read from SPECHURT_KEY (.env).
+ *         Address since 2026-12 (HA-2.47): https://feed.spechurt.eu/key/<SPECHURT_KEY> — the
+ *         key is part of the path, so print the URL only through feedUrlForLog().
  *         Refreshed every ~3 hours by the supplier.
  *
  * Format: <produkty generated="..."> / <produkt>
@@ -196,7 +198,7 @@ function parseSpechurt(xml: string): NormalizedProduct[] {
         age_restricted: false,
         pickup_only: false,
       },
-      source_url: `https://b2b.spechurt.pl/xml_heavy_export.php?key=${process.env.SPECHURT_KEY ?? ''}`,
+      source_url: SPECHURT_FEED_URL,
       raw_connector_category: kategoria,
     } satisfies NormalizedProduct
   })
@@ -204,10 +206,20 @@ function parseSpechurt(xml: string): NormalizedProduct[] {
 
 // ── Export ─────────────────────────────────────────────────────────────────────
 
+/**
+ * Feed address (HA-2.47): Spechurt moved its feeds to feed.spechurt.eu; the old b2b.spechurt.pl
+ * export has answered 404 since 2026-11-13. Same feed structure and key, now in the path.
+ */
+export function spechurtFeedUrl(key: string | undefined): string {
+  return `https://feed.spechurt.eu/key/${encodeURIComponent(key ?? '')}`
+}
+
+const SPECHURT_FEED_URL = spechurtFeedUrl(process.env.SPECHURT_KEY)
+
 export const spechurtConfig: ConnectorConfig = {
   name: 'spechurt',
-  xml_url: `https://b2b.spechurt.pl/xml_heavy_export.php?key=${process.env.SPECHURT_KEY ?? ''}`,
-  auth_type: 'query_param',  // key= is in the URL
+  xml_url: SPECHURT_FEED_URL,
+  auth_type: 'none',  // the key is a path segment of the URL, provided via env
   charset: 'utf-8',
 }
 

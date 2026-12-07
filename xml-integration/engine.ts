@@ -19,6 +19,7 @@
 import { createClient } from '@supabase/supabase-js'
 import type { NormalizedProduct, ImportResult, ProductReviewFlag } from './types'
 import { parseShargLight, parseShargGateway, type ShargLightUpdate } from './connectors/sharg'
+import { feedUrlForLog } from './feed-url'
 
 // ── Supabase client (admin — bypasses RLS) ────────────────────────────────────
 
@@ -163,7 +164,7 @@ function stripLockedFields(
 
 async function fetchXml(url: string): Promise<string> {
   const res = await fetch(url)
-  if (!res.ok) throw new Error(`Failed to fetch ${url}: ${res.status} ${res.statusText}`)
+  if (!res.ok) throw new Error(`Failed to fetch ${feedUrlForLog(url)}: ${res.status} ${res.statusText}`)
   return res.text()
 }
 
