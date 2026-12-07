@@ -108,6 +108,7 @@ import {
 import { computeImportTags, mergeImportTags } from '../xml-integration/import-tags';
 import { permitGroupFor } from '../xml-integration/permit-rules';
 import { fetchFeedWithRetry, retryPolicyFromEnv, type FeedAttempt } from '../xml-integration/feed-guard';
+import { feedUrlForLog } from '../xml-integration/feed-url';
 import {
   SUPPLIERS,
   addToMatchIndex,
@@ -357,7 +358,7 @@ async function fetchAndParse(connectorName: ConnectorName, fromFilePath?: string
       console.log(`Read ${(xml.length / 1024 / 1024).toFixed(1)} MB`);
     } else {
       const url = connector.config.xml_url;
-      console.log(`\nFetching feed: ${url.split('?')[0]}…`);
+      console.log(`\nFetching feed: ${feedUrlForLog(url)}…`);
       const res = await fetch(url);
       if (!res.ok) throw new Error(`Feed fetch failed: HTTP ${res.status} ${res.statusText}`);
       xml = await res.text();
@@ -426,7 +427,7 @@ async function mergeShargParameters(
       console.warn('[sharg] Gateway manifest has no parameters_url — skipping parameters');
       return;
     }
-    console.log(`  parameters feed: ${parametersUrl.split('?')[0]}…`);
+    console.log(`  parameters feed: ${feedUrlForLog(parametersUrl)}…`);
   } catch (err) {
     console.warn(`[sharg] Gateway fetch failed: ${err instanceof Error ? err.message : err} — skipping parameters`);
     return;

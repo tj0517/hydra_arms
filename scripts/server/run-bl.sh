@@ -34,7 +34,8 @@
 #     START / END / SKIP / STOP / ERROR / WARN in the monthly journal run-bl-<YYYY-MM>.log.
 #     The END line carries the exit code, the duration, the import's own summary
 #     (result="…") and the number of run-log lines that look like a URL with credentials
-#     (url-credentials=N, expected 0). Own logs older than HYDRA_LOG_KEEP_DAYS are deleted
+#     (`key=` / `token=` / `client=`, or a key in the path `/key/<value>`; url-credentials=N,
+#     expected 0). Own logs older than HYDRA_LOG_KEEP_DAYS are deleted
 #     at the start of a run.
 #   - runs the command in its own process group. TERM, INT or HUP sent to the wrapper stop
 #     the whole run and are journalled; HYDRA_MAX_SECONDS does the same after a time limit.
@@ -372,9 +373,10 @@ case "$result" in
     [ -n "$unmatched" ] && result="$result, $unmatched"
     ;;
 esac
-# Feed URLs carry credentials as query parameters. The import strips them from its own
-# messages, but an error text from a library can still quote a URL — count such lines.
-url_credentials="$(grep -acE '(key|token|client)=' "$run_log" 2>/dev/null)"
+# Feed URLs carry credentials as query parameters, and Spechurt's (HA-2.47) as a path segment
+# (/key/<key>). The import strips them from its own messages (it prints /key/<hidden>), but an
+# error text from a library can still quote a URL — count such lines.
+url_credentials="$(grep -acE '(key|token|client)=|/key/[^<[:space:]/]' "$run_log" 2>/dev/null)"
 journal "END exit=$rc duration=${elapsed}s$note url-credentials=${url_credentials:-?} result=\"${result:-none}\" log=$run_log$kind"
 if [ "${url_credentials:-0}" != "0" ]; then
   journal "WARN ${url_credentials:-?} line(s) of the run log look like a URL with credentials — read it, then delete the file"

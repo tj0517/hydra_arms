@@ -9,7 +9,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
-import { spechurtConnector } from '../connectors/spechurt';
+import { spechurtConfig, spechurtConnector, spechurtFeedUrl } from '../connectors/spechurt';
+import { feedUrlForLog } from '../feed-url';
 
 const SAMPLE_PATH = resolve(process.cwd(), 'xml-integration/samples/spechurt_sample.xml');
 const xml = readFileSync(SAMPLE_PATH, 'utf8');
@@ -64,4 +65,23 @@ test('spechurt: purchase and gross prices are read as-is (both brutto)', () => {
   const rack = products.find((p) => p.connector_product_id === '1094')!;
   assert.equal(rack.price_purchase, 9.9);
   assert.equal(rack.price_gross, 14);
+});
+
+// ── Feed address (HA-2.47) — the key below is made up ──────────────────────────
+
+const FAKE_KEY = 'FAKEKEY-not-a-real-spechurt-key';
+
+test('spechurt: feed URL is feed.spechurt.eu with the key as a path segment', () => {
+  assert.equal(spechurtFeedUrl(FAKE_KEY), 'https://feed.spechurt.eu/key/FAKEKEY-not-a-real-spechurt-key');
+});
+
+test('spechurt: the connector config takes its URL from SPECHURT_KEY through spechurtFeedUrl', () => {
+  // assert.ok, not assert.equal: a failure must not print a real key loaded from env
+  assert.ok(spechurtConfig.xml_url === spechurtFeedUrl(process.env.SPECHURT_KEY));
+  assert.ok(spechurtConfig.xml_url.startsWith('https://feed.spechurt.eu/key/'));
+  assert.ok(!spechurtConfig.xml_url.includes('xml_heavy_export'));
+});
+
+test('spechurt: the feed URL printed to a log hides the key', () => {
+  assert.equal(feedUrlForLog(spechurtFeedUrl(FAKE_KEY)), 'https://feed.spechurt.eu/key/<hidden>');
 });

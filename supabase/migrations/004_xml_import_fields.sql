@@ -113,19 +113,19 @@ VALUES
   (
     'sharg',
     'Sharg (hurt.sharg.pl)',
-    'https://hurt.sharg.pl/edi/export-offer.php?client=office@hydra-arms.com&language=pol&token=d3bcbca5d1dd6f67ee28406&shop=3&type=full&format=xml&iof_3_0',
+    'https://hurt.sharg.pl/edi/export-offer.php?client=office@hydra-arms.com&language=pol&token=REDACTED&shop=3&type=full&format=xml&iof_3_0',
     'none',
     'utf-8',
     'full',
     jsonb_build_object(
-      'light_url', 'https://hurt.sharg.pl/edi/export-offer.php?client=office@hydra-arms.com&language=pol&token=7775b406cdd1ba74ae3eafb&shop=3&type=light&format=xml&iof_3_0',
-      'gateway_url', 'https://hurt.sharg.pl/edi/export-offer.php?client=office@hydra-arms.com&language=pol&token=499e719ac9b5499a0693367&shop=3&type=gateway&format=xml&iof_3_0'
+      'light_url', 'https://hurt.sharg.pl/edi/export-offer.php?client=office@hydra-arms.com&language=pol&token=REDACTED&shop=3&type=light&format=xml&iof_3_0',
+      'gateway_url', 'https://hurt.sharg.pl/edi/export-offer.php?client=office@hydra-arms.com&language=pol&token=REDACTED&shop=3&type=gateway&format=xml&iof_3_0'
     )
   ),
   (
     'spechurt',
     'Spechurt (BLOCKED — IP not whitelisted)',
-    'https://b2b.spechurt.pl/xml_heavy_export.php?key=7e77a720d1d9eefce296983de6c0eb00',
+    'https://b2b.spechurt.pl/xml_heavy_export.php?key=REDACTED',
     'query_param',
     'utf-8',
     'full',

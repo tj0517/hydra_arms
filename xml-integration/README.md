@@ -157,11 +157,19 @@ The engine handles the rest — matching, deduplication, review flags, locking.
 
 ## Spechurt access
 
-The feed (`https://b2b.spechurt.pl/xml_heavy_export.php?key=...`) only answers requests
-from the whitelisted import server (51.83.134.183, alias `hydra-srv`). From the Mac (or
+The feed (`https://feed.spechurt.eu/key/<SPECHURT_KEY>` — the key is a path segment, read from
+env) only answers requests from the whitelisted import server (51.83.134.183, alias `hydra-srv`). From the Mac (or
 any other IP) it returns `[ ERR105 ] - Błędny klucz API lub adres IP`, an HTML error page,
 not the feed. This has been true since access was first requested; it is not a bug to fix
 here. Import/sync running from the server itself is HA-2.15.
+
+**Address change (HA-2.47, 2026-12-07).** The feed used to live at
+`https://b2b.spechurt.pl/xml_heavy_export.php?key=...`; Spechurt moved its feeds to a new engine
+and the old address has answered HTTP 404 since 2026-11-13 (first failed nightly run). New
+address: `https://feed.spechurt.eu/key/<SPECHURT_KEY>` — same feed structure, same key, the import
+server stays whitelisted (Spechurt, 2026-12-07). Because the key is now in the path, never
+print `config.xml_url`: log it only through `feedUrlForLog()` (`xml-integration/feed-url.ts`),
+which shows `https://feed.spechurt.eu/key/<hidden>`.
 
 To preview Spechurt locally without server access, fetch the current file on the server
 and read it from disk with `--dry-run --from-file` (see below).

@@ -117,6 +117,7 @@ Feed całej hurtowni (militaria + fitness/uroda itd. — **filtrować do defence
 
 **Root:** `<produkty generated="...">` → `<produkt>`
 **Dostęp:** działa z serwera 51.83.134.183 (whitelista IP); z Maca ERR105. Odświeżanie co ~3 h.
+**Adres (HA-2.47, zmiana w kodzie 2026-12-07):** `https://feed.spechurt.eu/key/<SPECHURT_KEY>` — klucz jest częścią ścieżki, z env. Poprzedni adres `b2b.spechurt.pl/xml_heavy_export.php?key=…` zwraca 404 od 2026-11-13 (Spechurt przeniósł feedy na nowy silnik); struktura feedu i klucz bez zmian (odpowiedź Spechurtu 2026-12-07).
 **Cechy:** ceny tylko brutto; `kzs` wycofywane; warianty rozpisane (z per-wariant stanem); pola tekstowe to plain text z HTML zescapowanym encjami (`&lt;p&gt;...&lt;/p&gt;`), **nie CDATA** — zweryfikowane na realnym pliku 2026-09-26 (0 wystąpień CDATA w 17 MB).
 
 ```xml

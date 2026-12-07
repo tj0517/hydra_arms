@@ -316,8 +316,9 @@ Jak czytać dziennik:
 - `skipped: S` (od HA-2.28) to produkty dopasowane do katalogu, dla których BaseLinker nie
   oddał danych (tagów, SKU, parametrów) — import ich nie nadpisał, tylko pominął; każdy
   taki produkt jest już wliczony w `K errors`, więc `[1-9][0-9]* errors` z grepa wyżej je łapie.
-- `url-credentials=N` to liczba linii logu wyglądających na adres z danymi dostępowymi.
-  Oczekiwane `0`. Przy innej wartości wrapper dopisuje `WARN` — przeczytaj log, a potem go usuń
+- `url-credentials=N` to liczba linii logu wyglądających na adres z danymi dostępowymi
+  (`key=` / `token=` / `client=` albo klucz w ścieżce `/key/<wartość>` — od HA-2.47; własna
+  linia importu `/key/<hidden>` się nie liczy). Oczekiwane `0`. Przy innej wartości wrapper dopisuje `WARN` — przeczytaj log, a potem go usuń
   (decyzja tj 2026-10-13: wrapper tylko wykrywa, niczego nie zamazuje).
 - `stopped-by=…` — uruchomienie zatrzymane limitem czasu albo sygnałem; `killed-by-signal=9` —
   proces zabity z zewnątrz, najczęściej przez system z braku pamięci.
@@ -891,8 +892,10 @@ EOF
 W otwartej, interaktywnej sesji `ubuntu` wykonaj dodatkowo `history -c` i `unset HISTFILE` przed
 wyjściem — inaczej powłoka dopisze swoją historię z powrotem przy zamknięciu.
 
-Tokeny Sharga i klucz Spechurtu są też w publicznym repo, więc usunięcie plików z serwera ich nie
-chroni; chroni dopiero rotacja u hurtowni. Ryzyko zaakceptowane w HA-1.02 dotyczy migracji 004;
+Tokeny Sharga i klucz Spechurtu są też w historii publicznego repo, więc usunięcie plików z serwera
+ich nie chroni; chroni dopiero rotacja u hurtowni. Od HA-2.47 (2026-12-07) aktualny kod ich nie
+zawiera (w migracji 004 placeholdery `token=REDACTED` / `key=REDACTED`), historia gita zostaje bez
+zmian — decyzja tj. Ryzyko zaakceptowane w HA-1.02 dotyczy migracji 004;
 próbka manifestu Sharga z tokenami pozostałych feedów jest osobnym wpisem w
 `docs/deferred-tasks.md`, do decyzji tj.
 
@@ -1251,6 +1254,15 @@ cd /home/hydra-import/hydra && HYDRA_MAX_SECONDS=600 scripts/server/run-bl.sh al
 - `[warn] BL prices warning, product …` — BL odrzucił zapis tego produktu;
 - `[error] product data read failed … — nothing written` + `exit=1` — odczyt BL się nie udał, nic
   nie zapisano; następna noc spróbuje znowu.
+
+## Adres feedu Spechurtu (HA-2.47)
+
+Spechurt przeniósł feedy na nowy silnik: feed jest pod `https://feed.spechurt.eu/key/<SPECHURT_KEY>`
+(w kodzie od 2026-12-07); stary `b2b.spechurt.pl/xml_heavy_export.php?key=…` zwraca 404, więc nocny
+import i sync Spechurtu kończyły się błędem od 2026-11-13. Struktura feedu i klucz bez zmian, IP serwera
+nadal na whiteliście (odpowiedź Spechurtu 2026-12-07; tj sprawdził z serwera: HTTP 200, 19,8 MB).
+`SPECHURT_KEY` w pliku env zostaje jak jest — zmienia się tylko adres w kodzie. W logu adres ma
+postać `https://feed.spechurt.eu/key/<hidden>`.
 
 ## Obsługa
 

@@ -269,6 +269,12 @@ expect "Polish time; HTTP debug output and an inherited mock switch are removed"
 echo "# logs and journal"
 run marker-missing good --cmd 'echo "Failed to parse URL from x.php?client=FAKE&token=FAKE"' kolba import
 has "a log line with URL credentials is counted and flagged" "$LAST" 'WARN 1 line\(s\) of the run log look like a URL with credentials'
+# HA-2.47: Spechurt carries its key in the path (feed.spechurt.eu/key/<key>); made-up key
+run marker-missing good --cmd 'echo "fetch failed: https://feed.spechurt.eu/key/FAKEKEY-not-a-real-spechurt-key"' spechurt import
+has "a log line with a key in the URL path is counted and flagged (HA-2.47)" "$LAST" 'WARN 1 line\(s\) of the run log look like a URL with credentials'
+run marker-missing good --cmd 'echo "Fetching feed: https://feed.spechurt.eu/key/<hidden>…"' spechurt import
+has "the import's own redacted feed line is not counted (HA-2.47)" "$(journal_all | grep ' END ' | tail -n 1)" ' url-credentials=0 '
+expect "and raises no warning (HA-2.47)" "END" "$(printf '%s' "$LAST" | grep -oE 'END|WARN')"
 run marker-missing good --cmd 'echo "✓ Import done: 3 created, 2 updated, 1 errors"' sharg import
 has "the import summary is copied into the END line" "$LAST" 'END exit=0 .*result="Import done: 3 created, 2 updated, 1 errors"'
 has "a stand-in run is marked as such in the journal" "$LAST" 'what=stand-in$'
