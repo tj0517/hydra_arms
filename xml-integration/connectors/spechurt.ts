@@ -167,6 +167,10 @@ function parseSpechurt(xml: string): NormalizedProduct[] {
       weight_g: weightG,  // per-variant weight not in feed; inherit product weight
       price_gross: priceGross,
       price_net: priceNet,
+      // HA-3.02: the feed has one price per product — every variant gets it
+      label: (v.wariant_wartosc ?? '').trim() || String(v.wariant_id ?? ''),
+      price_purchase: priceHurt > 0 ? priceHurt : null,
+      price_compare: null,
     }))
 
     const hasVariants = variants.length > 0
