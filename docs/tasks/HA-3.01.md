@@ -1,7 +1,7 @@
 ---
 id: HA-3.01
 title: Nocny import bez cichych błędów — bezpiecznik cen i alarm po nieudanym przebiegu
-status: review
+status: done
 difficulty: M
 model: claude-opus-5-5
 effort: null
@@ -73,3 +73,4 @@ Dziś dwie rzeczy dzieją się po cichu. (1) Produkt bez ceny zakupu w feedzie d
 - 2026-12-08 agent — alarm z Vercela: `runShopSync` woła `onFailure` raz przy błędzie (trasa → 500); trasa wysyła przez `src/lib/email/opsAlert.ts` (Resend, `RESEND_API_KEY`, od `ALERT_EMAIL_FROM` do `ALERT_EMAIL_TO`; `RESEND_MOCK=true` liczy zamiast wysyłać); logika w `src/lib/alerts/opsAlert.ts` bez `server-only`, żeby test jednostkowy mógł ją uruchomić. Red proof: `shopSync.test.ts` bez wywołania `onFailure` — licznik mocka 0 zamiast 1 (2 testy padają), z wywołaniem 7/7. Test jest na `runShopSync` z mockiem BL (trasa to cienka nakładka), nie na żywym serwerze Next — brak sposobu na wymuszenie błędu BL w mocku bez dokładania przełącznika do kodu produkcyjnego.
 - 2026-12-08 agent — dokumentacja: `docs/ops/serwer-importu.md` — sekcje „Bezpiecznik ceny — tag `price_review`” i „Alarm po nieudanym przebiegu” (ustawienia, próba wysyłki `--cmd 'exit 1'`, jak czytać), nowe wiersze tabeli objawów; `.env.local.example` — `ALERT_EMAIL_TO`, `ALERT_EMAIL_FROM`.
 - 2026-12-08 agent — weryfikacja: `test:unit` 461/463 (2 × `prod-guard`, znane — deferred HA-2.26/2.27/2.45); `test-run-bl.sh` 136/136; `tsc --noEmit` i `lint` bez błędów (30 ostrzeżeń, żadne nowe); `db:reset` OK; `test:shop:local` 339 passed, 4 flaky, 1 failed — `listing.spec.ts:500` pada tak samo na czystym `main` @ 76c7ac1 (wpis deferred), testy sklepu nie wołają `/api/shop/sync`. Zostaje dla tj: tag `price_review` w BL, klucz Resend i plik `.hydra-alert.env` na serwerze, `ALERT_EMAIL_TO`/`ALERT_EMAIL_FROM` w Vercelu, aktualizacja serwera, pierwsza noc (czy BL przyjmuje cenę 0).
+- 2026-12-08 tj: odbiór PR #77 — udowodnione: bezpiecznik ceny (red proof 0/8 → 8/8), bramka sklepu (red proof), alarm run-bl (119/17 → 136/0), alarm /api/shop/sync (licznik mock, test na logice z atrapą BL), porządek etapu 3. Cofnięte przypadkowe zmiany cli-latest i zrzutów HA-2.44. Po merge'u (tj): tag price_review w BL, plik .hydra-alert.env, ALERT_EMAIL_TO/FROM w Vercelu, wysyłka testowa, pierwsza noc (czy BL przyjmuje cenę 0). Model: Opus zamiast rekomendowanego Sonnet — przyjęte.
