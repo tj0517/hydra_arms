@@ -64,7 +64,7 @@ Etap 3: domknięcie importu, warianty, płatności i start sprzedaży
 | HA-2.45 | Audyt przypisań kategorii po imporcie i poprawki reguł mapowania | done | M | — | — | — |
 | HA-2.46 | Karty produktów zwracają 500 na produkcji — czyszczenie opisu bez jsdom | done | M | — | — | fix/ha-2.46-pdp-sanitizer, PR #74 |
 | HA-2.47 | Feed Spechurtu pod nowym adresem (feed.spechurt.eu, klucz w ścieżce) — klucz poza logami i poza aktualnym kodem | done | M | — | — | fix/ha-2.47-spechurt-feed-url, PR #76 |
-| HA-3.01 | Nocny import bez cichych błędów — bezpiecznik cen i alarm po nieudanym przebiegu | in_progress | M | — | — | — |
+| HA-3.01 | Nocny import bez cichych błędów — bezpiecznik cen i alarm po nieudanym przebiegu | review | M | — | — | feat/ha-3.01-price-guard-alerts |
 | HA-3.02 | Warianty C1 — rozmiary Sharga i Spechurta jako osobne rekordy BL z polami „Grupa wariantów” / „Wariant” | todo | L | HA-2.38 | — | — |
 | HA-3.03 | Warianty C3 — kandydaci na grupy wariantów z osobnych produktów: CSV do przeglądu, zapis pól Grupa/Wariant po zatwierdzeniu | todo | M | HA-2.37 | — | — |
 | HA-3.04 | Warianty C2 — sklep: jedna karta na grupę wariantów („od X zł”), wybór wariantu na stronie produktu, bezpiecznik dla grup mieszanych | todo | L | HA-3.02 | — | — |

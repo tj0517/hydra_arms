@@ -1,7 +1,7 @@
 ---
 id: HA-3.01
 title: Nocny import bez cichych błędów — bezpiecznik cen i alarm po nieudanym przebiegu
-status: in_progress
+status: review
 difficulty: M
 model: claude-opus-5-5
 effort: null
@@ -72,3 +72,4 @@ Dziś dwie rzeczy dzieją się po cichu. (1) Produkt bez ceny zakupu w feedzie d
 - 2026-12-08 agent — alarm z serwera: `run-bl.sh` wysyła jeden e-mail (Resend HTTP API, `curl`) po `exit≠0`, `url-credentials≠0` albo `ERROR` sprawdzenia przed startem (nie przy `--check`). Linia `ALERT sent` / `WARN alert not sent: …` jest zapisywana PRZED `END` / `ERROR`, więc te zostają ostatnią linią przebiegu (na tym opierają się istniejące przypadki autotestu). Klucz idzie do `curl` przez plik nagłówka 600, nie w argumentach. Treść: hurtownia, tryb, exit, przyczyna, linia wyniku, ścieżki logów; tekst z `http`/`key`/`token`/`secret`/`passw`/`client=` → „(ukryte — zob. log przebiegu)”. Autotest eksportuje własny plik ustawień i atrapę `curl` (`HYDRA_ALERT_ENV_FILE`, `HYDRA_ALERT_CURL`, honorowane tylko z `--cmd`/`--check`), więc na serwerze nie wysyła poczty. Red proof: nowy autotest na starym `run-bl.sh` 119/136 (17 przypadków alarmu pada), na nowym 136/136.
 - 2026-12-08 agent — alarm z Vercela: `runShopSync` woła `onFailure` raz przy błędzie (trasa → 500); trasa wysyła przez `src/lib/email/opsAlert.ts` (Resend, `RESEND_API_KEY`, od `ALERT_EMAIL_FROM` do `ALERT_EMAIL_TO`; `RESEND_MOCK=true` liczy zamiast wysyłać); logika w `src/lib/alerts/opsAlert.ts` bez `server-only`, żeby test jednostkowy mógł ją uruchomić. Red proof: `shopSync.test.ts` bez wywołania `onFailure` — licznik mocka 0 zamiast 1 (2 testy padają), z wywołaniem 7/7. Test jest na `runShopSync` z mockiem BL (trasa to cienka nakładka), nie na żywym serwerze Next — brak sposobu na wymuszenie błędu BL w mocku bez dokładania przełącznika do kodu produkcyjnego.
 - 2026-12-08 agent — dokumentacja: `docs/ops/serwer-importu.md` — sekcje „Bezpiecznik ceny — tag `price_review`” i „Alarm po nieudanym przebiegu” (ustawienia, próba wysyłki `--cmd 'exit 1'`, jak czytać), nowe wiersze tabeli objawów; `.env.local.example` — `ALERT_EMAIL_TO`, `ALERT_EMAIL_FROM`.
+- 2026-12-08 agent — weryfikacja: `test:unit` 461/463 (2 × `prod-guard`, znane — deferred HA-2.26/2.27/2.45); `test-run-bl.sh` 136/136; `tsc --noEmit` i `lint` bez błędów (30 ostrzeżeń, żadne nowe); `db:reset` OK; `test:shop:local` 339 passed, 4 flaky, 1 failed — `listing.spec.ts:500` pada tak samo na czystym `main` @ 76c7ac1 (wpis deferred), testy sklepu nie wołają `/api/shop/sync`. Zostaje dla tj: tag `price_review` w BL, klucz Resend i plik `.hydra-alert.env` na serwerze, `ALERT_EMAIL_TO`/`ALERT_EMAIL_FROM` w Vercelu, aktualizacja serwera, pierwsza noc (czy BL przyjmuje cenę 0).
