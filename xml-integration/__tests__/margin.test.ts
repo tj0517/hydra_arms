@@ -136,9 +136,9 @@ test('price: „abc” / -5 / 250 → env markup + warning with the BL product I
   assert.match(tally.summary(), /1 products priced from the field, 3 field values rejected, 3 on env markup/);
 });
 
-test('price: no purchase price → feed gross price, the field does not apply (HA-2.05 unchanged)', () => {
+test('price: no purchase price → no selling price (0, review), the field does not apply (HA-3.01; was the feed gross price)', () => {
   const p = product({ price_purchase: null, price_gross: 199 });
-  assert.deepEqual(computeSellingPrice(p, chooseMargin('45', 30).pct), { price: 199, fromFallback: true, priceZero: false });
+  assert.deepEqual(computeSellingPrice(p, chooseMargin('45', 30).pct), { price: 0, priceReview: true });
 });
 
 // ── In-memory BaseLinker ──────────────────────────────────────────────────────

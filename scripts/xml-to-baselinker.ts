@@ -545,7 +545,8 @@ async function runImport(connectorName: ConnectorName, env: Env, limit: number |
     const existingId = findBLMatch(index, connectorName, p.ean, p.connector_sku)?.id;
     const hydraOwnStock = existingId !== undefined ? (hydraStockById.get(existingId) ?? 0) : 0;
     // Filter price on the env markup: the margin field is read below, for admitted products
-    // only. Matters only while ASSORTMENT_RULES.minPricePln > 0 (0 today).
+    // only. Matters only while ASSORTMENT_RULES.minPricePln > 0 (0 today). HA-3.01: a product
+    // without a purchase price has price 0 here, so a minimum would drop it instead of tagging it.
     const { price } = computeSellingPrice(p, env.markupPct);
     const fr = filterProduct(p, r.hydraNum, p.stock ?? 0, hydraOwnStock, price, ASSORTMENT_RULES);
     filterCounts[fr.reason] = (filterCounts[fr.reason] ?? 0) + 1;
@@ -600,7 +601,7 @@ async function runImport(connectorName: ConnectorName, env: Env, limit: number |
     }
   }
 
-  let created = 0, updated = 0, errors = 0, skippedNoData = 0, priceFallbacks = 0, priceZeros = 0, leftToPricing = 0;
+  let created = 0, updated = 0, errors = 0, skippedNoData = 0, priceReview = 0, leftToPricing = 0;
   if (!env.purchaseGroups) {
     console.warn(`[warn] own purchase groups not configured (${Object.values(PURCHASE_GROUP_ENV).join(', ')}) — shared records: the last import sets the price, as before HA-2.39`);
   }
@@ -632,13 +633,13 @@ async function runImport(connectorName: ConnectorName, env: Env, limit: number |
     const identity = { ...recordIdentity(connectorName, p.connector_sku, p.features, existing), ean: eanForUpsert(p.ean, existing?.ean), weight: existing?.weight };
     // Margin: the record's „Marża %” when valid, else env; a new product has no field yet
     const margin = chooseMargin(existing?.marginRaw, env.markupPct);
-    const { product, price, priceFromFallback, priceZero, shared } = toBLProduct(p, env, r.categoryId, tags, identity, margin, { supplier: connectorName, currentPrices: existing?.prices ?? {} });
+    // HA-3.01: no purchase price → selling price 0 + `price_review` in the payload (toBLProduct)
+    const { product, price, priceReview: inReview, shared } = toBLProduct(p, env, r.categoryId, tags, identity, margin, { supplier: connectorName, currentPrices: existing?.prices ?? {} });
     if (shared) leftToPricing++;
-    if (priceFromFallback) priceFallbacks++;
+    if (inReview) priceReview++;
     else marginTally.note(existingId, margin);
-    if (priceZero) priceZeros++;
     if (onlyBlId !== null) {
-      console.log(`\n  BL ${onlyBlId} ${p.connector_sku}: purchase ${p.price_purchase ?? '—'}, margin ${priceFromFallback ? '— (no purchase price, feed gross)' : `${margin.pct}% (${margin.source === 'field' ? 'field' : margin.rejected !== undefined ? `env — field "${margin.rejected}" rejected` : 'env'})`} → selling price ${shared ? `— (shared record: own purchase group only, the selling price is set by price-shared; ${price} if it were not)` : price}; text_fields sent:${Object.keys(product.text_fields as object).join(', ')}`);
+      console.log(`\n  BL ${onlyBlId} ${p.connector_sku}: purchase ${p.price_purchase ?? '—'}, margin ${inReview ? '— (no purchase price: price 0, tag price_review)' : `${margin.pct}% (${margin.source === 'field' ? 'field' : margin.rejected !== undefined ? `env — field "${margin.rejected}" rejected` : 'env'})`} → selling price ${shared ? `— (shared record: own purchase group only, the selling price is set by price-shared; ${price} if it were not)` : price}; text_fields sent:${Object.keys(product.text_fields as object).join(', ')}`);
     }
 
     try {
@@ -651,7 +652,7 @@ async function runImport(connectorName: ConnectorName, env: Env, limit: number |
         addToMatchIndex(index, productId, p.ean, identity.sku);
       }
       // A later repeat inside the feed merges with what was just written
-      existingData.set(productId, { tags, sku: identity.sku, ean: identity.ean, weight: product.weight as number, features: identity.features, prices: { ...existing?.prices, ...(product.prices as Record<string, number>) }, marginRaw: existing?.marginRaw });
+      existingData.set(productId, { tags: product.tags as string[], sku: identity.sku, ean: identity.ean, weight: product.weight as number, features: identity.features, prices: { ...existing?.prices, ...(product.prices as Record<string, number>) }, marginRaw: existing?.marginRaw });
       process.stdout.write(existingId !== undefined ? '.' : '+');
     } catch (err) {
       errors++;
@@ -666,12 +667,8 @@ async function runImport(connectorName: ConnectorName, env: Env, limit: number |
   console.log(`  permit tags: ${formatPermitCounts(permitCounts)} (permit-rules.ts; permit_off/permit_ok in BL are kept)`);
   if (marginKey !== null) console.log(`  ${marginTally.summary()}`);
   if (env.purchaseGroups) console.log(`  prices left to pricing (shared): ${leftToPricing} — ≥ 2 own purchase groups, own purchase group only (selling price: price-shared)`);
-  if (priceFallbacks > 0) {
-    console.warn(`⚠ ${priceFallbacks} products had no purchase price in the feed — feed gross price used instead of markup pricing`);
-  }
-  if (priceZeros > 0) {
-    console.warn(`⚠ ${priceZeros} products were imported with price 0 — the feed has no price data for these`);
-    console.warn('  Set price_override in BL manually, or check if the feed is missing price fields');
+  if (priceReview > 0) {
+    console.warn(`⚠ ${priceReview} products have no purchase price in the feed — selling price 0 and tag price_review (HA-3.01); the shop keeps them inactive until the feed sends a purchase price`);
   }
   console.log('\nNothing is auto-published. Next steps:');
   console.log('  1. In BL, review products by tag (flag → assign category, review → confirm) and bulk-tag them `approved`');
@@ -1005,8 +1002,8 @@ async function runDryRun(
           if (id === undefined || seen.has(id) || !read.raw.has(id)) continue;
           seen.add(id);
           const choice = chooseMargin(read.raw.get(id), markupPct);
-          const { price, fromFallback } = computeSellingPrice(p, choice.pct);
-          if (fromFallback) continue; // no purchase price — the margin does not apply (HA-2.05)
+          const { price, priceReview } = computeSellingPrice(p, choice.pct);
+          if (priceReview) continue; // no purchase price — no selling price at all (HA-3.01)
           tally.note(id, choice);
           rows.push({
             id,

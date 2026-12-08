@@ -68,7 +68,7 @@ import {
 } from '../xml-integration/import-tags';
 import { classifyFeed } from '../xml-integration/feed-guard';
 import { isSharedByPurchase, loadPurchaseGroups, ownPurchasePrices, priceSharedRecord, type PricingConfig, type PurchaseGroups } from '../xml-integration/shared-pricing';
-import { MARGIN_FIELD_ENV, expectedSalePrice, marginFieldKey, readMarginRaw, salePriceDiffers } from '../xml-integration/margin';
+import { MARGIN_FIELD_ENV, computeSellingPrice, expectedSalePrice, marginFieldKey, readMarginRaw, salePriceDiffers } from '../xml-integration/margin';
 import {
   SUPPLIERS,
   SUPPLIER_LABEL,
@@ -517,9 +517,9 @@ async function readFeedXml(supplier: Supplier, url: string, file: string | undef
 }
 
 function sellingPrice(p: NormalizedProduct, markupPct: number): { price: number; fromFallback: boolean } {
-  // Same rule as computeSellingPrice in the import script
-  if (p.price_purchase && p.price_purchase > 0) return { price: round2(p.price_purchase * (1 + markupPct / 100)), fromFallback: false };
-  return { price: p.price_gross, fromFallback: true };
+  // The import's rule (computeSellingPrice); `fromFallback` = no purchase price → 0, price_review (HA-3.01)
+  const r = computeSellingPrice(p, markupPct);
+  return { price: r.price, fromFallback: r.priceReview };
 }
 
 async function loadFeed(
@@ -862,10 +862,10 @@ function sectionA(ctx: Ctx): Section {
         } else if (!groups || r.sup.members.includes(s)) {
           // Expected price with the record's „Marża %” when valid, else env (HA-2.22) — as import and sync
           const exp = expectedSalePrice({ price_purchase: i.pricePurchase, price_gross: i.priceGross }, markup, r.marginRaw);
-          if (!exp.fromFallback && exp.margin.source === 'field') manualMargin++;
-          if (!exp.fromFallback && exp.margin.rejected !== undefined) manualMarginRejected++;
+          if (!exp.priceReview && exp.margin.source === 'field') manualMargin++;
+          if (!exp.priceReview && exp.margin.rejected !== undefined) manualMarginRejected++;
           expected = exp.price;
-          margin = exp.fromFallback ? '—' : `${exp.margin.pct}% ${exp.margin.source === 'field' ? 'pole' : exp.margin.rejected !== undefined ? 'env (pole odrzucone)' : 'env'}`;
+          margin = exp.priceReview ? '—' : `${exp.margin.pct}% ${exp.margin.source === 'field' ? 'pole' : exp.margin.rejected !== undefined ? 'env (pole odrzucone)' : 'env'}`;
           saleDiff = salePriceDiffers(sale, exp.price);
           purDiff = cfg.priceGroupPurchase !== null && feedPurchase !== null && (purchase === null || Math.abs(purchase - feedPurchase) > 0.01);
         } // else (HA-2.39): another supplier's record reached through the EAN only — only the own group is this supplier's
