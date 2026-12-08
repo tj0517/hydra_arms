@@ -22,6 +22,8 @@ export interface ShopSyncDeps {
   /** upsert into shop_products; returns the error message, or null */
   upsertProducts: (rows: ShopProductRow[]) => Promise<string | null>;
   revalidate: () => void;
+  /** HA-3.01: called once when the sync fails (the route answers 500) — the ops alert e-mail */
+  onFailure?: (error: string) => Promise<void>;
   now?: () => Date;
 }
 
@@ -150,6 +152,14 @@ export async function runShopSync(deps: ShopSyncDeps): Promise<ShopSyncResult> {
     return { ok: true, log };
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
+    // The alert never changes the result: a failing alert is the alert sender's warning
+    if (deps.onFailure) {
+      try {
+        await deps.onFailure(message);
+      } catch {
+        // deliverOpsAlert never throws; nothing else to do here
+      }
+    }
     return { ok: false, error: message, log };
   }
 }

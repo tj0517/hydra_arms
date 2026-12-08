@@ -10,6 +10,7 @@ import assert from 'node:assert/strict';
 import type { BLCategory, BLProductDetail } from '../../baselinker/types';
 import { runShopSync, type ShopProductRow, type ShopSyncDeps } from '../shopSync';
 import { TAG_PRICE_REVIEW, isPublishable } from '../publishGate';
+import { buildSyncFailureAlert, deliverOpsAlert, getOpsAlertMockCount, resetOpsAlertMockCount, type DeliverDeps } from '../../alerts/opsAlert';
 
 const CATS: BLCategory[] = [
   { category_id: 10, name: '05. Odzież', parent_id: 0 },
@@ -65,5 +66,66 @@ describe('runShopSync — publish gate (HA-3.01)', () => {
     assert.equal(isPublishable(['approved'], 0.01), true);
     assert.equal(isPublishable(['approved', 'price_review'], 99), false);
     assert.equal(isPublishable(['approved'], Number.NaN), false);
+  });
+});
+
+// ── Error path: the ops alert (HA-3.01) ─────────────────────────────────────
+
+/** The route's onFailure with the alert sender in mock mode (RESEND_MOCK=true), as in the shop tests. */
+const mockAlert = (warnings: string[] = []) => async (error: string) => {
+  await deliverOpsAlert(buildSyncFailureAlert(error), {
+    mock: true, env: {}, warn: (l) => warnings.push(l),
+    send: async () => { throw new Error('mock mode must not send'); },
+  });
+};
+
+describe('runShopSync — alert on failure (HA-3.01)', () => {
+  test('RED PROOF: a forced BL error → result not ok (route: 500) and the mock e-mail counter = 1', async () => {
+    resetOpsAlertMockCount();
+    const m = mockDeps({ '1': product(1, ['approved'], 120) }, {
+      getProductsData: async () => { throw new Error('BaseLinker error: ERROR_BLOCKED_TOKEN — rate limited'); },
+      onFailure: mockAlert(),
+    });
+    const res = await runShopSync(m.deps);
+    assert.equal(res.ok, false);
+    assert.match(res.ok ? '' : res.error, /ERROR_BLOCKED_TOKEN/);
+    assert.equal(getOpsAlertMockCount(), 1);
+    assert.equal(m.revalidated(), 0, 'cache not busted on a failed sync');
+  });
+
+  test('a Supabase write error alerts once too; a successful sync sends none', async () => {
+    resetOpsAlertMockCount();
+    await runShopSync(mockDeps({ '1': product(1, ['approved'], 120) }, { onFailure: mockAlert() }).deps);
+    assert.equal(getOpsAlertMockCount(), 0, 'success → no alert');
+    await runShopSync(mockDeps({ '1': product(1, ['approved'], 120) }, { upsertProducts: async () => 'permission denied for table shop_products', onFailure: mockAlert() }).deps);
+    assert.equal(getOpsAlertMockCount(), 1);
+  });
+
+  test('the alert text carries no URL and no credential, even when the error quotes them', () => {
+    const a = buildSyncFailureAlert('BaseLinker HTTP error at https://api.baselinker.com/connector.php?token=FAKE-TOKEN-1', new Date('2026-12-08T02:00:00Z'));
+    assert.doesNotMatch(a.subject + a.text, /http|key|token/i);
+    assert.match(a.text, /status: 500/);
+    assert.match(a.text, /czas \(UTC\): 2026-12-08T02:00:00\.000Z/);
+  });
+
+  test('real mode: missing ALERT_EMAIL_TO / ALERT_EMAIL_FROM only warn — nothing sent, no throw', async () => {
+    const warnings: string[] = [];
+    let sends = 0;
+    const deps: DeliverDeps = { mock: false, env: { ALERT_EMAIL_FROM: 'alarm@example.test' }, warn: (l) => warnings.push(l), send: async () => { sends++; return { error: null }; } };
+    assert.equal(await deliverOpsAlert(buildSyncFailureAlert('x'), deps), 'skipped');
+    assert.equal(sends, 0);
+    assert.match(warnings.join('\n'), /ALERT_EMAIL_TO not set/);
+  });
+
+  test('real mode: from ALERT_EMAIL_FROM to ALERT_EMAIL_TO; a Resend error or a throw only warns', async () => {
+    const sent: Array<{ from: string; to: string }> = [];
+    const warnings: string[] = [];
+    const env = { ALERT_EMAIL_TO: 'ops@example.test', ALERT_EMAIL_FROM: 'Hydra alarm <alarm@example.test>', RESEND_FROM_EMAIL: 'zamowienia@example.test' };
+    const ok: DeliverDeps = { mock: false, env, warn: (l) => warnings.push(l), send: async (m) => { sent.push(m); return { error: null }; } };
+    assert.equal(await deliverOpsAlert(buildSyncFailureAlert('x'), ok), 'sent');
+    assert.deepEqual(sent.map((m) => [m.from, m.to]), [['Hydra alarm <alarm@example.test>', 'ops@example.test']], 'RESEND_FROM_EMAIL is not used');
+    assert.equal(await deliverOpsAlert(buildSyncFailureAlert('x'), { ...ok, send: async () => ({ error: { message: 'domain not verified' } }) }), 'failed');
+    assert.equal(await deliverOpsAlert(buildSyncFailureAlert('x'), { ...ok, send: async () => { throw new Error('network down'); } }), 'failed');
+    assert.equal(warnings.length, 2);
   });
 });
