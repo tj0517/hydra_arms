@@ -24,6 +24,7 @@ import {
   extractBrand,
 } from '../src/lib/baselinker/client';
 import { filterHydraCategories } from '../src/lib/shop/categoryFilter';
+import { isPublishable } from '../src/lib/shop/publishGate';
 
 // Read after dotenv so ESM hoisting doesn't freeze the value
 const INVENTORY_ID = parseInt(process.env.BASELINKER_INVENTORY_ID ?? '35743', 10);
@@ -113,9 +114,10 @@ async function syncProducts() {
         category_id: p.category_id || null,
         images: p.images && Object.keys(p.images).length > 0 ? p.images : null,
         product_type,
-        // Publish gate: only products the admin tagged `approved` in BL go live.
+        // Publish gate: only products the admin tagged `approved` in BL go live, never with
+        // `price_review` or a price ≤ 0 (HA-3.01, same rule as /api/shop/sync).
         // XML imports carry auto/review/flag until reviewed.
-        is_active: tags.includes('approved'),
+        is_active: isPublishable(tags, getPrice(p.prices)),
         synced_at: new Date().toISOString(),
       };
     });
