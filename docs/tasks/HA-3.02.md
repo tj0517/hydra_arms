@@ -1,7 +1,7 @@
 ---
 id: HA-3.02
 title: Warianty C1 — rozmiary Sharga i Spechurta jako osobne rekordy BL z polami „Grupa wariantów” / „Wariant”
-status: todo
+status: in_progress
 difficulty: L
 model: claude-opus-5-5
 model_approved: null
@@ -64,8 +64,8 @@ Sukces: każdy rozmiar Sharga i Spechurta to osobny rekord z własnym EAN, stane
 
 ## Poza zakresem
 - Kolba — feed podaje tylko liczbę wariantów (`ilosc_wariantow`), bez listy
-- grupowanie w sklepie (karta „od X zł”, wybór wariantu) → HA-2.42
-- kandydaci na grupy z osobnych produktów → HA-2.41
+- grupowanie w sklepie (karta „od X zł”, wybór wariantu) → HA-3.04
+- kandydaci na grupy z osobnych produktów → HA-3.03
 - prawdziwe warianty BL (`parent_id`) — model odrzucony (tj 2026-10-26)
 - usuwanie rekordów z BL — tylko stan 0 po bramce
 
@@ -81,5 +81,6 @@ Sukces: każdy rozmiar Sharga i Spechurta to osobny rekord z własnym EAN, stane
 
 ## Notatki z realizacji
 - 2026-12-08 tj: dawniej HA-2.40
+- 2026-12-08 agent (claude-opus-5-5) — start, preflight OK (`/home/tj/hydra_arms`, hook agent-guard, `SUPABASE_TARGET=local`).
 - 2026-10-26 tj: SKU rozmiaru ze stabilnego id rozmiaru z feedu; nowe rekordy rozmiarów dziedziczą tagi admina ze spłaszczonego rekordu, tagi importu liczone na nowo.
 - 2026-10-26 tj (plan po audycie HA-2.37): model wariantów — osobne produkty BL + pola dodatkowe „Grupa wariantów” / „Wariant”; import wypełnia pola tylko, gdy puste. Zależy od HA-2.38 (EAN rozmiarów zapisywane już znormalizowane). Niezależne od HA-2.41.
