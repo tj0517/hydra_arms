@@ -155,6 +155,7 @@ import {
   expandSizeRecords,
   expansionLine,
   flattenedRecordId,
+  forCategory,
   inheritTagsFor,
   loadSizeFieldConfig,
   sizeSectionLines,
@@ -545,7 +546,8 @@ async function runImport(connectorName: ConnectorName, env: Env, limit: number |
   const resolved = new Map<NormalizedProduct, ResolvedCategory>();
   const statusCounts: Record<StatusTag, number> = { auto: 0, review: 0, flag: 0 };
   for (const p of products) {
-    const r = resolveCategory(p, categoryMap, tree, unknownNums);
+    // HA-3.02: a size record resolves as its feed product (category and tags of the product)
+    const r = resolveCategory(forCategory(p), categoryMap, tree, unknownNums);
     resolved.set(p, r);
     statusCounts[r.status]++;
   }
@@ -1118,7 +1120,7 @@ async function runDryRun(
     const permitRows: Array<{ sku: string; name: string; hydra: string; group: string; tags: string }> = [];
 
     for (const p of products) {
-      const r = resolveCategory(p, categoryMap, tree, unknownNums);
+      const r = resolveCategory(forCategory(p), categoryMap, tree, unknownNums);
       if (r.status === 'flag') flagCount++;
       // Tags as a fresh import would write them (no BL read: existing admin
       // tags are not merged in dry-run — permit_off/permit_ok are a BL-side fact)
@@ -1186,7 +1188,7 @@ async function runDryRun(
     }
     if (SIZE_SUPPLIERS.includes(connectorName)) {
       printSizeSection(connectorName, sizeKeys, limit !== null ? (sizeOut.raw ?? []).slice(0, limit) : (sizeOut.raw ?? []), blIndex, (p) => {
-        const r = resolveCategory(p, categoryMap, tree, new Set<string>());
+        const r = resolveCategory(forCategory(p), categoryMap, tree, new Set<string>());
         const id = blIndex ? findBLMatch(blIndex, connectorName, p.ean, p.connector_sku)?.id : undefined;
         const own = id !== undefined ? (hydraStockById.get(id) ?? 0) : 0;
         const price = !isNaN(markupPct) ? computeSellingPrice(p, markupPct).price : (p.price_purchase ?? p.price_gross);

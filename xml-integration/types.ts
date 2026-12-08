@@ -33,6 +33,7 @@ export interface SizeOf {
   label: string            // „Wariant”
   size_id: string          // the feed's stable size id (Sharg size/@id, Spechurt wariant_id)
   parent_sku: string       // the feed product's connector_sku — the old (flattened) record's key
+  parent_name: string      // the feed product's name — category rules see this, not `<name> — <label>`
   parent_ean: string | null
 }
 

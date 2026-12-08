@@ -109,9 +109,17 @@ export function splitSizes(p: NormalizedProduct, supplier: Supplier): Normalized
       weight_g: v.weight_g ?? p.weight_g,
       has_variants: false,
       variants: [],
-      size: { group: sizeGroup(supplier, p.connector_product_id), label, size_id: sizeId, parent_sku: parentSku, parent_ean: p.ean },
+      size: { group: sizeGroup(supplier, p.connector_product_id), label, size_id: sizeId, parent_sku: parentSku, parent_ean: p.ean, parent_name: p.name },
     };
   });
+}
+
+/**
+ * What category resolution sees: a size record as its feed product (name without the size label), so
+ * category and tags are the product's — a rule matching a word of the name cannot hit the label.
+ */
+export function forCategory(p: NormalizedProduct): NormalizedProduct {
+  return p.size ? { ...p, name: p.size.parent_name } : p;
 }
 
 export function expandSizeRecords(products: readonly NormalizedProduct[], supplier: Supplier): NormalizedProduct[] {

@@ -20,6 +20,7 @@ import { ASSORTMENT_RULES } from '../assortment-rules';
 import {
   countSizeGroups,
   expandSizeRecords,
+  forCategory,
   isFlattenedRecord,
   inheritTagsFor,
   loadSizeFieldConfig,
@@ -370,4 +371,11 @@ test('audit E: a record with sizes counts as flattened until it carries „Grupa
   ]);
   assert.deepEqual({ groups: c.groups, records: c.records, withoutLabel: c.withoutLabel }, { groups: 2, records: 3, withoutLabel: 1 });
   assert.equal(c.byGroup.get('sharg-200100'), 2);
+});
+
+test('category: a size record is resolved as its feed product (name without the size label)', () => {
+  const sizes = expandSizeRecords(sharg, 'sharg').filter((p) => p.size);
+  assert.deepEqual(sizes.map((p) => forCategory(p).name), ['Kurtka polowa', 'Kurtka polowa', 'Kurtka polowa']);
+  const plain = sharg.find((p) => p.connector_product_id === '200200')!;
+  assert.equal(forCategory(plain), plain);
 });
