@@ -69,6 +69,7 @@ import {
 import { classifyFeed } from '../xml-integration/feed-guard';
 import { isSharedByPurchase, loadPurchaseGroups, ownPurchasePrices, priceSharedRecord, type PricingConfig, type PurchaseGroups } from '../xml-integration/shared-pricing';
 import { MARGIN_FIELD_ENV, computeSellingPrice, expectedSalePrice, marginFieldKey, readMarginRaw, salePriceDiffers } from '../xml-integration/margin';
+import { countSizeGroups, isFlattenedRecord, loadSizeFieldConfig, sizeGroup, type SizeFieldKeys } from '../xml-integration/size-records';
 import {
   SUPPLIERS,
   SUPPLIER_LABEL,
@@ -171,6 +172,8 @@ interface Config {
   purchaseGroups: PurchaseGroups | null;
   /** BASELINKER_WAREHOUSE_HYDRA — own stock for the assortment filter, as in the import */
   hydraWarehouse: string | null;
+  /** HA-3.02: `text_fields` keys of „Grupa wariantów” / „Wariant”, null when unset */
+  sizeKeys: SizeFieldKeys | null;
 }
 
 function intEnv(name: string): number | null {
@@ -203,7 +206,10 @@ function loadConfig(): Config {
   const priceGroupPurchase = intEnv('BASELINKER_PRICE_GROUP_PURCHASE');
   const groups = loadPurchaseGroups(process.env, [priceGroup, priceGroupPurchase]);
   if (groups.kind === 'invalid') fail(groups.message);
+  const sizes = loadSizeFieldConfig(process.env);
+  if (sizes.kind === 'invalid') fail(sizes.message);
   return {
+    sizeKeys: sizes.kind === 'on' ? sizes.keys : null,
     mock,
     inventoryId,
     warehouse,
@@ -311,6 +317,9 @@ interface BLRec {
   sup: RecordSuppliers;
   /** raw „Marża %” field value (HA-2.22); undefined = not set or field not configured */
   marginRaw?: unknown;
+  /** HA-3.02: „Grupa wariantów” / „Wariant”; '' = empty or the field ID is not configured */
+  variantGroup: string;
+  variantLabel: string;
 }
 
 interface BLState {
@@ -403,6 +412,8 @@ async function loadBL(cfg: Config): Promise<BLState> {
         variants: variantCount,
         sup: recordSuppliers(sku, features),
         marginRaw: cfg.marginKey !== null ? readMarginRaw(tf, cfg.marginKey) : undefined,
+        variantGroup: cfg.sizeKeys ? String(readMarginRaw(tf, cfg.sizeKeys.group) ?? '').trim() : '',
+        variantLabel: cfg.sizeKeys ? String(readMarginRaw(tf, cfg.sizeKeys.label) ?? '').trim() : '',
       });
     }
     log(`  product data ${Math.min(i + DATA_CHUNK, ids.length)}/${ids.length}`);
@@ -1184,6 +1195,12 @@ function sectionE(ctx: Ctx): Section {
   md.push(`- BL: rekordy z \`parent_id\` > 0 na liście produktów: **${fmt(bl.listedWithParent)}**, rekordy z wariantami w danych produktu: **${fmt(withVariants)}** — ` +
     (bl.listedWithParent + withVariants === 0 ? 'w katalogu nie ma ani jednego wariantu BL; import zapisuje każdy produkt feedu jako pojedynczy rekord (`parent_id: 0`, O5).' : 'w katalogu są warianty BL — import ich nie tworzy, więc to dane spoza importu.'), '');
 
+  // HA-3.02: a product with sizes is a group of records carrying „Grupa wariantów” = `<supplier>-<id>`
+  const sizeGroups = countSizeGroups(bl.records.values());
+  md.push(cfg.sizeKeys
+    ? `- Pole „Grupa wariantów” (\`${cfg.sizeKeys.group}\`): grup **${fmt(sizeGroups.groups)}**, rekordów w grupach **${fmt(sizeGroups.records)}**, z nich bez „Wariant” (\`${cfg.sizeKeys.label}\`): ${fmt(sizeGroups.withoutLabel)}. Rekord produktu z rozmiarami bez tego pola liczy się jako spłaszczony (HA-3.02).`
+    : '- Pola „Grupa wariantów” / „Wariant” nieustawione (`BASELINKER_EXTRA_FIELD_VARIANT_GROUP` / `_LABEL`) — rozmiary nie są jeszcze osobnymi rekordami (HA-3.02).', '');
+
   const rows: Array<Array<string | number>> = [];
   const flattened: Array<{ i: FeedItem; r: BLRec }> = [];
   for (const f of okFeeds(ctx)) {
@@ -1191,15 +1208,20 @@ function sectionE(ctx: Ctx): Section {
     const vAdm = v.filter((i) => i.admitted);
     const vBl = v.filter((i) => i.blId !== undefined);
     if (f.supplier === 'kolba') {
-      rows.push([SUPPLIER_LABEL[f.supplier], `${fmt(v.length)} (ilosc_wariantow > 0)`, vAdm.length, vBl.length, '— (feed podaje tylko liczbę)', '—', '—', '—', 'problem feedu (brak listy wariantów)']);
+      rows.push([SUPPLIER_LABEL[f.supplier], `${fmt(v.length)} (ilosc_wariantow > 0)`, vAdm.length, vBl.length, '— (feed podaje tylko liczbę)', '—', '—', '—', '—', 'problem feedu (brak listy wariantów)']);
       continue;
     }
     const wh = cfg.warehouse[f.supplier];
+    // feed products with sizes whose group exists in BL, and the size records in those groups
+    const inGroups = v.filter((i) => sizeGroups.byGroup.has(sizeGroup(f.supplier, i.id)));
+    const groupCell = cfg.sizeKeys
+      ? `${fmt(inGroups.length)} z ${fmt(v.length)} (rekordów rozmiarów: ${fmt(inGroups.reduce((a, i) => a + (sizeGroups.byGroup.get(sizeGroup(f.supplier, i.id)) ?? 0), 0))} z ${fmt(inGroups.reduce((a, i) => a + i.variantCount, 0))})`
+      : '— (pole nieustawione)';
     let single = 0, eanFirst = 0, otherEans = 0, otherEansInBl = 0, stockSum = 0;
     for (const i of vBl) {
       const r = bl.records.get(i.blId!);
       if (!r) continue;
-      if (r.parentId === 0 && r.variants === 0) { single++; flattened.push({ i, r }); }
+      if (isFlattenedRecord(r)) { single++; flattened.push({ i, r }); }
       if (eanKey(r.ean) !== null && eanKey(r.ean) === eanKey(i.ean)) eanFirst++;
       const others = [...new Set(i.variantEans.filter((e) => eanKey(e) !== eanKey(i.ean)))];
       otherEans += others.length;
@@ -1208,10 +1230,11 @@ function sectionE(ctx: Ctx): Section {
     }
     rows.push([
       SUPPLIER_LABEL[f.supplier], v.length, vAdm.length, vBl.length, `${fmt(single)} z ${fmt(vBl.length)}`, `${fmt(eanFirst)}`, `${fmt(otherEans)} (z nich osobne rekordy w BL: ${fmt(otherEansInBl)})`,
-      wh ? `${fmt(stockSum)} z ${fmt(vBl.length)}` : '—', single ? 'decyzja klienta (warianty BL czy osobne produkty)' : 'OK',
+      wh ? `${fmt(stockSum)} z ${fmt(vBl.length)}` : '—', groupCell,
+      single ? (cfg.sizeKeys ? 'błąd importera (spłaszczone mimo pól HA-3.02)' : 'do migracji (HA-3.02: rozmiary jako osobne rekordy)') : 'OK',
     ]);
   }
-  md.push(...table(['Hurtownia', 'Produkty wariantowe w feedzie', 'Przyjęte', 'W BL', 'W BL jako jeden rekord bez wariantów (spłaszczone)', 'EAN rekordu = EAN pierwszego rozmiaru/produktu', 'EAN pozostałych rozmiarów', 'Stan w BL = suma rozmiarów', 'Werdykt'], rows), '');
+  md.push(...table(['Hurtownia', 'Produkty wariantowe w feedzie', 'Przyjęte', 'W BL', 'W BL jako jeden rekord bez pola „Grupa wariantów” (spłaszczone)', 'EAN rekordu = EAN pierwszego rozmiaru/produktu', 'EAN pozostałych rozmiarów', 'Stan w BL = suma rozmiarów', 'Grupy w BL (pole „Grupa wariantów”)', 'Werdykt'], rows), '');
   md.push('Spłaszczenie znaczy: klient widzi jeden produkt ze stanem zsumowanym po rozmiarach, bez wyboru rozmiaru i bez EAN pozostałych rozmiarów. EAN innego rozmiaru, który inna hurtownia ma jako osobny produkt, nie złączy się z tym rekordem.', '');
   const cFlat = csvOf('E_warianty_splaszczone.csv', ['hurtownia', 'bl_id', 'sku_feed', 'nazwa', 'liczba_wariantow', 'warianty', 'stan_feed_suma', 'stan_BL'],
     flattened, (x) => [x.i.supplier, x.r.id, x.i.sku, x.i.name, x.i.variantCount, x.i.variantNames.join(' / '), x.i.stock, cfg.warehouse[x.i.supplier] ? (x.r.stock[cfg.warehouse[x.i.supplier]!] ?? 0) : ''],
@@ -1454,7 +1477,7 @@ function summary(ctx: Ctx): string[] {
     `5. **Pozwolenia i 18+** — \`permit\` ${n('permit')}, \`age_18\` ${n('age18')}, \`permit_review\` bez decyzji ${n('permitReviewOpen')} (z \`approved\`: ${n('permitReviewOpenApproved')}). → _decyzja klienta_ per produkt (\`permit_off\` / \`permit_ok\`) (C)`,
     `6. **EAN** — bez EAN wśród przyjętych: ${n('noEanPct')}; duplikaty EAN w BL: ${n('blEanDup')}; rekordów wspólnych dwóch+ hurtowni: ${n('shared')}. → brak EAN — _problem feedu_${num('blEanDup') ? '; duplikaty EAN — _błąd po naszej stronie_' : '; klucz działa'} (D)`,
     `7. **Duplikaty bez EAN** — kandydaci (producent + nazwa) między hurtowniami: ${n('dupCrossGroups')} grup, w obrębie jednej hurtowni: ${n('dupWithinGroups')}. → lista do przejrzenia — _decyzja klienta_, nic nie scalono (D)`,
-    `8. **Warianty** — wariantów BL w katalogu: ${n('blVariants')}; produkty wariantowe Sharga/Spechurta spłaszczone do jednego rekordu: ${n('flattened')}; Kolba z \`ilosc_wariantow\` > 0: ${n('kolbaVariants')}; kandydaci na grupy z osobnych rekordów: ${n('variantGroups')} (mieszające pozwolenie/odbiór: ${n('variantGroupsMixed')}). → warianty BL czy osobne produkty — _decyzja klienta_ (E)`,
+    `8. **Warianty** — wariantów BL w katalogu: ${n('blVariants')}; produkty wariantowe Sharga/Spechurta spłaszczone do jednego rekordu: ${n('flattened')}; Kolba z \`ilosc_wariantow\` > 0: ${n('kolbaVariants')}; kandydaci na grupy z osobnych rekordów: ${n('variantGroups')} (mieszające pozwolenie/odbiór: ${n('variantGroupsMixed')}). → model: każdy rozmiar osobnym rekordem z polami „Grupa wariantów” / „Wariant” (tj 2026-10-26, HA-3.02); spłaszczone → 0 po migracji (E)`,
     `9. **Jakość danych** — bez zdjęć ${n('F_brak_zdjec')}, bez opisu ${n('F_brak_opisu')}, cena sprzedaży 0 ${n('F_cena_sprzedazy_0')}, cena < zakup ${n('F_cena_ponizej_zakupu')}, stan ujemny ${n('F_stan_ujemny')}, bez wagi ${n('F_brak_wagi')}, nazwy z encjami/śmieciami ${n('F_nazwa')}. → braki z feedu — _problem feedu_; co z feedu da się poprawić u nas — sekcja F (F)`,
     f.nightsOk === '—' ? '10. **Zdrowie importu** — logi serwera niedostępne w tym uruchomieniu (G)' : `10. **Zdrowie importu** — ostatnie ${n('nights')} nocy: przebiegi OK ${n('nightsOk')}, puste feedy ${n('emptyFeeds')} (pustych prób pobrania ${n('emptyAttempts')}), błędy/przerwane ${n('runFailures')}, brak przebiegu ${n('runMissing')}. → ${num('runFailures') + num('emptyFeeds') + num('runMissing') === 0 && f.nightsOk !== '—' ? '_działa_' : '_sprawdzić sekcję G_'} (G)`,
     '',

@@ -18,7 +18,9 @@ import { MarginTally } from '../margin';
 import { filterProduct } from '../assortment-filter';
 import { ASSORTMENT_RULES } from '../assortment-rules';
 import {
+  countSizeGroups,
   expandSizeRecords,
+  isFlattenedRecord,
   inheritTagsFor,
   loadSizeFieldConfig,
   planSizeMigration,
@@ -356,4 +358,16 @@ test('dry-run section: counts, filter effect, the WHOLE withdrawal list (beyond 
   assert.equal(lines.filter((l) => /^ {2}8\d\d +SPECHURT-4\d+ +wycofanie/.test(l)).length, 20, 'every record to withdraw is listed, not only the 15 of the table');
   assert.match(text, /import estimate: today 20 upserts ≈ 1 min; with sizes 20 upserts ≈ 1 min/);
   assert.equal(/key\/|key=|token=|https?:/.test(text), false);
+});
+
+test('audit E: a record with sizes counts as flattened until it carries „Grupa wariantów”; groups counted by the field', () => {
+  assert.equal(isFlattenedRecord({ parentId: 0, variants: 0, variantGroup: '' }), true);
+  assert.equal(isFlattenedRecord({ parentId: 0, variants: 0, variantGroup: 'sharg-200100' }), false, 'after migration → not flattened');
+  assert.equal(isFlattenedRecord({ parentId: 0, variants: 2, variantGroup: '' }), false, 'BL variants are not flattening');
+  const c = countSizeGroups([
+    { variantGroup: 'sharg-200100', variantLabel: 'S' }, { variantGroup: 'sharg-200100', variantLabel: 'M' },
+    { variantGroup: 'spechurt-30100', variantLabel: '' }, { variantGroup: ' ', variantLabel: 'x' }, { variantGroup: '', variantLabel: '' },
+  ]);
+  assert.deepEqual({ groups: c.groups, records: c.records, withoutLabel: c.withoutLabel }, { groups: 2, records: 3, withoutLabel: 1 });
+  assert.equal(c.byGroup.get('sharg-200100'), 2);
 });

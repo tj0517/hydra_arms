@@ -374,3 +374,34 @@ export function sizeSectionLines(
   out.push(`  import estimate: today ${today} upserts ≈ ${min(today)} min; with sizes ${after} upserts ≈ ${min(after)} min (${IMPORT_S_PER_RECORD} s per record, measured 2026-10-15)`);
   return out;
 }
+
+// ── Audit (HA-2.37 section E) ─────────────────────────────────────────────────
+
+/** A BL record that still holds a whole product with sizes: no BL variants and no „Grupa wariantów”. */
+export function isFlattenedRecord(r: { parentId: number; variants: number; variantGroup: string }): boolean {
+  return r.parentId === 0 && r.variants === 0 && r.variantGroup.trim() === '';
+}
+
+export interface GroupCount {
+  /** distinct „Grupa wariantów” values */
+  groups: number;
+  /** records with the field set */
+  records: number;
+  /** records with a group but an empty „Wariant” */
+  withoutLabel: number;
+  /** records per group value */
+  byGroup: Map<string, number>;
+}
+
+/** Records grouped by the „Grupa wariantów” field (HA-3.02) — how section E counts products with sizes. */
+export function countSizeGroups(records: Iterable<{ variantGroup: string; variantLabel: string }>): GroupCount {
+  const byGroup = new Map<string, number>();
+  let withoutLabel = 0;
+  for (const r of records) {
+    const g = r.variantGroup.trim();
+    if (!g) continue;
+    byGroup.set(g, (byGroup.get(g) ?? 0) + 1);
+    if (!r.variantLabel.trim()) withoutLabel++;
+  }
+  return { groups: byGroup.size, records: [...byGroup.values()].reduce((a, b) => a + b, 0), withoutLabel, byGroup };
+}
