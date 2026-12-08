@@ -1,18 +1,18 @@
 ---
 id: HA-3.02
 title: Warianty C1 — rozmiary Sharga i Spechurta jako osobne rekordy BL z polami „Grupa wariantów” / „Wariant”
-status: in_progress
+status: review
 difficulty: L
 model: claude-opus-5-5
 model_approved: null
 effort: high
-branch: null
+branch: feat/ha-3.02-variant-records
 due: null
 depends_on: [HA-2.38]
 blocked_by_questions: []
 touches_db: false
 touches_prod: true
-pr: null
+pr: 78
 ---
 
 ## Cel
