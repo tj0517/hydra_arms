@@ -320,3 +320,57 @@ export function inheritTagsFor(
   const id = flattenedRecordId(index, supplier, p);
   return id === undefined ? undefined : tagsById(id);
 }
+
+/** Seconds per upserted record of a full import — measured 2026-10-15 (Sharg 1,34 s, Spechurt 1,34 s). */
+export const IMPORT_S_PER_RECORD = 1.34;
+
+/**
+ * The dry-run section of one supplier: products with sizes → size records, SKU collisions, the
+ * assortment filter on the summed stock vs per size, the migration plan of the old flattened records
+ * (table + the WHOLE withdrawal list, D2) and the import time with the extra records. `rawFeed` = the
+ * feed as parsed (not split); `admits` = the import's assortment filter; `sellingPrice` = the import's
+ * price for a purchase price (null = price_review). No URLs; every table line through redactSecrets.
+ */
+export function sizeSectionLines(
+  supplier: Supplier,
+  keysSet: boolean,
+  rawFeed: readonly NormalizedProduct[],
+  index: BLMatchIndex | null,
+  admits: (p: NormalizedProduct) => boolean,
+  sellingPrice: (purchase: number | null) => number | null,
+  split: readonly NormalizedProduct[],
+): string[] {
+  const out: string[] = [];
+  const rows = planSizeMigration(rawFeed, split, supplier, index);
+  const sum = sizePlanSummary(rows);
+  const coll = sizeSkuCollisions(split, supplier);
+  const both = [...coll.duplicates, ...coll.withPlain];
+  out.push(`\n  ── sizes as separate records (HA-3.02): ${keysSet ? 'ON — the import runs on size records' : `off — preview only; nothing changes until ${VARIANT_GROUP_ENV} and ${VARIANT_LABEL_ENV} are set`} ──`);
+  out.push(`  products with sizes: ${sum.products} → size records: ${sum.sizes}`);
+  out.push(`  size SKU collisions: ${coll.duplicates.length} duplicated among sizes, ${coll.withPlain.length} equal to a product without sizes${both.length ? ` — first: ${both.slice(0, 5).join(', ')}` : ''}`);
+  const withSizes = new Set(rows.map((r) => r.productId));
+  const flat = rawFeed.filter((p) => withSizes.has(p.connector_product_id));
+  const sizes = split.filter((p) => p.size);
+  const plainAdmitted = split.filter((p) => !p.size && admits(p)).length;
+  const flatAdmitted = flat.filter(admits).length;
+  const sizeAdmitted = sizes.filter(admits).length;
+  out.push(`  assortment filter: today ${flatAdmitted} of ${flat.length} products with sizes admitted (one record, summed stock); per size ${sizeAdmitted} of ${sizes.length} size records admitted (own stock)`);
+  if (!index) {
+    out.push('  migration plan: skipped — needs BASELINKER_TOKEN (read-only BL products list)');
+  } else {
+    out.push(`  migration of old records: taken over ${sum.takenOver}, TO WITHDRAW ${sum.withdraw} (the sync sets stock 0 in this supplier's warehouse, nothing deleted), other supplier's record not matched ${sum.leftAlone}, no old record ${rows.filter((r) => r.migration === 'none').length}`);
+    out.push(`  size records without a BL record (created by the import when admitted): ${sum.newRecords}`);
+  }
+  out.push(...sizePlanTable(rows, sellingPrice, 15));
+  const listed = withdrawalLines(rows);
+  if (listed.length) {
+    out.push(`\n  old records no size takes over (${listed.length}: ${sum.withdraw} to withdraw, ${sum.leftAlone} other supplier's) — the whole list:`);
+    out.push(`  ${'BL id'.padEnd(10)} ${'sku'.padEnd(24)} ${'what'.padEnd(10)} ${'group'.padEnd(18)} name`);
+    out.push(...listed);
+  }
+  const today = plainAdmitted + flatAdmitted;
+  const after = plainAdmitted + sizeAdmitted;
+  const min = (n: number) => Math.ceil((n * IMPORT_S_PER_RECORD) / 60);
+  out.push(`  import estimate: today ${today} upserts ≈ ${min(today)} min; with sizes ${after} upserts ≈ ${min(after)} min (${IMPORT_S_PER_RECORD} s per record, measured 2026-10-15)`);
+  return out;
+}

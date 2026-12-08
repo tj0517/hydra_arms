@@ -25,6 +25,7 @@ import {
   sizePlanSummary,
   sizePlanTable,
   sizeSkuCollisions,
+  sizeSectionLines,
   sizeSkuPart,
   sizeTextFields,
   withdrawalLines,
@@ -332,4 +333,27 @@ test('dry-run table: ≥ 10 products when there are 10, withdrawals first, no UR
   assert.equal(lines.filter((l) => /^ {4}SHARG-/.test(l)).length, 30);
   assert.equal(lines.some((l) => /key=|token=|https?:/.test(l)), false);
   assert.match(lines.at(-1)!, /2 more products with sizes/);
+});
+
+test('dry-run section: counts, filter effect, the WHOLE withdrawal list (beyond the table), time estimate, no URL', () => {
+  const many: NormalizedProduct[] = [];
+  const base = spechurt.find((p) => p.connector_product_id === '30100')!;
+  const index = emptyMatchIndex();
+  for (let i = 0; i < 20; i++) {
+    const pid = String(40000 + i);
+    many.push({ ...base, connector_product_id: pid, connector_sku: pid, ean: null, source_url: 'https://feed.example/key/s3cr3t',
+      variants: base.variants.map((v, k) => ({ ...v, variant_id: `${pid}-${k}`, ean: null, stock: k })) });
+    addToMatchIndex(index, 800 + i, '', `SPECHURT-${pid}`); // flattened, matched by SKU only → nobody takes it over
+  }
+  const split = dropAmbiguousEans(expandSizeRecords(many, 'spechurt')).products;
+  const lines = sizeSectionLines('spechurt', false, many, index, (p) => (p.stock ?? 0) > 0, (x) => (x === null ? null : x * 1.3), split);
+  const text = lines.join('\n');
+  assert.match(text, /off — preview only; nothing changes until BASELINKER_EXTRA_FIELD_VARIANT_GROUP and BASELINKER_EXTRA_FIELD_VARIANT_LABEL are set/);
+  assert.match(text, /products with sizes: 20 → size records: 40/);
+  assert.match(text, /size SKU collisions: 0 duplicated among sizes, 0 equal to a product without sizes/);
+  assert.match(text, /today 20 of 20 products with sizes admitted .* per size 20 of 40 size records admitted/);
+  assert.match(text, /taken over 0, TO WITHDRAW 20 /);
+  assert.equal(lines.filter((l) => /^ {2}8\d\d +SPECHURT-4\d+ +wycofanie/.test(l)).length, 20, 'every record to withdraw is listed, not only the 15 of the table');
+  assert.match(text, /import estimate: today 20 upserts ≈ 1 min; with sizes 20 upserts ≈ 1 min/);
+  assert.equal(/key\/|key=|token=|https?:/.test(text), false);
 });
