@@ -23,7 +23,16 @@ export interface BLPriceGroup {
 /** getOrderSources: type → { id: name }; BL returns a plain list for some types (e.g. order_return). */
 export type BLOrderSources = Record<string, Record<string, string> | string[]>;
 
-export type AccountIdKind = 'priceGroup' | 'orderSource' | 'status';
+/** getInventoryExtraFields item (HA-3.02). kind: 0 short (≤ 200 chars), 1 long. */
+export interface BLExtraField {
+  extra_field_id: number;
+  name: string;
+  kind?: number;
+  editor_type?: string;
+  options?: unknown[];
+}
+
+export type AccountIdKind = 'priceGroup' | 'orderSource' | 'status' | 'extraField';
 
 export interface AccountEntry {
   id: string;
@@ -36,6 +45,7 @@ export const KIND_LABEL: Record<AccountIdKind, string> = {
   priceGroup: 'price group',
   orderSource: 'order source',
   status: 'order status',
+  extraField: 'extra field',
 };
 
 /** Variable ← expected name on the account; names come from .env.local.example. */
@@ -53,6 +63,9 @@ export const EXPECTED_ACCOUNT_IDS: ReadonlyArray<{ variable: string; kind: Accou
   { variable: 'BASELINKER_STATUS_DELIVERED', kind: 'status', name: 'Dostarczone' },
   { variable: 'BASELINKER_STATUS_CANCELLED', kind: 'status', name: 'Anulowane' },
   { variable: 'BASELINKER_STATUS_RETURN', kind: 'status', name: 'Zwrot' },
+  // HA-3.02: text extra fields of catalogue 119068 (xml-integration/size-records.ts)
+  { variable: 'BASELINKER_EXTRA_FIELD_VARIANT_GROUP', kind: 'extraField', name: 'Grupa wariantów' },
+  { variable: 'BASELINKER_EXTRA_FIELD_VARIANT_LABEL', kind: 'extraField', name: 'Wariant' },
 ];
 
 export interface EnvLine {
@@ -81,6 +94,14 @@ export function orderSourceEntries(sources: BLOrderSources): AccountEntry[] {
     }
   }
   return out;
+}
+
+export function extraFieldEntries(fields: readonly BLExtraField[]): AccountEntry[] {
+  return fields.map((f) => ({
+    id: String(f.extra_field_id),
+    name: f.name,
+    detail: [f.editor_type, f.kind === 0 ? 'short' : f.kind === 1 ? 'long' : ''].filter(Boolean).join(' '),
+  }));
 }
 
 export function statusEntries(statuses: readonly BLOrderStatus[]): AccountEntry[] {

@@ -27,6 +27,7 @@ import {
   getInventoryPriceGroups,
   getOrderSources,
   getOrderStatusList,
+  getInventoryExtraFields,
 } from '../../src/lib/baselinker/readonly';
 
 // Belt and braces: even if a method slipped through, the underlying client
@@ -64,7 +65,7 @@ const CATALOGUE_READS = [
 ];
 
 // Account configuration (ids and names) — on the allowlist since HA-2.26
-const ACCOUNT_CONFIG_READS = ['getInventoryPriceGroups', 'getOrderSources', 'getOrderStatusList'];
+const ACCOUNT_CONFIG_READS = ['getInventoryPriceGroups', 'getOrderSources', 'getOrderStatusList', 'getInventoryExtraFields'];
 
 const RAW_NON_GET = ['', 'GETINVENTORIES', 'getinventories', 'runRequest', 'get', 'getInventoryProductsList2'];
 
@@ -104,7 +105,7 @@ describe('read-only BaseLinker client — red proof', () => {
     });
   }
 
-  test('allowlist is exactly the 7 catalogue reads + the 3 account-configuration reads', () => {
+  test('allowlist is exactly the 7 catalogue reads + the 4 account-configuration reads', () => {
     assert.deepEqual([...READ_ONLY_METHODS], [...CATALOGUE_READS, ...ACCOUNT_CONFIG_READS]);
     for (const m of READ_ONLY_METHODS) {
       assert.match(m, /^get/);
@@ -126,5 +127,6 @@ describe('read-only BaseLinker client — red proof', () => {
     assert.deepEqual(await getInventoryPriceGroups(), []);
     assert.deepEqual(await getOrderSources(), {});
     assert.deepEqual(await getOrderStatusList(), []);
+    assert.deepEqual(await getInventoryExtraFields(), []);
   });
 });

@@ -1,6 +1,7 @@
 /**
- * Read-only: prints the BaseLinker account's price groups, order sources and
- * order statuses (ids + names) and the matching lines for .env.local (HA-2.26).
+ * Read-only: prints the BaseLinker account's price groups, order sources,
+ * order statuses and catalogue extra fields (ids + names) and the matching lines
+ * for .env.local (HA-2.26; extra fields „Grupa wariantów” / „Wariant”: HA-3.02).
  *
  * Usage:
  *   npx tsx scripts/bl-account-ids.ts
@@ -22,11 +23,13 @@ import * as dotenv from 'dotenv';
 import {
   READ_ONLY_METHODS,
   getInventories,
+  getInventoryExtraFields,
   getInventoryPriceGroups,
   getOrderSources,
   getOrderStatusList,
 } from '../src/lib/baselinker/readonly';
 import {
+  extraFieldEntries,
   formatEnvLine,
   orderSourceEntries,
   priceGroupEntries,
@@ -41,7 +44,7 @@ const mockFlagFromShell = process.env.BASELINKER_MOCK;
 dotenv.config({ path: path.resolve(process.cwd(), '.env.local'), override: true });
 if (mockFlagFromShell !== undefined) process.env.BASELINKER_MOCK = mockFlagFromShell;
 
-const METHODS_CALLED = ['getInventories', 'getInventoryPriceGroups', 'getOrderSources', 'getOrderStatusList'] as const;
+const METHODS_CALLED = ['getInventories', 'getInventoryPriceGroups', 'getOrderSources', 'getOrderStatusList', 'getInventoryExtraFields'] as const;
 
 function printEntries(title: string, entries: readonly AccountEntry[]) {
   console.log(`\n── ${title} (${entries.length}) ──`);
@@ -75,6 +78,7 @@ async function main() {
   const priceGroups = priceGroupEntries(await getInventoryPriceGroups());
   const orderSources = orderSourceEntries(await getOrderSources());
   const statuses = statusEntries(await getOrderStatusList());
+  const extraFields = extraFieldEntries(await getInventoryExtraFields());
 
   // Mark which price groups the target catalogue actually uses
   const inCatalogue = new Set((inventory?.price_groups ?? []).map(String));
@@ -91,8 +95,9 @@ async function main() {
   printEntries('Price groups', priceGroups);
   printEntries('Order sources', orderSources);
   printEntries('Order statuses', statuses);
+  printEntries('Extra fields', extraFields);
 
-  const lines = resolveEnvLines({ priceGroup: priceGroups, orderSource: orderSources, status: statuses });
+  const lines = resolveEnvLines({ priceGroup: priceGroups, orderSource: orderSources, status: statuses, extraField: extraFields });
 
   console.log('\n── Lines for .env.local ──');
   for (const line of lines) console.log(formatEnvLine(line));
