@@ -1,7 +1,7 @@
 ---
 id: HA-2.24
 title: Gałęzie ASG, łucznictwo i myślistwo w drzewie kategorii
-status: todo
+status: dropped
 difficulty: S
 model: null
 model_approved: null
@@ -42,3 +42,4 @@ ASG, łucznictwo i myślistwo nie mają gałęzi w drzewie 01–15 (ok. 1–2 ty
 - `xml-integration/hydra-category-tree.txt`, `scripts/bl-build-categories.ts`, `scripts/bl-verify-categories.ts`, `docs/04-open-questions.md` → O-20
 
 ## Notatki z realizacji
+- 2026-12-08 tj: przeniesione do HA-3.07

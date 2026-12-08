@@ -103,7 +103,7 @@ test('foreignCategories: a category is Hydra\'s when its name is a tree name; an
 });
 
 test('IMPORT_TAGS_TO_CREATE: the five task tags + every tag the import writes; admin permit tags excluded', () => {
-  assert.deepEqual([...IMPORT_TAGS_TO_CREATE], ['auto', 'review', 'flag', 'approved', 'age_18', 'permit', 'permit_review']);
+  assert.deepEqual([...IMPORT_TAGS_TO_CREATE], ['auto', 'review', 'flag', 'approved', 'age_18', 'permit', 'permit_review', 'price_review']);
   for (const t of IMPORT_OWNED_TAGS) assert.ok((IMPORT_TAGS_TO_CREATE as readonly string[]).includes(t), `${t} is written by the import`);
   assert.equal((IMPORT_TAGS_TO_CREATE as readonly string[]).includes(TAG_PERMIT_OFF), false);
   assert.equal((IMPORT_TAGS_TO_CREATE as readonly string[]).includes(TAG_PERMIT_OK), false);
@@ -112,7 +112,7 @@ test('IMPORT_TAGS_TO_CREATE: the five task tags + every tag the import writes; a
 test('missingImportTags: a tag already on the account by name is skipped — re-run creates nothing', () => {
   assert.deepEqual(missingImportTags([]), [...IMPORT_TAGS_TO_CREATE]);
   // interrupted after three tags
-  assert.deepEqual(missingImportTags(['auto', 'review', 'flag']), ['approved', 'age_18', 'permit', 'permit_review']);
+  assert.deepEqual(missingImportTags(['auto', 'review', 'flag']), ['approved', 'age_18', 'permit', 'permit_review', 'price_review']);
   assert.deepEqual(missingImportTags([...IMPORT_TAGS_TO_CREATE, 'client-own-tag']), []);
   // exact names only: "Auto" is another tag, not ours
   assert.deepEqual(missingImportTags(['Auto']), [...IMPORT_TAGS_TO_CREATE]);

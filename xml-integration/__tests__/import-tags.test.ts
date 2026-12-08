@@ -52,8 +52,8 @@ test('new product (no existing tags) → computed tags as-is', () => {
   assert.deepEqual(mergeImportTags([], ['auto', 'permit', 'permit_review']), ['auto', 'permit', 'permit_review']);
 });
 
-test('IMPORT_OWNED_TAGS = auto, review, flag, age_18, permit, permit_review — and NOT approved / permit_off / permit_ok', () => {
-  assert.deepEqual([...IMPORT_OWNED_TAGS].sort(), ['age_18', 'auto', 'flag', 'permit', 'permit_review', 'review']);
+test('IMPORT_OWNED_TAGS = auto, review, flag, age_18, permit, permit_review, price_review — and NOT approved / permit_off / permit_ok', () => {
+  assert.deepEqual([...IMPORT_OWNED_TAGS].sort(), ['age_18', 'auto', 'flag', 'permit', 'permit_review', 'price_review', 'review']);
   for (const t of ['approved', 'permit_off', 'permit_ok']) assert.equal(IMPORT_OWNED_TAGS.has(t), false, t);
 });
 

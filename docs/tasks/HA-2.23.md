@@ -1,7 +1,7 @@
 ---
 id: HA-2.23
 title: Test płatności na prawdziwym sandboxie P24
-status: todo
+status: dropped
 difficulty: S
 model: null
 model_approved: null
@@ -44,3 +44,4 @@ Adapter P24 był testowany tylko na mocku. Przed startem sprzedaży musi przejś
 - `src/lib/p24/`, `docs/tasks/HA-2.03.md`, `HA-2.08.md`
 
 ## Notatki z realizacji
+- 2026-12-08 tj: przeniesione do HA-3.05

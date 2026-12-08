@@ -23,17 +23,20 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
 
 /**
  * Selling price = purchase price + markup. Feed retail price is ignored. If the feed has no
- * purchase price, fall back to the feed gross price (the margin does not apply — HA-2.05).
+ * purchase price (or the result is not > 0) there is no selling price: 0 and `priceReview`
+ * (HA-3.01, was: the feed gross price without margin — HA-2.05). The import writes the 0 and the
+ * `price_review` tag, the sync writes nothing; the shop never activates such a product. Only a
+ * purchase price in the feed releases it (decision tj 2026-12-08).
  */
 export function computeSellingPrice(
   p: Pick<NormalizedProduct, 'price_purchase' | 'price_gross'>,
   markupPct: number,
-): { price: number; fromFallback: boolean; priceZero: boolean } {
+): { price: number; priceReview: boolean } {
   if (p.price_purchase && p.price_purchase > 0) {
     const price = round2(p.price_purchase * (1 + markupPct / 100));
-    return { price, fromFallback: false, priceZero: price === 0 };
+    if (price > 0) return { price, priceReview: false };
   }
-  return { price: p.price_gross, fromFallback: true, priceZero: p.price_gross === 0 };
+  return { price: 0, priceReview: true };
 }
 
 // ── Field ─────────────────────────────────────────────────────────────────────
@@ -113,10 +116,10 @@ export function expectedSalePrice(
   p: Pick<NormalizedProduct, 'price_purchase' | 'price_gross'>,
   envPct: number,
   fieldRaw: unknown,
-): { price: number; fromFallback: boolean; margin: MarginChoice } {
+): { price: number; priceReview: boolean; margin: MarginChoice } {
   const margin = chooseMargin(fieldRaw, envPct);
-  const { price, fromFallback } = computeSellingPrice(p, margin.pct);
-  return { price, fromFallback, margin };
+  const { price, priceReview } = computeSellingPrice(p, margin.pct);
+  return { price, priceReview, margin };
 }
 
 /** BL selling price vs the expected one — missing or more than 1 grosz apart. */

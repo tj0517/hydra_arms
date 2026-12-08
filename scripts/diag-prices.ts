@@ -446,7 +446,7 @@ async function main(): Promise<void> {
       items: i.map((pos): PriceItem => {
         const p = products[pos];
         const sp = computeSellingPrice(p, choice.pct);
-        return { pos, sku: p.connector_sku ?? '', pricePurchase: p.price_purchase, priceGross: p.price_gross, expectedSale: sp.price, fromFallback: sp.fromFallback };
+        return { pos, sku: p.connector_sku ?? '', pricePurchase: p.price_purchase, priceGross: p.price_gross, expectedSale: sp.price, fromFallback: sp.priceReview };
       }),
       blSale: r.prices[salePg] ?? null,
       blPurchase: purPg !== null ? (r.prices[purPg] ?? null) : null,
@@ -526,7 +526,7 @@ async function main(): Promise<void> {
     `- katalog ${env.inventoryId}; grupy cen: sprzedaż ${env.priceGroup}, zakup ${env.priceGroupPurchase ?? '— (nieustawiona)'}; narzut env ${env.markupPct}%; pole „Marża %”: ${cfg.marginKey ?? 'nieskonfigurowane'}; magazyn ${env.warehouse}`,
     `- feed: ${meta.source === 'file' ? 'plik' : 'pobrany'} ${meta.fetchedAt}, ${meta.sizeMb} MB, sha256 ${meta.sha256}…, generated=${meta.generated}, Last-Modified: ${meta.lastModified}, ETag: ${meta.etag}, Date: ${meta.serverDate}`,
     `- produkty w feedzie: ${products.length}${meta.beforeConnectorFilter !== null ? ` (przed filtrem konektora: ${meta.beforeConnectorFilter})` : ''}; dopasowane do BL: ${matches.filter(Boolean).length} → ${itemsById.size} rekordów; bez danych z BL: ${noData}`,
-    `- planSync (to, co sync zapisałby teraz): matched ${plan.matched}, unmatched ${plan.unmatched}, priceSkipped ${plan.priceSkipped}, prices skipped (not a member) ${plan.priceSkippedNotMember}, fallback ${plan.priceFallbacks}, cena 0: ${plan.priceZeros}`,
+    `- planSync (to, co sync zapisałby teraz): matched ${plan.matched}, unmatched ${plan.unmatched}, priceSkipped ${plan.priceSkipped}, prices skipped (not a member) ${plan.priceSkippedNotMember}, bez ceny zakupu (price_review, HA-3.01): ${plan.priceReview}`,
     `- „wspólny” = członkowie (SKU, parametry) ∪ hurtownie, których feed trafia rekord, ≥ 2; inne feedy: ${otherFeedNotes.join('; ') || 'nie czytano (--other-feeds=)'}`,
     `- wywołania BL (wyłącznie readonly.ts): ${Object.entries(blCalls).map(([k, c]) => `${k} ×${c}`).join(', ')}`,
     '',

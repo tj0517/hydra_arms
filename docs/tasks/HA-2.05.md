@@ -1,7 +1,7 @@
 ---
 id: HA-2.05
 title: Marże per hurtownia (i ewentualnie per kategoria)
-status: todo
+status: dropped
 difficulty: S
 model: null
 model_approved: null
@@ -44,3 +44,4 @@ Cena sprzedaży jest liczona z ceny zakupu i marży (`BASELINKER_MARKUP_*`), dzi
 
 ## Notatki z realizacji
 - 2026-10-06 tj: silnik budujemy tak, żeby źródło wartości dało się podmienić (env teraz, arkusz w HA-2.22).
+- 2026-12-08 tj: przeniesione do HA-3.01

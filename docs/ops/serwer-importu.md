@@ -9,6 +9,7 @@ BaseLinkera: pisze komendy, a tj wkleja wyniki.
 
 Kolejność: 1 konto → 2 klon → 3 zależności → 4 plik env → 5 wrapper → 6 podgląd i pamięć →
 7 harmonogram → 8 pierwszy import → 9 pierwszy sync → 10 crontab → 11 porządki.
+Bezpiecznik ceny i alarm e-mailem (HA-3.01): sekcje przed „Obsługą”.
 
 ## Zasady
 
@@ -688,7 +689,8 @@ Co dokładnie robi sync (odczyt kodu, `runSync`):
 - iteruje po **całym feedzie** hurtowni (bez filtra stanu i asortymentu) i dopasowuje kluczem
   importu: EAN między hurtowniami, inaczej prefiksowane SKU tej hurtowni;
 - dla każdego dopasowania zapisuje stan do magazynu tej hurtowni i cenę sprzedaży do grupy z env —
-  **także 0 i cenę brutto z feedu (fallback)**; cenę zakupu tylko wtedy, gdy jest > 0;
+  **także 0 i cenę brutto z feedu (fallback)**; cenę zakupu tylko wtedy, gdy jest > 0 (stan sprzed HA-3.01:
+  dziś bez ceny zakupu sync nie zapisuje ceny sprzedaży wcale — sekcja „Bezpiecznik ceny”);
 - dotyczy to też rekordów utworzonych przez inną hurtownię (wspólny EAN): ich cenę sprzedaży
   ustawia ta hurtownia, która robiła sync ostatnia, także gdy ma stan 0 albo cenę 0;
 - niczego nie tworzy: produkty feedu spoza BL są liczone jako „not in BL yet”.
@@ -1264,6 +1266,104 @@ nadal na whiteliście (odpowiedź Spechurtu 2026-12-07; tj sprawdził z serwera:
 `SPECHURT_KEY` w pliku env zostaje jak jest — zmienia się tylko adres w kodzie. W logu adres ma
 postać `https://feed.spechurt.eu/key/<hidden>`.
 
+## Bezpiecznik ceny — tag `price_review` (HA-3.01)
+
+Od HA-3.01 produkt **bez ceny zakupu w feedzie** nie dostaje już ceny brutto z feedu (bez marży) ani
+po cichu 0 zł:
+
+- **import** zapisuje cenę sprzedaży **0** i dopisuje tag `price_review` (tag importu — odświeżany co noc,
+  jak `auto` / `review` / `flag`; ręcznie dopisany lub usunięty wraca do stanu z feedu);
+- **sync** nie zapisuje takiemu produktowi ceny sprzedaży wcale (stan tak);
+- **sklep** (`/api/shop/sync`, cron Vercela) nie aktywuje produktu z `price_review` ani z ceną ≤ 0, także
+  z `approved`.
+
+Produkt wraca do sklepu sam, gdy hurtownia zacznie podawać cenę zakupu: następny import liczy cenę z marżą
+i zdejmuje `price_review`, sync sklepu go aktywuje (jeśli ma `approved`). Ręcznego zwolnienia nie ma
+(decyzja tj 2026-12-08; opcja „tag klienta + cena ręczna” w `docs/deferred-tasks.md`). Wyjątek: przy
+włączonych własnych grupach zakupu (HA-2.39) rekord, któremu cenę zakupu podaje **inna** hurtownia, zostaje
+jej — hurtownia bez ceny nie zeruje mu ceny i nie dopisuje tagu. Produkty wycofane z feedu nie są ruszane
+(stan zeruje im sync, HA-2.38).
+
+Przed pierwszą nocą z tym kodem: tag `price_review` musi istnieć na koncie BL — załóż go w panelu
+(tagi produktów), tak jak `permit_review`. Nie wiadomo, czy `addInventoryProduct` zakłada nieznany tag sam.
+
+W logu:
+
+```
+⚠ N products have no purchase price in the feed — selling price 0 and tag price_review (HA-3.01); …   # import
+⚠ N products have no purchase price in the feed — selling price NOT written (the import tags them …)  # sync
+```
+
+**Pierwsza noc — do sprawdzenia przez tj (punkt otwarty):** czy BaseLinker przyjmuje cenę 0. W logu importu
+każdej hurtowni:
+
+```bash
+L="$(ls -t /home/hydra-import/logs/kolba-import-*.log | head -n 1)"; echo "$L"
+grep -E 'Import done|no purchase price in the feed' "$L"   # liczba w ⚠ ≈ liczba produktów bez ceny zakupu
+grep -c '^  ⚠' "$L"                                          # błędy produktów; 0 albo tyle co przed zmianą
+grep -E '^  ⚠' "$L" | grep -ci 'price'                       # błędy dotyczące ceny — oczekiwane 0
+```
+
+Odmowa BL dla ceny 0 pokazałaby się jako `⚠ <sku> (<nazwa>): BaseLinker error: …` i wzrost `errors`
+w `Import done` — wtedy produkt NIE dostał tagu ani zera i stoi ze starą ceną. W panelu BL: filtr po tagu
+`price_review` → ceny 0; w sklepie po syncu 02:00 UTC te produkty są nieaktywne.
+
+## Alarm po nieudanym przebiegu (HA-3.01)
+
+Każdy nieudany przebieg nocy wysyła jeden e-mail tego samego ranka — z serwera importu i z Vercela.
+
+| Skąd | Kiedy | Ustawienia |
+|---|---|---|
+| `run-bl.sh` (serwer importu) | `END exit≠0`, `url-credentials≠0` albo `ERROR` sprawdzenia przed startem (exit 78 …); nie przy `--check` | `/home/hydra-import/.hydra-alert.env`: `ALERT_RESEND_API_KEY`, `ALERT_EMAIL_TO`, `ALERT_EMAIL_FROM` |
+| `/api/shop/sync` (Vercel, cron 02:00 UTC) | odpowiedź 500 (błąd BL albo zapisu do Supabase) | env Production: `ALERT_EMAIL_TO`, `ALERT_EMAIL_FROM`; klucz to istniejący `RESEND_API_KEY` (`RESEND_FROM_EMAIL` nie jest używany) |
+
+Brak ustawień albo nieudana wysyłka **nigdy** nie zmienia wyniku przebiegu: serwer zapisuje
+`WARN alert not sent: …` w dzienniku, Vercel `[ops-alert] alert not sent: …` w Runtime Logs.
+
+### Ustawienia na serwerze — tj, konto `hydra-import`
+
+Klucz Resend tylko do wysyłki (Sending access), osobny od klucza sklepu. Plik czytany wyłącznie po
+nazwach (nigdy `source`), nie trafia do `.env.local`, więc import go nie widzi:
+
+```bash
+install -m 600 /dev/null /home/hydra-import/.hydra-alert.env
+nano /home/hydra-import/.hydra-alert.env
+#   ALERT_RESEND_API_KEY=re_…            klucz Resend „Sending access”
+#   ALERT_EMAIL_TO=…                     jeden adres
+#   ALERT_EMAIL_FROM=Hydra alarm <…>     adres w domenie zweryfikowanej w Resend
+stat -c '%U %a' /home/hydra-import/.hydra-alert.env          # hydra-import 600
+grep -cE '^(ALERT_RESEND_API_KEY|ALERT_EMAIL_TO|ALERT_EMAIL_FROM)=.' /home/hydra-import/.hydra-alert.env   # 3
+```
+
+Próba (wysyła prawdziwy e-mail; komenda zastępcza zamiast importu, bez odblokowania prod; blokada musi być
+wolna — sekcja „Obsługa”):
+
+```bash
+cd /home/hydra-import/hydra && scripts/server/run-bl.sh --cmd 'exit 1' kolba sync; echo "exit=$?"
+tail -n 3 /home/hydra-import/logs/run-bl-$(date +%Y-%m).log   # … ALERT sent (HTTP 200), potem END exit=1 … what=stand-in
+```
+
+Klucz idzie do `curl` przez plik nagłówka o trybie 600 w `/tmp`, usuwany po wywołaniu — nie widać go w
+`ps`. Samosprawdzenie (`bash scripts/server/test-run-bl.sh`) podstawia własny plik ustawień i atrapę `curl`,
+więc na serwerze nie wysyła poczty.
+
+### Jak czytać alarm
+
+Temat `Hydra: nocny przebieg <hurtownia> <tryb> nieudany (exit N)` — z serwera; treść:
+
+- `exit` — kod wyjścia (tabela kodów niżej, w „Obsłudze”); `co` — przyczyna słowami wrappera
+  (`run ended with exit 1`, `… look like a URL with credentials`, komunikat `ERROR` sprawdzenia);
+- `wynik` — ta sama linia co `result=` w `END` (np. `[fatal] empty feed after 3 attempts`);
+- `log przebiegu`, `dziennik` — ścieżki na serwerze; dalej tabela „Objaw w dzienniku”.
+
+Tekst, który mógłby zawierać adres albo dane dostępowe, jest zastąpiony `(ukryte — zob. log przebiegu)`.
+Alarm nigdy nie zawiera URL-a ani fragmentu logu.
+
+Temat `Hydra: sync sklepu nieudany (/api/shop/sync, 500)` — z Vercela: `błąd` (krótki tekst, ukryty jak
+wyżej, gdy cytuje adres) i czas UTC. Sklep pokazuje dane z ostatniego udanego syncu. Szczegóły: Vercel →
+projekt → Logs, ścieżka `/api/shop/sync` (linia `[shop/sync] failed: …`). Ponowienie ręczne:
+`POST /api/shop/sync` z nagłówkiem `x-sync-secret`.
+
 ## Obsługa
 
 Czy coś teraz trwa — `hydra-import`:
@@ -1313,6 +1413,9 @@ Aktualizacja kodu: krok 2, „Aktualizacja kodu”.
 | `END exit=0 … K errors` z K większym od 0 | część produktów się nie zapisała | linie `  ⚠` w logu tego uruchomienia mówią, które i dlaczego |
 | `END exit=0 … skipped: S` z S większym od 0 | BaseLinker nie oddał danych S produktów dopasowanych do katalogu (`⚠ … not returned by getInventoryProductsData — skipped`); import ich nie nadpisał, liczy je w `errors` | powtórz import tej hurtowni; jeśli te same produkty wracają, sprawdź w BL, czy produkt o tym id istnieje w katalogu 119068 |
 | `WARN … look like a URL with credentials` | komunikat błędu zacytował adres feedu | przeczytaj log, usuń plik |
+| `ALERT sent (HTTP 200)` przed `END` / `ERROR` | wysłany alarm e-mailem (HA-3.01) | przyczyna jest w linii `END` / `ERROR` tuż niżej |
+| `WARN alert not sent: …` | alarm nie wyszedł: brak pliku albo ustawienia (`… not set in …`), zła wartość albo odmowa Resend (`Resend answered HTTP N`) | sekcja „Alarm po nieudanym przebiegu”; przebieg sam w sobie ma wynik z linii `END` |
+| `⚠ N products have no purchase price in the feed` | produkty z tagiem `price_review` i ceną 0 (import) / bez zapisu ceny (sync), HA-3.01 | nic po stronie serwera — cenę zakupu musi podać hurtownia; liczba skacze → sprawdź feed |
 | `[baselinker] token blocked (rate limit)` w logu | przekroczony limit zapytań BaseLinkera; skrypt sam czeka i ponawia | nic, chyba że powtarza się stale — wtedy coś jeszcze używa tego samego tokena |
 
 Kody wyjścia wrappera: `0` — zakończone albo pominięte; `64` — złe argumenty; `69` — brak `flock`;

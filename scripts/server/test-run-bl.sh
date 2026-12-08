@@ -14,7 +14,8 @@ set -u
 
 # Nothing from the caller's shell may leak into the wrapper calls below.
 unset HYDRA_DIR HYDRA_LOG_DIR HYDRA_LOCK_FILE HYDRA_SERVER_MARKER HYDRA_LOG_KEEP_DAYS \
-  HYDRA_MAX_SECONDS HYDRA_KILL_AFTER_SECONDS HYDRA_STAND_IN_CHECKS BASELINKER_MOCK NODE_DEBUG
+  HYDRA_MAX_SECONDS HYDRA_KILL_AFTER_SECONDS HYDRA_STAND_IN_CHECKS BASELINKER_MOCK NODE_DEBUG \
+  HYDRA_ALERT_ENV_FILE HYDRA_ALERT_CURL
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 W="$here/run-bl.sh"
@@ -24,6 +25,24 @@ trap 'rm -rf "$T"' EXIT
 LOGS="$T/logs"
 LOCK="$T/lock/run-bl.lock"
 mkdir -p "$T/lock"
+
+# HA-3.01: every wrapper call below gets a test alert settings file (absent unless a case
+# writes it) and a stand-in for curl that only records what it was given — the self-test can
+# never send a real e-mail, also on the import server where ~/.hydra-alert.env exists.
+export HYDRA_ALERT_ENV_FILE="$T/alert.env"
+export HYDRA_ALERT_CURL="$T/fake-curl"
+mkdir -p "$T/alerts"
+cat > "$T/fake-curl" <<'CURL'
+#!/bin/sh
+# Records one call: the request body (stdin), the arguments, the header file; answers $code.
+d="$(dirname "$0")/alerts"
+n=$(( $(ls "$d" | grep -c '^body-') + 1 ))
+cat > "$d/body-$n"
+printf '%s\n' "$@" > "$d/args-$n"
+for a in "$@"; do case "$a" in @-) ;; @*) cat "${a#@}" > "$d/header-$n" ;; esac; done
+cat "$(dirname "$0")/curl-code" 2>/dev/null || printf '200'
+CURL
+chmod +x "$T/fake-curl"
 
 passed=0
 failed=0
@@ -362,6 +381,84 @@ touch -d "$drop_at" "$LOGS/all-price-shared-20000101-000004.log"
 touch -d "$old_at" "$LOGS/all-price-shared-preview.log"
 run marker-missing good --cmd 'true' kolba sync
 expect "an old pricing log is deleted, a foreign file with a similar name is kept" "no yes" "$([ -e "$LOGS/all-price-shared-20000101-000004.log" ] && echo yes || echo no) $([ -e "$LOGS/all-price-shared-preview.log" ] && echo yes || echo no)"
+
+echo "# alert e-mail after a failed run (HA-3.01)"
+alerts() { ls "$T/alerts" | grep -c '^body-'; }
+FAKE_KEY='re_FAKEALERT0000example'
+write_alert_env() { printf '%s\n' "$@" > "$T/alert.env"; chmod 600 "$T/alert.env"; }
+rm -f "$T/alert.env"
+before="$(alerts)"
+run marker-missing good --cmd 'exit 1' kolba import
+expect "no settings: the run keeps its exit code" 1 "$RC"
+has "no settings: a journal WARN, no failed run" "$(journal_all | tail -n 2 | head -n 1)" "kolba import pid=[0-9]+ WARN alert not sent: .*/alert\.env not found"
+has "no settings: END is still the last line of the run" "$LAST" 'kolba import pid=[0-9]+ END exit=1 '
+expect "no settings: nothing sent" "$before" "$(alerts)"
+
+write_alert_env "ALERT_RESEND_API_KEY=$FAKE_KEY" 'ALERT_EMAIL_TO=ops@example.test' 'export ALERT_EMAIL_FROM = "Hydra alarm <alarm@example.test>"   # nadawca'
+before="$(alerts)"
+run marker-missing good --cmd 'exit 0' kolba sync
+expect "a successful run sends no alert" "$before" "$(alerts)"
+has "and its END line stays as before" "$LAST" 'kolba sync pid=[0-9]+ END exit=0 '
+
+before="$(alerts)"
+run marker-missing good --cmd 'echo "[fatal] empty feed after 3 attempts"; echo "GET https://feed.example.test/x?key=FAKEKEY-123 failed, token=FAKETOKEN"; exit 1' spechurt import
+n="$(alerts)"
+expect "a failed run sends exactly one alert" "$((before + 1))" "$n"
+expect "the failed run keeps its exit code" 1 "$RC"
+has "the journal says it was sent" "$(journal_all | tail -n 3 | head -n 1)" 'spechurt import pid=[0-9]+ ALERT sent \(HTTP 200\)'
+has "END is still the last line of the run" "$(journal_all | grep ' END ' | tail -n 1)" 'spechurt import .*END exit=1 '
+body="$(cat "$T/alerts/body-$n")"
+has "the alert names supplier, mode, exit and the result line" "$body" 'hurtownia: spechurt.*tryb: import.*exit: 1.*wynik: \[fatal\] empty feed after 3 attempts'
+has "the alert goes from and to the configured addresses" "$body" '^\{"from":"Hydra alarm <alarm@example\.test>","to":\["ops@example\.test"\],"subject":"Hydra: nocny przebieg spechurt import nieudany \(exit 1\)"'
+expect "the alert text carries no URL (no 'http')" 0 "$(printf '%s' "$body" | grep -ci 'http')"
+expect "the alert text carries no 'key' / 'token' (the log had both)" 0 "$(printf '%s' "$body" | grep -ciE 'key|token')"
+expect "the alert is valid JSON" ok "$(printf '%s' "$body" | python3 -c 'import json,sys; json.load(sys.stdin); print("ok")' 2>&1)"
+expect "the API key is not on curl's command line" 0 "$(grep -c "$FAKE_KEY" "$T/alerts/args-$n")"
+expect "it goes in a header file instead" "Authorization: Bearer $FAKE_KEY" "$(cat "$T/alerts/header-$n")"
+has "to the Resend e-mail endpoint" "$(cat "$T/alerts/args-$n")" '^https://api\.resend\.com/emails$'
+expect "the header file is removed after the call" 0 "$(find "${TMPDIR:-/tmp}" -maxdepth 1 -name 'run-bl-alert.*' -newer "$T/alerts/body-$n" 2>/dev/null | wc -l | tr -d ' ')"
+
+before="$(alerts)"
+run marker-missing good --cmd 'echo "GET https://feed.example.test/key/FAKEKEY-456 failed"; exit 0' sharg sync
+expect "exit 0 but a credential URL in the log → one alert" "$((before + 1))" "$(alerts)"
+body="$(cat "$T/alerts/body-$(alerts)")"
+has "it says why" "$body" 'co: 1 line\(s\) of the run log look like a URL with credentials'
+expect "and still carries no URL or credential" 0 "$(printf '%s' "$body" | grep -ciE 'http|key|token')"
+
+before="$(alerts)"
+CHECKS=1
+run marker-missing good --cmd 'true' kolba sync
+CHECKS=0
+expect "a setup check refusing the run → exit 78" 78 "$RC"
+expect "and one alert" "$((before + 1))" "$(alerts)"
+has "naming the refusal" "$(cat "$T/alerts/body-$(alerts)")" 'exit: 78.*co: this machine is not marked as the import server'
+has "ERROR stays the last line of the journal" "$LAST" 'kolba sync pid=[0-9]+ ERROR '
+
+before="$(alerts)"
+run marker-missing good --check kolba sync
+expect "--check never sends an alert" "$before" "$(alerts)"
+
+printf '500' > "$T/curl-code"
+before="$(alerts)"
+run marker-missing good --cmd 'exit 2' kolba sync
+rm -f "$T/curl-code"
+expect "Resend refusing: the run keeps its exit code" 2 "$RC"
+has "and the journal warns" "$(journal_all | grep -E 'ALERT|alert not sent' | tail -n 1)" 'WARN alert not sent: Resend answered HTTP 500'
+
+write_alert_env "ALERT_RESEND_API_KEY=$FAKE_KEY" 'ALERT_EMAIL_FROM=alarm@example.test'
+before="$(alerts)"
+run marker-missing good --cmd 'exit 1' kolba sync
+expect "a missing setting: nothing sent" "$before" "$(alerts)"
+has "the WARN names it" "$(journal_all | grep 'alert not sent' | tail -n 1)" 'WARN alert not sent: ALERT_EMAIL_TO not set in .*/alert\.env'
+expect "and the value of no setting appears in the journal" 0 "$(journal_all | grep -c "$FAKE_KEY")"
+
+write_alert_env "ALERT_RESEND_API_KEY=$FAKE_KEY" 'ALERT_EMAIL_TO=ops@example.test' 'ALERT_EMAIL_FROM=alarm@example.test'
+chmod 644 "$T/alert.env"
+before="$(alerts)"
+run marker-missing good --cmd 'exit 1' kolba sync
+expect "a settings file with mode 644 still sends" "$((before + 1))" "$(alerts)"
+has "but warns about the mode" "$(journal_all | grep 'alert.env has mode' | tail -n 1)" 'WARN .*/alert\.env has mode 644, expected 600'
+rm -f "$T/alert.env"
 
 echo "# the placeholder standing in for tsx was never executed"
 expect "no trace of an import start anywhere" 0 "$(tsx_traces)"

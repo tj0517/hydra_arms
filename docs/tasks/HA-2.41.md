@@ -1,7 +1,7 @@
 ---
 id: HA-2.41
 title: Warianty C3 — kandydaci na grupy wariantów z osobnych produktów: CSV do przeglądu, zapis pól Grupa/Wariant po zatwierdzeniu
-status: todo
+status: dropped
 difficulty: M
 model: claude-sonnet-5-5
 model_approved: null
@@ -66,3 +66,4 @@ Sukces:
 
 ## Notatki z realizacji
 - 2026-10-26 tj (plan po audycie HA-2.37): kandydaci z audytu 2026-10-26 — 222 grupy / 567 rekordów. Niezależne od HA-2.40 (wymaga tylko pól dodatkowych).
+- 2026-12-08 tj: przeniesione do HA-3.03

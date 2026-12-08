@@ -1,7 +1,7 @@
 ---
 id: HA-2.39
 title: Wycena produktów wspólnych dla kilku hurtowni — cena zakupu per hurtownia, krok „wycena” po nocnych syncach
-status: review
+status: done
 difficulty: M
 model: claude-opus-5-5
 model_approved: null
@@ -79,3 +79,4 @@ Sukces:
 - 2026-10-26 agent — realizacja: `xml-integration/shared-pricing.ts` (ID grup z env — trzy albo żadna, jedna definicja „wspólny” `isSharedByPurchase`, reguła `chooseSupplier`, cena `priceSharedRecord`), `bl-write.ts` (`planSync`/`toBLProduct`/`planZeroing`/`runSharedPricing`), tryb `price-shared [--dry-run [--out=<dir>]]` w skrypcie importu, `run-bl.sh all price-shared`, audyt A, inputy. Ustalenia: (1) podgląd wyceny na 119068 pokaże rekordy wspólne dopiero po **jednej nocy** synców z ustawionymi ID — wcześniej żadna własna grupa nie ma ceny (`0 shared`); w tę noc rekord wspólny zachowuje cenę hurtowni, która zsynchronizowała go pierwsza, wycena następnego dnia poprawia to przed kopiowaniem o 02:00 UTC; (2) „< 1 kandydata → pominięty” jest po decyzji 2 nieosiągalne (wspólny ⇒ ≥ 2 kandydatów) — `skipped` liczy rekordy, dla których BL nie zwrócił danych albo których bieżące ceny już nie czynią wspólnymi; (3) import wysyła w `addInventoryProduct` całą bieżącą listę cen rekordu plus własną grupę — dokumentacja BL nie mówi, czy aktualizacja zostawia niewysłane grupy; (4) czy BL przyjmuje cenę 0 w grupie (czyszczenie z decyzji A) — niesprawdzone, kontrola w logu pierwszej nocy (deferred); (5) liczby rekordów wspólnych wg decyzji 2 nie da się odczytać z sesji agenta (dane tylko w BL, grupy jeszcze nie istnieją) — pokaże ją podgląd (`N products in BL, S shared`).
 - 2026-10-26 tj: odbiór PR #69 — przyjęte z uzupełnieniami: red proof szerszego zerowania, drugi bezpiecznik (liczba dopasowań < 90% → bez zerowania i czyszczenia); merge dopiero po ponownym audycie HA-2.38.
 - 2026-10-26 agent (uzupełnienia po review): drugi bezpiecznik — `zeroGate` w `bl-write.ts` (najpierw produkty, potem rekordy BL trafione przez feed, oba 90% poprzedniego udanego syncu); poniżej → `[error] matches look incomplete: N matched, previous successful run M …`, bez stanu 0 i bez czyszczenia, liczniki bez zmian, exit 1; stany i ceny trafionych rekordów jak dotąd. Plik `~/.hydra-feed-counts.json`: wpis `{ products, matched, at }`; wpis bez `matched` czytany dalej — pierwszy sync po wdrożeniu tylko zapisuje liczniki (nic nie zeruje). `--zero-preview` pokazuje oba bezpieczniki; `run-bl.sh` przenosi błąd do linii END. Red proofy (mutacje cofnięte): zerowanie A bez rozszerzenia → pada test rekordu trafionego tylko przez EAN; rozszerzenie bez warunku na grupy → pada test zachowania HA-2.38; usunięty bezpiecznik dopasowań → padają testy 89% (dane i proces).
+- 2026-12-08 tj: zmergowane, przyjęte po fakcie

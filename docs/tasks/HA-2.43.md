@@ -1,7 +1,7 @@
 ---
 id: HA-2.43
 title: Poprawki graficzne sklepu po spotkaniu z klientem — slider produktów, kafelki kategorii z ikoną, certyfikaty w stopce na mobile
-status: review
+status: done
 difficulty: S
 model: claude-opus-5-5
 model_approved: null
@@ -48,3 +48,4 @@ Trzy poprawki wizualne po spotkaniu z klientem: sekcja produktów może być prz
 ## Notatki z realizacji
 - Zrzuty: tymczasowa trasa `src/app/(main)/ha243-preview` (niecommitowana, usunięta) z sekcjami z fixtury zbudowanej na kopii bloków `shopPage` (Sanity tylko odczyt, przez dev server z `NEXT_PUBLIC_SANITY_PROJECT_ID` ustawionym inline). Produkty z lokalnego Supabase (`db:start`, seed). Ikony: fikcyjne refy `image-ha243*-48x48-svg`, które Playwright podmienia (`page.route`) na lokalne SVG. Tło: istniejący asset z datasetu. Nic nie zapisano ani do Sanity, ani do Supabase.
 - Ikona jako CSS `mask-image` z `cdn.sanity.io` wymaga CORS; Sanity CDN odpowiada `Access-Control-Allow-Origin: *`. Wielokolorowe ikony będą renderowane jako sylwetka jednego koloru (zgodnie z opisem pola „białe/jednokolorowe”).
+- 2026-12-08 tj: zmergowane, przyjęte po fakcie

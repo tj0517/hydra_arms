@@ -1,7 +1,7 @@
 ---
 id: HA-2.40
 title: Warianty C1 — rozmiary Sharga i Spechurta jako osobne rekordy BL z polami „Grupa wariantów” / „Wariant”
-status: todo
+status: dropped
 difficulty: L
 model: claude-opus-5-5
 model_approved: null
@@ -82,3 +82,4 @@ Sukces: każdy rozmiar Sharga i Spechurta to osobny rekord z własnym EAN, stane
 ## Notatki z realizacji
 - 2026-10-26 tj: SKU rozmiaru ze stabilnego id rozmiaru z feedu; nowe rekordy rozmiarów dziedziczą tagi admina ze spłaszczonego rekordu, tagi importu liczone na nowo.
 - 2026-10-26 tj (plan po audycie HA-2.37): model wariantów — osobne produkty BL + pola dodatkowe „Grupa wariantów” / „Wariant”; import wypełnia pola tylko, gdy puste. Zależy od HA-2.38 (EAN rozmiarów zapisywane już znormalizowane). Niezależne od HA-2.41.
+- 2026-12-08 tj: przeniesione do HA-3.02

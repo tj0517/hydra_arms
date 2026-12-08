@@ -18,11 +18,16 @@
  *
  * The margin field is never part of any payload here: `text_fields` is built from the feed
  * (name, description, features) and nothing else (HA-2.22, the field belongs to the client).
+ *
+ * Price guard (HA-3.01): a product without a purchase price in the feed gets selling price 0 and the
+ * `price_review` tag from the import, and no selling price at all from the sync — never the feed
+ * gross price. With own purchase groups, a record another supplier prices is left to that supplier.
  */
 
 import type { NormalizedProduct } from './types';
 import { SUPPLIERS, SUPPLIER_LABEL, addToMatchIndex, eanForUpsert, emptyMatchIndex, findBLMatch, type BLMatchIndex, type Supplier } from './bl-match-key';
 import { chooseMargin, computeSellingPrice, readMarginRaw, type MarginChoice, type MarginTally } from './margin';
+import { TAG_PRICE_REVIEW } from './import-tags';
 import { recordSuppliers, redactSecrets } from './import-audit';
 import { isSharedByPurchase, ownPurchasePrices, priceSharedRecord, type ChoiceReason, type PricingConfig, type PurchaseGroups, type SharedPrice } from './shared-pricing';
 
@@ -65,18 +70,25 @@ export function toBLProduct(
    * list, so nothing another supplier or the pricing step wrote can be lost.
    */
   own: { supplier: Supplier; currentPrices: Readonly<Record<string, number>> } | null = null,
-): { product: Record<string, unknown>; price: number; priceFromFallback: boolean; priceZero: boolean; shared: boolean } {
-  const { price, fromFallback, priceZero } = computeSellingPrice(p, margin.pct);
+): { product: Record<string, unknown>; price: number; priceReview: boolean; shared: boolean } {
+  const { price, priceReview: noPrice } = computeSellingPrice(p, margin.pct);
   const purchase = p.price_purchase && p.price_purchase > 0 ? round2(p.price_purchase) : null;
 
   let prices: Record<string, number>;
   let shared = false;
+  let review = noPrice;
   if (env.purchaseGroups && own) {
+    const groups = env.purchaseGroups;
     prices = { ...own.currentPrices };
-    if (purchase !== null) prices[env.purchaseGroups[own.supplier]] = purchase;
+    if (purchase !== null) prices[groups[own.supplier]] = purchase;
     // A shared record: own purchase group only — selling and shared purchase price are the pricing step's
-    shared = isSharedByPurchase(own.currentPrices, env.purchaseGroups, { supplier: own.supplier, price: purchase });
-    if (!shared) {
+    shared = isSharedByPurchase(own.currentPrices, groups, { supplier: own.supplier, price: purchase });
+    // HA-3.01: no purchase price from this feed, but another supplier's own purchase group prices the
+    // record — its selling price and review state are that supplier's, not ours
+    const pricedByOther = noPrice && (Object.keys(groups) as Supplier[])
+      .some((s) => s !== own.supplier && (own.currentPrices[String(groups[s])] ?? 0) > 0);
+    if (shared || pricedByOther) review = false;
+    if (!shared && !pricedByOther) {
       prices[env.priceGroup] = price;
       if (env.priceGroupPurchase && purchase !== null) prices[env.priceGroupPurchase] = purchase;
     }
@@ -100,14 +112,15 @@ export function toBLProduct(
     tax_rate: p.tax_rate ?? 23,
     weight: weightKg(p.weight_g, identity.weight), // BL stores kg
     category_id: categoryId,
-    tags: [...new Set(tags)],
+    // HA-3.01: `price_review` is import-owned — added only when this payload has no selling price
+    tags: [...new Set(review ? [...tags, TAG_PRICE_REVIEW] : tags.filter((t) => t !== TAG_PRICE_REVIEW))],
     text_fields: textFields,
     prices,
     stock: { [env.warehouse]: p.stock ?? 0 },
     ...(images.length ? { images } : {}),
   };
 
-  return { product, price, priceFromFallback: fromFallback, priceZero, shared };
+  return { product, price, priceReview: review, shared };
 }
 
 // ── BL reads ──────────────────────────────────────────────────────────────────
@@ -434,8 +447,8 @@ export interface SyncPlan {
   priceUpdates: Record<string, Record<string, number>>;
   matched: number;
   unmatched: number;
-  priceFallbacks: number;
-  priceZeros: number;
+  /** HA-3.01: no purchase price in the feed — no selling price written (the import tags `price_review`) */
+  priceReview: number;
   /** matched, but no price written: the product data read failed, or BL returned no data for the record */
   priceSkipped: number;
   /** matched through the EAN, but this supplier is not a member of the record — stock only (HA-2.38), plus the own purchase group (HA-2.39) */
@@ -467,7 +480,7 @@ export function planSync(
   /** HA-2.39: every price group of each record, from the same read as `membership` */
   currentPrices: ReadonlyMap<number, Readonly<Record<string, number>>> | null = null,
 ): SyncPlan {
-  const plan: SyncPlan = { stockUpdates: {}, priceUpdates: {}, matched: 0, unmatched: 0, priceFallbacks: 0, priceZeros: 0, priceSkipped: 0, priceSkippedNotMember: 0, priceLeftToPricing: 0 };
+  const plan: SyncPlan = { stockUpdates: {}, priceUpdates: {}, matched: 0, unmatched: 0, priceReview: 0, priceSkipped: 0, priceSkippedNotMember: 0, priceLeftToPricing: 0 };
   const groups = env.purchaseGroups ?? null;
 
   for (const p of products) {
@@ -502,11 +515,13 @@ export function planSync(
       plan.priceSkipped++;
       continue; // no selling price → no purchase price either: the pair stays consistent
     } else {
-      const { price, fromFallback, priceZero } = computeSellingPrice(p, margin.pct);
-      if (fromFallback) plan.priceFallbacks++;
-      else tally.note(id, margin);
-      if (priceZero) plan.priceZeros++;
-      prices[env.priceGroup] = price;
+      const { price, priceReview } = computeSellingPrice(p, margin.pct);
+      // HA-3.01: never a fallback (feed gross) or 0 selling price from the sync
+      if (priceReview) plan.priceReview++;
+      else {
+        tally.note(id, margin);
+        prices[env.priceGroup] = price;
+      }
     }
     if (Object.keys(prices).length) plan.priceUpdates[id] = prices;
   }
@@ -657,11 +672,8 @@ export async function runSyncCore(
     warn(`⚠ ${plan.priceSkipped} products: prices NOT written (${margins.kind === 'failed' ? 'product data read failed' : 'BL returned no data for them'}) — previous prices kept`);
   }
   if (blWarnings.hidden > 0) warn(`⚠ ${blWarnings.hidden} more BL warnings not listed (first ${BLWarningLog.MAX} above)`);
-  if (plan.priceFallbacks > 0) {
-    warn(`⚠ ${plan.priceFallbacks} products had no purchase price in the feed — feed gross price used instead of markup pricing`);
-  }
-  if (plan.priceZeros > 0) {
-    warn(`⚠ ${plan.priceZeros} products synced with price 0 — the feed has no price data for these`);
+  if (plan.priceReview > 0) {
+    warn(`⚠ ${plan.priceReview} products have no purchase price in the feed — selling price NOT written (the import tags them ${TAG_PRICE_REVIEW}, the shop keeps them inactive)`);
   }
   return { ok, plan, zeroed };
 }

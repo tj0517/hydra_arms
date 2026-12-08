@@ -21,11 +21,11 @@ export interface ExistingCategory {
 
 /**
  * Tags the build script creates on the BL account: the five from HA-2.26 plus
- * the two permit tags the import writes (import-tags.ts). `permit_off` and
+ * the two permit tags and `price_review` (HA-3.01) the import writes (import-tags.ts). `permit_off` and
  * `permit_ok` are admin tags and are deliberately not created here.
  */
 export const IMPORT_TAGS_TO_CREATE = [
-  'auto', 'review', 'flag', 'approved', 'age_18', 'permit', 'permit_review',
+  'auto', 'review', 'flag', 'approved', 'age_18', 'permit', 'permit_review', 'price_review',
 ] as const;
 
 /** Tags to create = wanted tags not yet on the account (exact, case-sensitive name match). */

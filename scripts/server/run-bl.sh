@@ -41,6 +41,12 @@
 #     the whole run and are journalled; HYDRA_MAX_SECONDS does the same after a time limit.
 #     END is written only when no process of the run is left, i.e. when the lock is free.
 #   - prints nothing on success or skip; errors and failed runs also go to stderr.
+#   - sends one alert e-mail through the Resend HTTP API (HA-3.01) when a run ends with exit
+#     ≠ 0 or url-credentials ≠ 0, or a setup check refuses the run: supplier, mode, exit, the
+#     result line and the log path — never a URL or a log excerpt. Settings, read by name only
+#     (the file is never sourced): ALERT_RESEND_API_KEY, ALERT_EMAIL_TO, ALERT_EMAIL_FROM in
+#     ~/.hydra-alert.env (mode 600). Missing file or setting, or a failed send = a WARN in the
+#     journal; the exit code of the run never changes because of the alert.
 #
 # --check runs the setup checks of a real run and reports what a real run would start;
 #   it starts nothing. --cmd replaces the import with a stand-in command, which never
@@ -54,7 +60,8 @@
 #                         Polish time and src/lib/baselinker/client.ts reads them as local time
 # Honoured with --cmd and --check only (for the self-test); a real run ignores them:
 #   HYDRA_DIR, HYDRA_SERVER_MARKER, HYDRA_LOCK_FILE, HYDRA_KILL_AFTER_SECONDS (default 60),
-#   HYDRA_STAND_IN_CHECKS=1 (run the setup checks before a stand-in as well)
+#   HYDRA_STAND_IN_CHECKS=1 (run the setup checks before a stand-in as well),
+#   HYDRA_ALERT_ENV_FILE (alert settings file), HYDRA_ALERT_CURL (stand-in for curl)
 #
 # Exit codes: 0 finished, skipped or --check passed · 64 bad arguments · 69 flock missing ·
 #   73 cannot write logs or lock · 78 setup check or setting refused · 124 stopped by the
@@ -104,12 +111,16 @@ HYDRA_DIR_EFF="$repo_dir"
 SERVER_MARKER="$home_dir/.hydra-import-server"
 LOCK_FILE="$home_dir/.hydra-run-bl.lock"
 KILL_AFTER=60
+ALERT_ENV_FILE="$home_dir/.hydra-alert.env"
+ALERT_CURL="curl"
 stand_in_checks=0
 if [ -n "$stand_in" ] || [ "$check_only" -eq 1 ]; then
   HYDRA_DIR_EFF="${HYDRA_DIR:-$HYDRA_DIR_EFF}"
   SERVER_MARKER="${HYDRA_SERVER_MARKER:-$SERVER_MARKER}"
   LOCK_FILE="${HYDRA_LOCK_FILE:-$LOCK_FILE}"
   KILL_AFTER="${HYDRA_KILL_AFTER_SECONDS:-$KILL_AFTER}"
+  ALERT_ENV_FILE="${HYDRA_ALERT_ENV_FILE:-$ALERT_ENV_FILE}"
+  ALERT_CURL="${HYDRA_ALERT_CURL:-$ALERT_CURL}"
   if [ "${HYDRA_STAND_IN_CHECKS:-0}" = "1" ]; then stand_in_checks=1; fi
 fi
 HOLDER_FILE="$LOCK_FILE.holder"
@@ -117,7 +128,7 @@ LOG_DIR="${HYDRA_LOG_DIR:-$home_dir/logs}"
 KEEP_DAYS="${HYDRA_LOG_KEEP_DAYS:-30}"
 MAX_SECONDS="${HYDRA_MAX_SECONDS:-0}"
 
-for path in "$HYDRA_DIR_EFF" "$SERVER_MARKER" "$LOCK_FILE" "$LOG_DIR"; do
+for path in "$HYDRA_DIR_EFF" "$SERVER_MARKER" "$LOCK_FILE" "$LOG_DIR" "$ALERT_ENV_FILE"; do
   case "$path" in
     /*) ;;
     *) echo "run-bl: paths in settings must be absolute, got \"$path\"" >&2; exit 78 ;;
@@ -162,9 +173,72 @@ complain() {
   return 0
 }
 
+# ── Alert e-mail (HA-3.01) ──────────────────────────────────────────────────────
+# One e-mail per run at most. Everything in it is text of this wrapper (supplier, mode, exit,
+# the result line built from fixed patterns, paths); free text that could quote a URL or a
+# credential is replaced, and the API key reaches curl through a mode-600 header file, never
+# its command line. Missing settings or a failed send only warn: the run's exit stays as it is.
+alert_sent=0
+alert_setting() { # name — the last line wins, as in dotenv; the file is never sourced
+  local key_prefix='^[[:space:]]*(export[[:space:]]+)?'
+  grep -E "${key_prefix}$1[[:space:]]*[=:]" "$ALERT_ENV_FILE" 2>/dev/null | tail -n 1 \
+    | sed -E "s/${key_prefix}$1[[:space:]]*[=:][[:space:]]*//; s/[[:space:]]+#.*\$//; s/[[:space:]]+\$//; s/^[\"'](.*)[\"']\$/\1/"
+}
+alert_safe() { # free text → itself without quotes and control characters, or a placeholder
+  case "$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]')" in
+    *http*|*://*|*key*|*token*|*secret*|*passw*|*client=*) printf '(ukryte — zob. log przebiegu)' ;;
+    *) printf '%s' "$1" | tr -d '\000-\037"\\' ;;
+  esac
+}
+send_alert() { # exit code, what happened
+  [ "$check_only" -eq 0 ] && [ "$alert_sent" -eq 0 ] || return 0
+  alert_sent=1
+  local api_key to from missing="" file_mode hdr body code subject text nl='\n'
+  if [ ! -f "$ALERT_ENV_FILE" ]; then journal "WARN alert not sent: $ALERT_ENV_FILE not found"; return 0; fi
+  if [ ! -r "$ALERT_ENV_FILE" ]; then journal "WARN alert not sent: $ALERT_ENV_FILE is not readable by $(id -un)"; return 0; fi
+  file_mode="$(stat -c '%a' "$ALERT_ENV_FILE" 2>/dev/null)"
+  [ "$file_mode" = "600" ] || journal "WARN $ALERT_ENV_FILE has mode ${file_mode:-?}, expected 600"
+  api_key="$(alert_setting ALERT_RESEND_API_KEY)"
+  to="$(alert_setting ALERT_EMAIL_TO)"
+  from="$(alert_setting ALERT_EMAIL_FROM)"
+  [ -n "$api_key" ] || missing="$missing ALERT_RESEND_API_KEY"
+  [ -n "$to" ] || missing="$missing ALERT_EMAIL_TO"
+  [ -n "$from" ] || missing="$missing ALERT_EMAIL_FROM"
+  if [ -n "$missing" ]; then journal "WARN alert not sent:$missing not set in $ALERT_ENV_FILE"; return 0; fi
+  # Values are checked, never echoed: an e-mail address (From may carry a name: Hydra <a@b.pl>)
+  printf '%s' "$to" | grep -Eq '^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]+$' \
+    || { journal "WARN alert not sent: ALERT_EMAIL_TO is not a single e-mail address"; return 0; }
+  printf '%s' "$from" | grep -Eq '^([A-Za-z0-9 ._-]+ <)?[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]+>?$' \
+    || { journal "WARN alert not sent: ALERT_EMAIL_FROM is not an e-mail address"; return 0; }
+  printf '%s' "$api_key" | grep -Eq '^[A-Za-z0-9_-]+$' \
+    || { journal "WARN alert not sent: ALERT_RESEND_API_KEY has characters an API key does not have"; return 0; }
+  command -v "$ALERT_CURL" >/dev/null 2>&1 || { journal "WARN alert not sent: curl not found"; return 0; }
+
+  subject="Hydra: nocny przebieg $supplier $mode nieudany (exit $1)"
+  text="Nocny przebieg importu Hydry wymaga uwagi.${nl}${nl}hurtownia: $supplier${nl}tryb: $mode${nl}exit: $1"
+  text="$text${nl}co: $(alert_safe "$2")"
+  [ -z "${url_credentials:-}" ] || text="$text${nl}url-credentials: $url_credentials"
+  [ -z "${result:-}" ] || text="$text${nl}wynik: $(alert_safe "$result")"
+  [ -z "${run_log:-}" ] || text="$text${nl}log przebiegu: $run_log"
+  text="$text${nl}dziennik: $journal_file${nl}${nl}Jak czytać: docs/ops/serwer-importu.md, sekcja Alarm po nieudanym przebiegu."
+  body="$(printf '{"from":"%s","to":["%s"],"subject":"%s","text":"%s"}' "$from" "$to" "$subject" "$text")"
+  hdr="$(mktemp "${TMPDIR:-/tmp}/run-bl-alert.XXXXXX")" || { journal "WARN alert not sent: cannot create a temporary file"; return 0; }
+  printf 'Authorization: Bearer %s\n' "$api_key" > "$hdr"
+  code="$(printf '%s' "$body" | "$ALERT_CURL" -sS --max-time 20 -o /dev/null -w '%{http_code}' -X POST \
+    -H "@$hdr" -H 'Content-Type: application/json' --data-binary @- https://api.resend.com/emails 2>/dev/null)"
+  rm -f "$hdr"
+  case "$code" in
+    2[0-9][0-9]) journal "ALERT sent (HTTP $code)" ;;
+    *) journal "WARN alert not sent: Resend answered HTTP ${code:-none}" ;;
+  esac
+  return 0
+}
+
 fail() {
   local code="$1"
   shift
+  # The alert line comes first, so ERROR stays the last line of the journal for this run
+  send_alert "$code" "$*"
   journal "ERROR $*"
   complain "$*"
   if [ "$have_lock" -eq 1 ]; then : > "$HOLDER_FILE"; fi
@@ -377,6 +451,12 @@ esac
 # (/key/<key>). The import strips them from its own messages (it prints /key/<hidden>), but an
 # error text from a library can still quote a URL — count such lines.
 url_credentials="$(grep -acE '(key|token|client)=|/key/[^<[:space:]/]' "$run_log" 2>/dev/null)"
+# HA-3.01: before END, so END stays the last line of the journal for this run
+if [ "$rc" -ne 0 ]; then
+  send_alert "$rc" "run ended with exit $rc${note:+ ($note)}"
+elif [ "${url_credentials:-?}" != "0" ]; then
+  send_alert "$rc" "${url_credentials:-?} line(s) of the run log look like a URL with credentials — read it, then delete the file"
+fi
 journal "END exit=$rc duration=${elapsed}s$note url-credentials=${url_credentials:-?} result=\"${result:-none}\" log=$run_log$kind"
 if [ "${url_credentials:-0}" != "0" ]; then
   journal "WARN ${url_credentials:-?} line(s) of the run log look like a URL with credentials — read it, then delete the file"

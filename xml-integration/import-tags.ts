@@ -12,6 +12,7 @@
  *     auto | review | flag      — category resolution status (unchanged since HA-2.12)
  *     age_18                    — group B / D (was: whole branch 15; now permit-rules.ts)
  *     permit, permit_review     — group A / C
+ *     price_review              — no purchase price in the feed (HA-3.01, added by toBLProduct)
  *   admin-owned (never written by the import, always preserved on re-import):
  *     approved                  — publish gate (baselinker-sync → is_active)
  *     permit_off                — client removes the permit flag for this product
@@ -35,10 +36,12 @@ export const TAG_PERMIT_REVIEW = 'permit_review';
 export const TAG_AGE_18 = 'age_18';
 export const TAG_PERMIT_OFF = 'permit_off';
 export const TAG_PERMIT_OK = 'permit_ok';
+/** HA-3.01: the feed has no purchase price — selling price 0, never active in the shop. */
+export const TAG_PRICE_REVIEW = 'price_review';
 
 /** Tags owned by the import — stripped from existing BL tags before merge. */
 export const IMPORT_OWNED_TAGS: ReadonlySet<string> = new Set([
-  'auto', 'review', 'flag', TAG_AGE_18, TAG_PERMIT, TAG_PERMIT_REVIEW,
+  'auto', 'review', 'flag', TAG_AGE_18, TAG_PERMIT, TAG_PERMIT_REVIEW, TAG_PRICE_REVIEW,
 ]);
 
 /** Admin tags that close a permit review. */
