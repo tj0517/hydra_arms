@@ -1,7 +1,7 @@
 ---
 id: HA-1.10
 title: Poprawki React — 10 wyłączonych reguł lint (efekty, czystość renderu, komponenty w renderze)
-status: todo
+status: dropped
 difficulty: M
 model: null
 model_approved: null
@@ -47,3 +47,4 @@ W HA-1.07 CI włączyło lint, ale 10 istniejących błędów React zostało wyc
 
 ## Notatki z realizacji
 - 2026-09-22 tj: zadanie wydzielone z HA-1.07 (opcja B: 26 błędów mechanicznych naprawionych, 10 wyciszonych do naprawy tutaj)
+- 2026-12-08 tj: przeniesione do HA-3.08

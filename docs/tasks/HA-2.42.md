@@ -1,7 +1,7 @@
 ---
 id: HA-2.42
 title: Warianty C2 — sklep: jedna karta na grupę wariantów („od X zł”), wybór wariantu na stronie produktu, bezpiecznik dla grup mieszanych
-status: todo
+status: dropped
 difficulty: L
 model: claude-opus-5-5
 model_approved: null
@@ -66,3 +66,4 @@ Grupa, której produkty różnią się pozwoleniem, odbiorem osobistym albo 18+,
 ## Notatki z realizacji
 - 2026-10-26 tj: facety liczą karty (grupy); wariant jako parametr na stronie grupy, canonical = strona grupy.
 - 2026-10-26 tj (plan po audycie HA-2.37): zamówienie i BL zawsze na konkretny produkt; grupa mieszająca pozwolenie / odbiór / 18+ nie jest grupowana. Dane do testów na prod pojawią się po HA-2.40.
+- 2026-12-08 tj: przeniesione do HA-3.04

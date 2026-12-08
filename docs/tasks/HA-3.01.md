@@ -1,0 +1,64 @@
+---
+id: HA-3.01
+title: Nocny import bez cichych błędów — bezpiecznik cen i alarm po nieudanym przebiegu
+status: in_progress
+difficulty: M
+model: claude-opus-5-5
+effort: null
+branch: feat/ha-3.01-price-guard-alerts
+due: null
+depends_on: []
+blocked_by_questions: []
+touches_db: false
+touches_prod: false
+pr: null
+---
+
+## Cel
+Dziś dwie rzeczy dzieją się po cichu. (1) Produkt bez ceny zakupu w feedzie dostaje jako cenę sprzedaży cenę brutto z feedu, bez marży, a produkt bez żadnej ceny — 0 zł (sync Kolby 2026-12-05: 131 i 101 takich produktów). Na starcie sprzedaży oznacza to sprzedaż bez zysku albo za darmo. (2) Nieudana noc nikogo nie powiadamia: zablokowane konto BaseLinkera i 404 Spechurtu (25 nocy) wyszły dopiero przy ręcznym sprawdzaniu. Sukces: produkt bez ceny zakupu nie trafia do sklepu, dopóki ktoś jej nie ustawi, a każda nieudana noc wysyła e-mail jeszcze tego samego ranka.
+
+## Zakres
+- [ ] odczyt stanu: wszystkie pliki z „Kontekstu”; w szczególności, czy nocny sync (nie tylko import) może ustawić tag w BL i jak sync sklepu widzi cenę produktu
+- [ ] pierwszy commit — porządki w zadaniach (decyzja tj 2026-12-08), tylko dokumentacja: ten plik; przeniesienie do etapu 3 (HA-2.40→HA-3.02, HA-2.41→HA-3.03, HA-2.42→HA-3.04, HA-2.23→HA-3.05, HA-2.09→HA-3.06, HA-2.24→HA-3.07, HA-1.10→HA-3.08; treść 1:1, zmienione tylko id, `depends_on`, `blocked_by_questions` i notatka „dawniej”); stare pliki jako przekierowania (`status: dropped`); zamknięcie HA-2.37, HA-2.38, HA-2.39, HA-2.43; INDEX; `docs/04-open-questions.md` (O-07 rozstrzygnięte, nowe id przy O-09, O-20, O-35, O-37)
+- [ ] bezpiecznik ceny: produkt bez ceny zakupu nigdy nie dostaje ceny sprzedaży z feedu ani 0 zł; dostaje tag należący do importu (np. `price_review`) i nie zachowuje ceny awaryjnej. Złapane są też produkty, które już mają w BL cenę awaryjną
+- [ ] bramka sklepu: `/api/shop/sync` trzyma produkt jako nieaktywny, gdy ma tag przeglądu ceny albo cenę ≤ 0, nawet z `approved`
+- [ ] alarm z serwera importu: `run-bl.sh` wysyła jeden e-mail przez HTTP API Resend po przebiegu zakończonym exit ≠ 0 albo `url-credentials` ≠ 0 (hurtownia, tryb, exit, linia wyniku — nigdy URL ani fragment logu, który mógłby nieść klucz). Klucz i odbiorca z nowych ustawień (np. `ALERT_RESEND_API_KEY`, `ALERT_EMAIL_TO`, `ALERT_EMAIL_FROM`); brak ustawień = WARN w dzienniku, nigdy nieudany przebieg
+- [ ] alarm z Vercela: `/api/shop/sync` wysyła taki sam e-mail ze ścieżki błędu (status 500), przez `resendClient` (tryb mock w testach)
+- [ ] `docs/ops/serwer-importu.md`: tag przeglądu ceny, ustawienia alarmu, jak czytać alarm
+
+## Gotowe, gdy
+- produkt bez ceny zakupu nie dostaje ceny z feedu — **jak sprawdzić:** test jednostkowy na przykładowym produkcie; red proof: test pada na obecnym fallbacku w `margin.ts`
+- produkt z tagiem przeglądu ceny albo z ceną ≤ 0 nigdy nie jest aktywny w sklepie — **jak sprawdzić:** test trasy syncu z mockiem BL; red proof na obecnej bramce
+- nieudany przebieg wysyła jeden alarm, udany żadnego, brak ustawień tylko ostrzega — **jak sprawdzić:** przypadki w `test-run-bl.sh` z `--cmd 'exit 1'`, `--cmd 'exit 0'` i bez ustawień (wywołanie alarmu podstawione, bez prawdziwego e-maila)
+- tekst alarmu nie zawiera URL ani danych dostępowych — **jak sprawdzić:** `test-run-bl.sh` sprawdza, że podstawione ciało żądania nie zawiera `http` ani `key`/`token`
+- nieudany `/api/shop/sync` wysyła alarm — **jak sprawdzić:** test trasy z wymuszonym błędem BL, licznik maili w mocku = 1
+- porządki w zadaniach spójne — **jak sprawdzić:** dla każdego przeniesionego id `grep '^status:'` w starym pliku = `dropped`, nowy plik istnieje z notatką „dawniej”, wiersz INDEX zgodny ze statusem pliku
+- `npx tsc --noEmit`, `npm run lint`, `npm run test:unit` zielone poza znanymi flaky z `docs/deferred-tasks.md`; testy sklepu dotknięte bramką zielone w `npm run test:shop:local`
+- po merge'u (tj, nie agent): klucz Resend i ustawienia na serwerze i w Vercelu, aktualizacja serwera, pierwsza noc — w raporcie jako otwarte
+
+## Poza zakresem
+- reguły marży per hurtownia / kategoria — marże zostają w BL (O-07)
+- uzupełnianie brakujących cen — klient, w BL
+- jakakolwiek zmiana treści przeniesionych zadań poza id, zależnościami i notatką „dawniej”
+- monitoring dostępności / wydajności; zmiany cronów Vercela
+- pozycje odłożone z HA-2.47
+
+## Bramki STOP
+- preflight: toplevel gita bez `CLAUDE.md` lub `.claude/settings.json` z hookiem `agent-guard.sh` → STOP
+- sesja bez `SUPABASE_TARGET=local` → bez testów i bez lokalnej bazy, STOP
+- nocny sync nie może ustawić tagów w BL albo istniejących rekordów z ceną awaryjną nie da się złapać bez zapisu hurtowego → opcje dla tj i czekanie
+- przed zmianą `run-bl.sh`: dokładne nazwy ustawień i miejsce na serwerze do akceptacji tj (tj sam zakłada klucz Resend tylko do wysyłki i go wpisuje)
+- cokolwiek z „Poza zakresem” blokuje postęp → STOP i pytanie do tj
+- skrypty z listy agent-guard (`xml-to-baselinker.ts` …) nie są uruchamiane, także z `--dry-run` — dowody testami jednostkowymi, komendy dla tj
+
+## Kontekst
+- `xml-integration/margin.ts` (`computeSellingPrice`, fallback do ceny brutto z feedu), `xml-integration/bl-write.ts` (`priceFallbacks`, `priceZeros`, `toBLProduct`, `planSync`), `xml-integration/import-tags.ts` — skąd bierze się cena i które tagi należą do importu
+- `src/app/api/shop/sync/route.ts` — bramka publikacji sklepu (`is_active: tags.includes('approved')`) i ścieżka błędu (catch → 500, nic nie jest logowane ani wysyłane)
+- `src/lib/email/resendClient.ts` — istniejący klient Resend i jego tryb mock
+- `scripts/server/run-bl.sh`, `scripts/server/test-run-bl.sh`, `docs/ops/serwer-importu.md` — nocny wrapper, jego dziennik (`END exit=…`) i autotest
+- `docs/04-open-questions.md` — O-07, O-09, O-20, O-35, O-37
+
+## Notatki z realizacji
+- 2026-12-08 tj: dawniej HA-2.05; marże zostają w BL (30% domyślnie + pole „Marża %” per produkt, HA-2.22) — O-07 rozstrzygnięte; z HA-2.05 zostaje tylko bezpiecznik ceny, połączony z alarmem
+- 2026-12-08 tj: alarm e-mailem przez Resend
+- 2026-12-08 agent (claude-opus-5-5; prompt zalecał Sonnet) — start, preflight OK (`/home/tj/hydra_arms`, hook agent-guard, `SUPABASE_TARGET=local`).

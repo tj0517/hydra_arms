@@ -1,7 +1,7 @@
 ---
 id: HA-2.37
 title: Audyt importerów XML — raport tylko do odczytu (pokrycie, kategorie, pozwolenia, duplikaty, warianty, jakość, zdrowie importu)
-status: review
+status: done
 difficulty: M
 model: claude-opus-5-5
 model_approved: null
@@ -59,3 +59,4 @@ Przed rozmową z klientem twarde liczby: czy import Kolba / Sharg / Spechurt →
 - 2026-10-26 agent: dowody lokalne — `npx tsc --noEmit` czysto; eslint nowych plików 0 problemów; `npm run test:unit` 265/267 (padają tylko 2 znane testy `prod-guard` w WSL, deferred HA-2.27); 21 nowych testów zielonych; red proofy: wstawione `'updateInventoryProductsStock'` w skrypt → test allowlisty pada; import `baselinker/client` → pada; `normalizeName` bez sortowania → 2 testy padają; `duplicateCandidates` bez sprawdzenia odrębnych rekordów → 1 test pada; po przywróceniu 21/21.
 - 2026-10-26 agent: smoke test mock (`BASELINKER_MOCK=true`, próbki z `~/hydra-samples/`, sztuczny dziennik `run-bl` w scratchpadzie): `exit=0`, wywołania BL tylko `getInventories`, `getInventoryWarehouses`, `getInventoryPriceGroups`, `getInventoryCategories`, `getInventoryProductsList`, `getInventoryProductsData`; `credential/URL patterns in output: 0`. Sekcje A–F sprawdzone dodatkowo na syntetycznym katalogu (jednorazowa kopia skryptu poza repo z podstawionym odczytem BL): brakujący produkt, osierocony ze stanem i `approved`, rozjazd ceny i stanu, rekord w 00, duplikat EAN, rekord wspólny, kandydaci duplikatów i wariantów — każdy wykryty.
 - 2026-10-26 agent: próbka Sharga (`sharg_full_sample.xml`) daje 0 produktów po filtrze obronnym konektora — w smoke teście Sharg jest „niedostępny: empty feed”, tak samo jak potraktowałby go import; logika Sharga (warianty z rozmiarów) sprawdzona tylko testami jednostkowymi, na żywym feedzie dopiero na serwerze.
+- 2026-12-08 tj: zmergowane, przyjęte po fakcie
