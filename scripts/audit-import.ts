@@ -100,7 +100,10 @@ import {
   summarizeContradictions,
   summarizeRunLog,
   toCsv,
-  variantGroupCandidates,
+  effectivePermit,
+  pickupOf,
+  sectionOf,
+  ungroupedVariantCandidates,
   type CatalogueItem,
   type ContradictionItem,
   type GapSource,
@@ -689,19 +692,7 @@ function hasTag(r: BLRec, t: string): boolean {
   return r.tags.includes(t);
 }
 
-function effectivePermit(tags: readonly string[]): boolean {
-  return tags.includes(TAG_PERMIT) && !tags.includes(TAG_PERMIT_OFF);
-}
-
-function sectionOf(hydraNum: string | null): string {
-  return hydraNum ? normNum(hydraNum).split('.')[0] : '0';
-}
-
-function pickupOf(tags: readonly string[], hydraNum: string | null): boolean {
-  const sec = sectionOf(hydraNum);
-  // age_min = 18 for permit or age_18 (permit_off keeps 18+, HA-2.17); sections 01/02 always pickup
-  return tags.includes(TAG_PERMIT) || tags.includes(TAG_AGE_18) || sec === '1' || sec === '2';
-}
+// effectivePermit, sectionOf, pickupOf: xml-integration/import-audit.ts (shared with HA-3.03 scripts)
 
 // ── Audit context ────────────────────────────────────────────────────────────
 
@@ -1241,15 +1232,16 @@ function sectionE(ctx: Ctx): Section {
     (x) => x.i.supplier);
   if (cFlat.total) md.push(`Przykłady: ${csvRef(cFlat)}.`, '');
 
-  // Candidates for variant groups among separate records
-  const items: Array<VariantItem & { r: BLRec }> = [...bl.records.values()].map((r) => {
+  // Candidates for variant groups among separate records — records already in a group (field
+  // „Grupa wariantów” filled) are set aside by the same function the candidate script uses (HA-3.03)
+  const items: Array<VariantItem & { r: BLRec; variantGroup: string }> = [...bl.records.values()].map((r) => {
     const hydra = hydraOfRecord(ctx, r);
     return {
       ref: String(r.id), supplier: ownerOf(r), brand: brandFor(ctx, r), name: r.name, ean: r.ean, r,
-      hydraNum: hydra, permit: effectivePermit(r.tags), pickup: pickupOf(r.tags, hydra),
+      hydraNum: hydra, permit: effectivePermit(r.tags), pickup: pickupOf(r.tags, hydra), variantGroup: r.variantGroup,
     };
   });
-  const groups = variantGroupCandidates(items);
+  const { groups, alreadyGrouped } = ungroupedVariantCandidates(items);
   const bySection = new Map<string, { groups: number; records: number; mixed: number }>();
   const byKind = new Map<string, number>();
   for (const g of groups) {
@@ -1263,6 +1255,9 @@ function sectionE(ctx: Ctx): Section {
   }
   const mixed = groups.filter((g) => g.mixedPermit || g.mixedPickup);
   md.push('### Kandydaci na grupy wariantów z osobnych rekordów (ten sam producent + nazwa bazowa, różnica w jednym parametrze)', '');
+  md.push(cfg.sizeKeys
+    ? `- już zgrupowane: ${fmt(alreadyGrouped.records)} rekordów / ${fmt(alreadyGrouped.groups)} grup (pole „Grupa wariantów” wypełnione — ręcznie albo przez import rozmiarów HA-3.02; nie są kandydatami, HA-3.03)`
+    : '- już zgrupowane: — (pole „Grupa wariantów” nieustawione, nic nie pominięto)', '');
   md.push(`Grup: **${fmt(groups.length)}** (rekordów: ${fmt(groups.reduce((a, g) => a + g.items.length, 0))}); po parametrze: ${[...byKind.entries()].map(([k, v]) => `${k} ${fmt(v)}`).join(', ') || '—'}; ` +
     `grupy mieszające status pozwolenia albo odbioru osobistego: **${fmt(mixed.length)}** — tych nie da się po prostu złączyć w jeden produkt.`, '');
   md.push(...table(['Dział Hydry', 'Grupy', 'Rekordy', 'Z mieszanym pozwoleniem / odbiorem'],
@@ -1282,6 +1277,8 @@ function sectionE(ctx: Ctx): Section {
   ctx.facts.flattened = flattened.length;
   ctx.facts.variantGroups = groups.length;
   ctx.facts.variantGroupsMixed = mixed.length;
+  ctx.facts.variantAlreadyGroupedRecords = alreadyGrouped.records;
+  ctx.facts.variantAlreadyGroupedGroups = alreadyGrouped.groups;
   ctx.facts.kolbaVariants = ctx.feeds.get('kolba')?.ok ? ctx.feeds.get('kolba')!.items.filter((i) => i.hasVariants).length : '—';
   return { md, csv: [cFlat, cGroups] };
 }

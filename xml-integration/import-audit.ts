@@ -5,7 +5,8 @@
  *   duplicates  — duplicateCandidates: products of a catalogue that look like one good
  *                 (same producer + normalized name) but sit in separate records
  *   variants    — extractVariantAttrs, variantGroupCandidates: separate records that differ
- *                 in exactly one parameter (calibre, diameter, magnification, size)
+ *                 in exactly one parameter (calibre, diameter, magnification, size);
+ *                 ungroupedVariantCandidates: the same without records already in a group (HA-3.03)
  *   records     — recordSuppliers: which suppliers a BaseLinker record belongs to
  *   import log  — parseJournalLine, nightKey, summarizeRunLog: the run-bl.sh journal and run logs
  *   categories  — categoryContradiction, summarizeContradictions: name ↔ Hydra category (HA-2.45)
@@ -15,6 +16,7 @@
  */
 
 import { SKU_PREFIX, SUPPLIERS, eanKey, supplierSkuParam, type Supplier } from './bl-match-key';
+import { TAG_AGE_18, TAG_PERMIT, TAG_PERMIT_OFF } from './import-tags';
 
 // ── Name text ─────────────────────────────────────────────────────────────────
 
@@ -267,14 +269,25 @@ export interface VariantGroup<T extends VariantItem> {
  * other parameter equal. A base needs ≥ 2 tokens. Groups are flagged when their members mix
  * the permit flag or pickup-only — those cannot simply become variants of one product.
  */
+/**
+ * The grouping key (`<producer>|<base>`) and the parameter values of one name, as
+ * variantGroupCandidates sees them; null when the name cannot join a group (no parameter, or a
+ * base under 2 tokens). Several values of one kind are joined with a space.
+ */
+export function variantKeyOf(name: string, brand?: string | null): { key: string; attrs: Map<VariantKind, string> } | null {
+  const { base, attrs } = extractVariantAttrs(name, brand);
+  if (attrs.length === 0 || base.split(' ').filter(Boolean).length < 2) return null;
+  const map = new Map<VariantKind, string>();
+  for (const a of attrs) map.set(a.kind, map.has(a.kind) ? `${map.get(a.kind)} ${a.value}` : a.value);
+  return { key: `${foldBrand(brand)}|${base}`, attrs: map };
+}
+
 export function variantGroupCandidates<T extends VariantItem>(items: readonly T[]): VariantGroup<T>[] {
   const byKey = new Map<string, Array<{ it: T; attrs: Map<VariantKind, string> }>>();
   for (const it of items) {
-    const { base, attrs } = extractVariantAttrs(it.name, it.brand);
-    if (attrs.length === 0 || base.split(' ').filter(Boolean).length < 2) continue;
-    const map = new Map<VariantKind, string>();
-    for (const a of attrs) map.set(a.kind, map.has(a.kind) ? `${map.get(a.kind)} ${a.value}` : a.value);
-    const key = `${foldBrand(it.brand)}|${base}`;
+    const k = variantKeyOf(it.name, it.brand);
+    if (!k) continue;
+    const { key, attrs: map } = k;
     const list = byKey.get(key);
     if (list) list.push({ it, attrs: map });
     else byKey.set(key, [{ it, attrs: map }]);
@@ -301,6 +314,62 @@ export function variantGroupCandidates<T extends VariantItem>(items: readonly T[
     });
   }
   return out.sort((a, b) => b.items.length - a.items.length || a.key.localeCompare(b.key));
+}
+
+// ── Already grouped records, permit / pickup / 18+ (HA-3.03) ────────────────
+
+/**
+ * A record whose „Grupa wariantów” field is filled (by hand in the panel, or by the import for a
+ * size record, HA-3.02) is already in a group: it is never a candidate (tj 2026-12-09, decision B).
+ */
+export function isAlreadyGrouped(variantGroup: string | null | undefined): boolean {
+  return (variantGroup ?? '').trim() !== '';
+}
+
+export interface AlreadyGrouped {
+  /** records with the field filled */
+  records: number;
+  /** distinct field values among them */
+  groups: number;
+}
+
+/**
+ * The one entry point for variant candidates — audit section E and scripts/variant-candidates.ts:
+ * records already in a group are set aside (counted), the rest goes to variantGroupCandidates.
+ */
+export function ungroupedVariantCandidates<T extends VariantItem & { variantGroup: string }>(
+  items: readonly T[],
+): { groups: VariantGroup<T>[]; alreadyGrouped: AlreadyGrouped } {
+  const free: T[] = [];
+  const values = new Set<string>();
+  let records = 0;
+  for (const it of items) {
+    if (isAlreadyGrouped(it.variantGroup)) {
+      records++;
+      values.add(it.variantGroup.trim());
+    } else free.push(it);
+  }
+  return { groups: variantGroupCandidates(free), alreadyGrouped: { records, groups: values.size } };
+}
+
+/** Effective permit flag: `permit` without `permit_off` (HA-2.17). */
+export function effectivePermit(tags: readonly string[]): boolean {
+  return tags.includes(TAG_PERMIT) && !tags.includes(TAG_PERMIT_OFF);
+}
+
+/** Hydra section of a category number (`'02.01'` → `'2'`); `'0'` when unknown. */
+export function sectionOf(hydraNum: string | null): string {
+  return hydraNum ? hydraNum.trim().replace(/^0+(?=\d)/, '').split('.')[0] : '0';
+}
+
+/** Pickup-only: age_min = 18 for permit or age_18 (permit_off keeps 18+, HA-2.17); sections 01/02 always. */
+export function pickupOf(tags: readonly string[], hydraNum: string | null): boolean {
+  const sec = sectionOf(hydraNum);
+  return tags.includes(TAG_PERMIT) || tags.includes(TAG_AGE_18) || sec === '1' || sec === '2';
+}
+
+export function age18Of(tags: readonly string[]): boolean {
+  return tags.includes(TAG_AGE_18);
 }
 
 // ── Which suppliers a BaseLinker record belongs to ───────────────────────────
