@@ -409,6 +409,27 @@ Needs a Sanity login, so it runs on the Vercel preview, not locally. The API beh
 
 ---
 
+## 9. Variant groups (HA-3.04)
+
+Local seed: group "Kurtka Żbik softshell" (315001 S sold out, 315002 M, 315003 L) and the
+dissolved mixed group 315004/315005. Automated: `tests/shop/variant-groups.spec.ts`. On prod
+this only works after migration 021 and both `BASELINKER_EXTRA_FIELD_VARIANT_*` IDs in Vercel
+plus one shop sync.
+
+### TC-31 One card per group, choose the variant on the group page
+1. `/sklep?q=Żbik` → **Expected:** one card "Kurtka softshell Żbik", "od 399,00 PLN", "3 warianty", button "Wybierz wariant" (no "Do koszyka")
+2. Click the card → **Expected:** `/sklep/grupa/Kurtka%20%C5%BBbik%20softshell`, picker S / M / L with S struck through, M selected, 399,00 PLN
+3. Click L → **Expected:** URL ends `?wariant=315003`, price 449,00, other packshot, "2 SZT."; page source canonical still without `?wariant`
+4. Click S → **Expected:** "PRODUKT NIEDOSTĘPNY", add button disabled
+5. Back to L → add to cart → **Expected:** cart line "Kurtka softshell Żbik — L"
+6. Open `/sklep/315001` → **Expected:** lands on the group page with S selected
+
+### TC-32 Mixed group stays split
+1. `/sklep?q=Wiatrówka testowa` → **Expected:** two cards; only 5,5 mm shows "Wymaga pozwolenia"
+2. Open `/sklep/grupa/wiatrowka-test-mix` → **Expected:** 404
+
+---
+
 ## Supabase Quick Checks
 
 ```sql
