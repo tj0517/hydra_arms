@@ -64,8 +64,10 @@ async function main(): Promise<void> {
   const leaks = (fs.readFileSync(file, 'utf8').match(/\b(key|token|client)=(?!<hidden>)|https?:\/\//gi) ?? []).length;
 
   log('\n── Summary (compare with audit section E of the same day) ──');
-  log(`Grup: ${groups.length} (rekordów: ${groups.reduce((a, g) => a + g.items.length, 0)}); mieszane (pozwolenie / odbiór / 18+): ${mixed}`);
-  log(`już zgrupowane: ${alreadyGrouped.records} rekordów / ${alreadyGrouped.groups} grup (pominięte)`);
+  // same number format as the audit report (pl-PL), so the two summaries compare character by character
+  const fmt = (n: number) => n.toLocaleString('pl-PL');
+  log(`Grup: ${fmt(groups.length)} (rekordów: ${fmt(groups.reduce((a, g) => a + g.items.length, 0))}); mieszane (pozwolenie / odbiór / 18+): ${fmt(mixed)}`);
+  log(`już zgrupowane: ${fmt(alreadyGrouped.records)} rekordów / ${fmt(alreadyGrouped.groups)} grup (pominięte)`);
   if (failedFeeds.length) log(`[warn] feeds not loaded: ${failedFeeds.join(', ')} — producers of their records fall back to BL; counts are comparable only with an audit missing the same feeds`);
   log(`\nWritten ${file} (${rows.length} rows)`);
   log(`BL methods called: ${Object.entries(blCalls).map(([m, c]) => `${m} ×${c}`).join(', ')}`);

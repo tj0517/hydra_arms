@@ -797,6 +797,8 @@ Skrypt importu odmawia zapisu do BaseLinkera, dopóki w otoczeniu **tego jednego
   zmienną wyłącznie dla procesu importu, a odziedziczoną z otoczenia usuwa.
 - **Bez wrappera** — tylko partia próbna z kroku 8 — zmienna stoi w tej jednej linii tuż przed
   komendą importu (`env … HA_ALLOW_PROD=1 npx tsx …`), po `--check` i po `flock`.
+- **Zapis pól wariantów (HA-3.03)** — tak samo w jednej linii, po `flock`; kroki 6–7 sekcji
+  „Warianty z osobnych produktów”.
 - Nigdy w `.env.local`, w `~/.profile`, `~/.bashrc` ani w nagłówku crontaba.
 
 ## 11. Porządki — decyzje tj 2026-10-15
@@ -1456,6 +1458,132 @@ rozmiaru).
 
 7. Po pierwszym imporcie — audyt sekcja E (jak „Audyt importu”, krok 2, z ID w `.env.local`): kolumna
    „spłaszczone” = 0 dla Sharga i Spechurta, „Grupy w BL” ≈ produkty z rozmiarami w BL, rekordów bez „Wariant” 0.
+
+## Warianty z osobnych produktów (HA-3.03)
+
+W katalogu są osobne produkty, które klient sprzedałby jako jeden z wyborem parametru (kaliber, średnica,
+powiększenie, rozmiar) — np. ten sam śrut w 4,5 / 5,5 / 6,35 mm. Model jak w HA-3.02: rekordy zostają osobne,
+łączą je pola „Grupa wariantów” (33140) i „Wariant” (33141). Dwa skrypty:
+
+- `scripts/variant-candidates.ts` — **tylko odczyt**. Ładuje to samo co audyt (katalog BL, dzisiejsze feedy —
+  z nich producent) i grupuje tą samą funkcją co sekcja E audytu, więc liczby są takie same jak w audycie z
+  tego samego dnia. Rekordy z wypełnionym polem „Grupa wariantów” (wpisane ręcznie albo rekordy rozmiarów z
+  HA-3.02) pomija i liczy. Wynik: `kandydaci_grup_wariantow.csv`.
+- `scripts/variant-groups-write.ts` — zapis pól dla wierszy z `zatwierdz` = `tak`. `--dry-run` tylko czyta i
+  pokazuje tabelę zmian; `--write` wymaga `HA_ALLOW_PROD=1` i wysyła na rekord **wyłącznie** jego ID i te dwa
+  pola. Na liście blokad agenta (Claude Code go nie uruchamia, nawet z `--dry-run`).
+
+### Jak czytać CSV
+
+Jeden wiersz = jeden rekord BL; wiersze jednej grupy mają ten sam numer `grupa` i ten sam `slug_grupy`.
+
+| Kolumna | Znaczenie |
+|---|---|
+| `grupa` | numer grupy w pliku (najpierw grupy mieszane) |
+| `parametr`, `wartosc` | czym różnią się rekordy grupy (`kaliber`, `średnica/wymiar`, `powiększenie`, `rozmiar`) i wartość tego rekordu, jak ją odczytał skrypt (`4.5mm`) |
+| `bl_id`, `sku`, `nazwa`, `kategoria` | rekord w BL (kategoria: numer Hydry + nazwa) |
+| `permit`, `odbior_osobisty`, `age_18` | `tak`/`nie` dla tego rekordu: pozwolenie (bez `permit_off`), tylko odbiór osobisty (pozwolenie, 18+ albo dział 01/02), 18+ |
+| `mieszana` | `tak` = rekordy grupy różnią się pozwoleniem, odbiorem osobistym **albo** 18+. Takiej grupy nie da się połączyć w jeden produkt — skrypt zapisu odrzuci ją nawet z `tak` w `zatwierdz`. Do decyzji klienta, czy to w ogóle ten sam towar |
+| `slug_grupy` | proponowana wartość pola „Grupa wariantów”, np. `g-jsb-diabolo-exact-srut`. Zawsze zaczyna się od `g-` (rozmiary z HA-3.02 mają `sharg-…` / `spechurt-…`). Można zmienić — tylko małe litery, cyfry i `-`, do 64 znaków, ten sam w całej grupie |
+| `etykieta_wariantu` | proponowana wartość pola „Wariant” — to, co klient zobaczy przy wyborze (`4,5 mm`, `3-9x40`, `XL`). Można poprawić; w grupie każda inna |
+| `zatwierdz` | puste — wpisz `tak` przy każdym rekordzie, który ma wejść do grupy |
+
+Zatwierdzanie: grupa musi mieć co najmniej 2 wiersze z `tak`. Rekord, którego nie chcesz w grupie, zostaw bez
+`tak`. Zapis: CSV w UTF-8; separator `,` albo `;` (Excel po polsku) — oba działają. Uwaga na Excela: potrafi
+zamienić etykietę `12/76` albo `42/44` na datę — sprawdź kolumnę „Wariant” w tabeli dry-runu (krok 5), zanim
+zapiszesz.
+
+Skrypt zapisu sprawdza każdą grupę na świeżym odczycie BL: rekord istnieje, oba pola nadal puste (niczego nie
+nadpisuje), ≥ 2 rekordy, grupa niemieszana, slug w formacie `g-…` i nieużywany przez inne rekordy, etykiety
+wypełnione i różne. **Jeden zły wiersz odrzuca całą grupę** (decyzja tj D2, 2026-12-09) — dry-run podaje
+wiersz CSV i powód; grupa nie jest zapisywana w części.
+
+### Ręczna poprawka w panelu BL
+
+Pole wpisane ręcznie wygrywa: import wypełnia „Grupa wariantów” / „Wariant” tylko, gdy są puste (HA-3.02), a
+skrypt zapisu odrzuca rekord z wypełnionym polem. W panelu (katalog 119068 → produkt → pola dodatkowe):
+
+- **dodać rekord do grupy** — wpisz w „Grupa wariantów” dokładnie slug grupy (np. `g-jsb-diabolo-exact-srut`),
+  w „Wariant” jego etykietę;
+- **wyjąć rekord z grupy** — wyczyść oba pola;
+- **zmienić etykietę** — popraw „Wariant”; slug zostaw.
+
+Rekord z wypełnionym polem przy następnym przebiegu nie jest już kandydatem — audyt E i CSV liczą go jako „już
+zgrupowany”.
+
+### Komendy
+
+Każda komenda to jedna linia, w dzień (między 07:15 a ok. 19:30 UTC — krok 2 pobiera feedy jak audyt). Na
+serwer: `ssh hydra-srv` (konto `ubuntu`), na konto importu: `sudo -iu hydra-import`. Przed merge'em PR-a
+HA-3.03 komendy idą z kopii gałęzi `/home/hydra-import/hydra-ha303` (krok 1); po merge'u z głównego klonu
+`/home/hydra-import/hydra` (aktualizacja jak w „Audyt importu”, krok 1).
+
+1. `hydra-import` — kopia testowa gałęzi zadania:
+
+```bash
+cd /home/hydra-import/hydra && flock -n /home/hydra-import/.hydra-run-bl.lock bash -c 'git fetch origin && git worktree add --detach /home/hydra-import/hydra-ha303 origin/feat/ha-3.03-variant-candidates && cd /home/hydra-import/hydra-ha303 && npm ci && install -m 600 /home/hydra-import/hydra/.env.local .env.local'; echo "exit=$?"; git -C /home/hydra-import/hydra-ha303 log -1 --format='%h %ci %s'; grep -c '^BASELINKER_EXTRA_FIELD_VARIANT_' /home/hydra-import/hydra-ha303/.env.local
+```
+
+Oczekiwane: `exit=0`, ostatni commit gałęzi HA-3.03, `2` (oba ID pól ustawione — bez nich skrypt kandydatów
+odmawia pracy).
+
+2. `hydra-import` — audyt i CSV kandydatów **pod jedną blokadą, jeden po drugim** (te same feedy), potem obie
+   pary liczb obok siebie (tylko odczyt, ok. 30 min):
+
+```bash
+cd /home/hydra-import/hydra-ha303 && D=$(date +%F) && flock -n /home/hydra-import/.hydra-run-bl.lock bash -c "npx tsx scripts/audit-import.ts --out /home/hydra-import/audit-$D > /home/hydra-import/logs/audit-$D.log 2>&1 && npx tsx scripts/variant-candidates.ts --out /home/hydra-import/warianty-$D > /home/hydra-import/logs/warianty-$D.log 2>&1"; echo "exit=$?"; grep -cE 'key=|token=|client=' /home/hydra-import/logs/audit-$D.log /home/hydra-import/logs/warianty-$D.log; echo '--- audyt E:'; grep -E '^Grup: |już zgrupowane' /home/hydra-import/audit-$D/raport.md; echo '--- skrypt:'; grep -E '^Grup: |już zgrupowane|feeds not loaded|credential/URL' /home/hydra-import/logs/warianty-$D.log
+```
+
+Oczekiwane: `exit=0`, oba liczniki `:0`, a w obu blokach **te same** liczby: `Grup: N (rekordów: M)` i `już
+zgrupowane: R rekordów / G grup` (w audycie liczby pogrubione `**N**`). Linia `feeds not loaded` = któryś feed
+nie wczytał się — wtedy porównanie nie jest miarodajne, powtórz później. `exit=1` od razu, bez wypisu = blokada
+zajęta. Przy `JavaScript heap out of memory` oba skrypty uruchom z tym samym `--suppliers=…`.
+
+3. Kopia CSV na Maca. `ubuntu`:
+
+```bash
+D=$(date +%F); sudo cp /home/hydra-import/warianty-$D/kandydaci_grup_wariantow.csv /home/ubuntu/kandydaci_grup_wariantow-$D.csv && sudo chown ubuntu:ubuntu /home/ubuntu/kandydaci_grup_wariantow-$D.csv && ls -l /home/ubuntu/kandydaci_grup_wariantow-$D.csv
+```
+
+`Mac`: `scp 'hydra-srv:kandydaci_grup_wariantow-*.csv' ~/Desktop/hydra_arms/ && ls ~/Desktop/hydra_arms/kandydaci_grup_wariantow-*.csv`,
+potem `ubuntu`: `rm /home/ubuntu/kandydaci_grup_wariantow-*.csv`.
+
+4. Przegląd z klientem (patrz „Jak czytać CSV”), zapis jako `warianty-zatwierdzone.csv` i wysyłka na serwer.
+   `Mac`: `scp ~/Desktop/hydra_arms/warianty-zatwierdzone.csv hydra-srv:`, potem `ubuntu`:
+
+```bash
+sudo cp /home/ubuntu/warianty-zatwierdzone.csv /home/hydra-import/warianty-zatwierdzone.csv && sudo chown hydra-import: /home/hydra-import/warianty-zatwierdzone.csv && sudo chmod 600 /home/hydra-import/warianty-zatwierdzone.csv && rm /home/ubuntu/warianty-zatwierdzone.csv && sudo ls -l /home/hydra-import/warianty-zatwierdzone.csv
+```
+
+5. `hydra-import` — dry-run zapisu (tylko odczyt BL):
+
+```bash
+cd /home/hydra-import/hydra-ha303 && flock -n /home/hydra-import/.hydra-run-bl.lock npx tsx scripts/variant-groups-write.ts --csv=/home/hydra-import/warianty-zatwierdzone.csv --dry-run > /home/hydra-import/logs/warianty-dry-run.log 2>&1; echo "exit=$?"; grep -cE 'key=|token=' /home/hydra-import/logs/warianty-dry-run.log; sed -n '/── Change table/,$p' /home/hydra-import/logs/warianty-dry-run.log | head -120
+```
+
+Oczekiwane: `exit=0`, `0`, tabela zmian (slug, `bl_id`, Wariant, nazwa), lista odrzuconych grup z powodem
+(`CSV l.<n>` = numer linii w pliku) i `Summary: approved rows …; to write … records / … groups; rejected …`,
+na końcu `DRY-RUN — nothing written`. **STOP — wklej wynik.**
+
+6. **Pierwszy zapis na żywo: jedna grupa** (decyzja tj 2026-12-09). Wybierz z tabeli dry-runu jedną
+   niewielką grupę `<slug>`. **Przed** zapisem zanotuj w panelu dla jej rekordów: nazwę, cenę sprzedaży, cenę
+   zakupu i „Marża %”. `hydra-import`:
+
+```bash
+cd /home/hydra-import/hydra-ha303 && flock -n /home/hydra-import/.hydra-run-bl.lock env HA_ALLOW_PROD=1 npx tsx scripts/variant-groups-write.ts --csv=/home/hydra-import/warianty-zatwierdzone.csv --write --group=<slug> > /home/hydra-import/logs/warianty-zapis-1.log 2>&1; echo "exit=$?"; grep -cE 'key=|token=' /home/hydra-import/logs/warianty-zapis-1.log; tail -n 15 /home/hydra-import/logs/warianty-zapis-1.log
+```
+
+Oczekiwane: `exit=0`, `0`, tabela z rekordami tej jednej grupy i `Read back: N/N records carry the written
+fields`. **Potem w panelu** dla tych rekordów: „Grupa wariantów” = `<slug>`, „Wariant” = etykieta, a nazwa,
+ceny i „Marża %” **bez zmian** względem notatki. Cokolwiek innego się zmieniło = STOP, pełnego przebiegu nie
+uruchamiaj (zapis zakłada, że BL zostawia pola, których nie wysłano — jak „Marża %” przy imporcie).
+
+7. Pełny przebieg — dopiero po kroku 6 bez uwag: ta sama komenda bez `--group=<slug>` i z logiem
+   `warianty-zapis-2.log`. Grupa z kroku 6 pojawi się wśród odrzuconych („pola już wypełnione”) — to
+   oczekiwane. Przerwanie w trakcie (błąd BL) wypisuje, co zapisano; grupę zapisaną w części dokończ ręcznie w
+   panelu, resztę puść ponownie od kroku 5.
+
+8. `hydra-import` — sprzątanie kopii po merge'u: `cd /home/hydra-import/hydra && git worktree remove /home/hydra-import/hydra-ha303`.
 
 ## Obsługa
 
