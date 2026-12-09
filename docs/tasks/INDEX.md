@@ -67,7 +67,7 @@ Etap 3: domknięcie importu, warianty, płatności i start sprzedaży
 | HA-3.01 | Nocny import bez cichych błędów — bezpiecznik cen i alarm po nieudanym przebiegu | done | M | — | — | feat/ha-3.01-price-guard-alerts, PR #77 |
 | HA-3.02 | Warianty C1 — rozmiary Sharga i Spechurta jako osobne rekordy BL z polami „Grupa wariantów” / „Wariant” | done | L | HA-2.38 | — | feat/ha-3.02-variant-records, PR #78 |
 | HA-3.03 | Warianty C3 — kandydaci na grupy wariantów z osobnych produktów: CSV do przeglądu, zapis pól Grupa/Wariant po zatwierdzeniu | done | M | HA-2.37 | — | feat/ha-3.03-variant-candidates, PR #79 |
-| HA-3.04 | Warianty C2 — sklep: jedna karta na grupę wariantów („od X zł”), wybór wariantu na stronie produktu, bezpiecznik dla grup mieszanych | review | L | HA-3.02 | — | feat/ha-3.04-shop-variant-groups, PR #80 |
+| HA-3.04 | Warianty C2 — sklep: jedna karta na grupę wariantów („od X zł”), wybór wariantu na stronie produktu, bezpiecznik dla grup mieszanych | done | L | HA-3.02 | — | feat/ha-3.04-shop-variant-groups, PR #80 |
 | HA-3.05 | Test płatności na prawdziwym sandboxie P24 | todo | S | HA-2.08, HA-2.20 | O-09 | — |
 | HA-3.06 | Start sprzedaży — przełączenie na produkcję | todo | M | HA-3.01, HA-3.05 | O-37 | — |
 | HA-3.07 | Gałęzie ASG, łucznictwo i myślistwo w drzewie kategorii | todo | S | HA-2.17, HA-2.18 | O-20 | — |
