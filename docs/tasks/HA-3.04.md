@@ -1,7 +1,7 @@
 ---
 id: HA-3.04
 title: Warianty C2 — sklep: jedna karta na grupę wariantów („od X zł”), wybór wariantu na stronie produktu, bezpiecznik dla grup mieszanych
-status: in_progress
+status: review
 difficulty: L
 model: claude-opus-5-5
 model_approved: null
@@ -12,7 +12,7 @@ depends_on: [HA-3.02]
 blocked_by_questions: []
 touches_db: true
 touches_prod: false
-pr: null
+pr: https://github.com/tj0517/hydra_arms/pull/80
 ---
 
 ## Cel
