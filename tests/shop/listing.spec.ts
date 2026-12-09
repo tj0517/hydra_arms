@@ -41,11 +41,50 @@ async function settleCatalog(page: Page) {
 }
 
 const productLinks = (page: Page) => page.getByTestId('product-area').locator('a[href^="/sklep/"]');
+/** HA-3.04: one per card — a group card has a second link („Wybierz wariant”), so cards ≠ links. */
+const productCards = (page: Page) => page.getByTestId('product-area').getByTestId('product-card');
 const productNames = (page: Page) => page.getByTestId('product-area').locator('a[href^="/sklep/"] h3');
 /** Total matching products from the toolbar ("25 produktów") — the grid itself shows at most one page (24). */
 const totalCount = async (page: Page) => Number((await page.getByTestId('product-count').innerText()).match(/\d+/)?.[0]);
 const sidebar = (page: Page) => page.locator('aside').first();
 const chips = (page: Page) => page.getByTestId('active-filters').locator('button[data-chip]');
+const serviceDb = () => createClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL ?? 'http://127.0.0.1:55321',
+  process.env.SUPABASE_SERVICE_ROLE_KEY ?? '',
+  { auth: { autoRefreshToken: false, persistSession: false } },
+);
+
+/** HA-3.04: cards in the unfiltered listing, counted from the table itself — every active product
+ *  without a variant group, plus one card per variant group. */
+async function cardsInSeed(): Promise<number> {
+  const rows: Array<{ id: number; variant_group: string | null }> = [];
+  for (let from = 0; ; from += 1000) { // PostgREST caps a response at 1000 rows
+    const { data, error } = await serviceDb().from('shop_products').select('id, variant_group')
+      .eq('is_active', true).order('id').range(from, from + 999);
+    expect(error).toBeNull();
+    rows.push(...((data ?? []) as typeof rows));
+    if ((data ?? []).length < 1000) break;
+  }
+  return rows.filter(r => r.variant_group === null).length + new Set(rows.flatMap(r => (r.variant_group === null ? [] : [r.variant_group]))).size;
+}
+
+/** HA-3.04: the 1-based page of the unfiltered default listing (name_asc) that holds this product's card,
+ *  so a "this product is listed" check doesn't depend on its position in the seed. */
+async function pageOfProduct(id: number): Promise<number> {
+  const sb = serviceDb();
+  for (let p = 1; p <= 200; p++) {
+    const { data, error } = await sb.rpc('shop_listing', {
+      p_category_ids: null, p_q: null, p_in_stock: false, p_min: null, p_max: null,
+      p_brand: null, p_delivery: null, p_specs: {}, p_sort: 'name_asc', p_page: p,
+    });
+    expect(error).toBeNull();
+    const items = (data as { items: Array<{ id: number }> }).items;
+    if (items.length === 0) break;
+    if (items.some(i => i.id === id)) return p;
+  }
+  throw new Error(`product ${id} is not in the unfiltered listing`);
+}
+
 /** The sidebar "Kategorie" section starts collapsed — open it before using the tree. */
 async function openCategories(page: Page) {
   await sidebar(page).getByRole('button', { name: /^Kategorie/ }).click();
@@ -56,7 +95,7 @@ test.describe('/sklep — listing page', () => {
     await goToShop(page);
 
     await expect(productLinks(page).first()).toBeVisible();
-    expect(await productLinks(page).count()).toBeGreaterThan(0);
+    expect(await productCards(page).count()).toBeGreaterThan(0);
   });
 
   test('shows product name and price on cards', async ({ page }) => {
@@ -91,8 +130,8 @@ test.describe('/sklep — listing page', () => {
     const labels = await tree.locator('button span:first-child').allInnerTexts();
     for (const label of labels) expect(label).not.toMatch(/^\d/);
 
-    // … but its product (seed 312002) is listed with no filter active
-    await expect(productNames(page).filter({ hasText: 'Produkt testowy do przypisania' })).toHaveCount(1);
+    // … but its product (seed 312002) is listed with no filter active — checked on the page that
+    // holds it (pageOfProduct), at the end of this test (HA-3.04: no position-based lookup).
 
     // Deep-link-free start: expand "Broń palna" to show the subcategory, then screenshot
     await aside.getByRole('button', { name: /Rozwiń: Broń palna/ }).click();
@@ -109,6 +148,11 @@ test.describe('/sklep — listing page', () => {
     await tree.getByRole('button', { name: /^Broń krótka/ }).click();
     await expect(page).toHaveURL(/[?&]cat=12002(&|$)/);
     await expect(tree.getByRole('button', { name: /^Broń krótka/ })).toHaveAttribute('aria-current', 'page');
+
+    const unassignedPage = await pageOfProduct(312002);
+    await goToShop(page, unassignedPage === 1 ? '/sklep' : `/sklep?page=${unassignedPage}`);
+    await expect(chips(page)).toHaveCount(0);
+    await expect(productNames(page).filter({ hasText: 'Produkt testowy do przypisania' })).toHaveCount(1);
   });
 
   test('product count label is shown', async ({ page }) => {
@@ -128,7 +172,7 @@ test.describe('/sklep — listing page', () => {
     await page.getByPlaceholder('Szukaj produktu…').press('Enter'); // HA-2.44: typing only suggests, Enter applies q
     await expect(page).toHaveURL(/[?&]q=/); // HA-2.35: server round trip done
 
-    const count = await productLinks(page).count();
+    const count = await productCards(page).count();
     if (count > 0) {
       const firstVisible = await productNames(page).first().textContent();
       expect(firstVisible?.toLowerCase()).toContain(searchTerm.toLowerCase().slice(0, 3));
@@ -163,7 +207,7 @@ test.describe('/sklep — listing page', () => {
   test('clearing filters restores all products', async ({ page }) => {
     await goToShop(page);
 
-    const initialCount = await productLinks(page).count();
+    const initialCount = await productCards(page).count();
 
     await sidebar(page).getByText('Tylko dostępne', { exact: true }).click();
     await expect(page).toHaveURL(/stock=1/);
@@ -171,7 +215,7 @@ test.describe('/sklep — listing page', () => {
     await sidebar(page).getByRole('button', { name: 'Wyczyść filtry' }).click();
     await expect(page).not.toHaveURL(/stock=1/);
 
-    const restoredCount = await productLinks(page).count();
+    const restoredCount = await productCards(page).count();
     expect(restoredCount).toBe(initialCount);
   });
 
@@ -204,7 +248,7 @@ test.describe('/sklep — listing page', () => {
   test('brand filter narrows products and syncs to the URL', async ({ page }) => {
     await goToShop(page);
 
-    const initialCount = await productLinks(page).count();
+    const initialCount = await productCards(page).count();
 
     // "Marka" accordion header (button) → its section div → first checkbox row
     const brandSection = sidebar(page).getByRole('button', { name: /^Marka/ }).locator('xpath=..');
@@ -218,7 +262,7 @@ test.describe('/sklep — listing page', () => {
     const expectedParam = new URLSearchParams({ marka: brandName! }).toString();
     await expect(page).toHaveURL(new RegExp(expectedParam.replace(/[.+]/g, '\\$&')));
 
-    const filteredCount = await productLinks(page).count();
+    const filteredCount = await productCards(page).count();
     expect(filteredCount).toBeLessThan(initialCount);
     expect(filteredCount).toBeGreaterThan(0);
   });
@@ -271,11 +315,11 @@ test.describe('/sklep — listing page', () => {
   // not applied as a filter and not string-built into a query.
   test('invalid marka and dostawa URL values are ignored', async ({ page }) => {
     await goToShop(page);
-    const baselineCount = await productLinks(page).count();
+    const baselineCount = await productCards(page).count();
 
     await goToShop(page, '/sklep?marka=NieistniejacaMarkaXYZ&dostawa=foo');
 
-    const count = await productLinks(page).count();
+    const count = await productCards(page).count();
     expect(count).toBe(baselineCount);
     await expect(chips(page)).toHaveCount(0);
   });
@@ -283,7 +327,7 @@ test.describe('/sklep — listing page', () => {
   test('category click filters products', async ({ page }) => {
     await goToShop(page);
 
-    const allCount = await productLinks(page).count();
+    const allCount = await productCards(page).count();
 
     // First root category in the tree (not "Wszystkie", not an expand chevron)
     await openCategories(page);
@@ -295,7 +339,7 @@ test.describe('/sklep — listing page', () => {
     await firstRoot.click();
     await expect(page).toHaveURL(/[?&]cat=\d+/);
 
-    const filteredCount = await productLinks(page).count();
+    const filteredCount = await productCards(page).count();
     expect(filteredCount).toBeLessThanOrEqual(allCount);
     await expect(firstRoot).toHaveAttribute('aria-current', 'page');
   });
@@ -431,19 +475,20 @@ test.describe('/sklep — listing page', () => {
     page.getByRole('navigation', { name: 'Paginacja' }).locator('button[aria-current="page"]');
 
   test('bulk seed: toolbar total = active products in the seed, 24 per page, the last page holds the rest', async ({ page }) => {
-    const active = await activeInSeed();
-    console.log('[bulk] active products in seed =', active);
+    // HA-3.04: one card per variant group — the toolbar counts cards (= active products when nothing is grouped)
+    const active = await cardsInSeed();
+    console.log('[bulk] active products in seed =', await activeInSeed(), '→ cards =', active);
     expect(active).toBeGreaterThan(1000);
 
     await goToShop(page);
     expect(await totalCount(page)).toBe(active);
-    await expect(productLinks(page)).toHaveCount(24);
+    await expect(productCards(page)).toHaveCount(24);
 
     const lastPage = Math.ceil(active / 24);
     const expectedLast = active % 24 || 24;
     await goToShop(page, `/sklep?page=${lastPage}`);
     await expect(pageNumber(page)).toHaveText(String(lastPage));
-    await expect(productLinks(page)).toHaveCount(expectedLast);
+    await expect(productCards(page)).toHaveCount(expectedLast);
     // the bulk names sort last, so the last page under name_asc is bulk only
     for (const name of await productNames(page).allInnerTexts()) expect(name).toMatch(/^Żżż seed-bulk \d{4}$/);
     await expect(page.getByRole('button', { name: 'Następna →' })).toBeDisabled();
@@ -452,7 +497,7 @@ test.describe('/sklep — listing page', () => {
     // a page past the end shows the last page instead of an empty grid
     await goToShop(page, '/sklep?page=999');
     await expect(pageNumber(page)).toHaveText(String(lastPage));
-    await expect(productLinks(page)).toHaveCount(expectedLast);
+    await expect(productCards(page)).toHaveCount(expectedLast);
   });
 
   test('deep link ?cat=&marka=&spec=&page=2 restores the sidebar, the chips, the page and the products', async ({ page }) => {
@@ -604,7 +649,7 @@ test.describe('/sklep — listing page', () => {
 
   // Red proof: invalid page/sort/spec values are ignored, never a 500 and never a filter.
   test('invalid spec, page and sort values in the URL are ignored (200, no chips, full total)', async ({ page, request }) => {
-    const baseline = await activeInSeed();
+    const baseline = await cardsInSeed(); // HA-3.04: cards, not products
     for (const url of [
       '/sklep?spec=bez-dwukropka&spec=%3Ax&spec=x%3A&page=-3&sort=bogus',
       '/sklep?page=abc&page=2&sort=name_asc%27%3B--',

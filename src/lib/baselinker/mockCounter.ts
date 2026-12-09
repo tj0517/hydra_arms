@@ -18,7 +18,19 @@ export interface BlMockDelivery {
 }
 const deliveries = new Map<string, BlMockDelivery>()
 
-export function recordBlMockDelivery(orderId: string, d: BlMockDelivery): void {
+/** HA-3.04: product lines of the last addOrder payload per order — which concrete product BL gets. */
+export interface BlMockProductLine {
+  product_id: string
+  name: string
+  sku: string
+  quantity: number
+}
+const productLines = new Map<string, BlMockProductLine[]>()
+
+export function recordBlMockDelivery(orderId: string, d: BlMockDelivery & { products?: readonly BlMockProductLine[] }): void {
+  if (d.products) {
+    productLines.set(orderId, d.products.map(p => ({ product_id: p.product_id, name: p.name, sku: p.sku, quantity: p.quantity })))
+  }
   deliveries.set(orderId, {
     delivery_method: d.delivery_method,
     delivery_price: d.delivery_price,
@@ -35,6 +47,10 @@ export function getBlMockDelivery(orderId: string): BlMockDelivery | null {
   return deliveries.get(orderId) ?? null
 }
 
+export function getBlMockProducts(orderId: string): BlMockProductLine[] | null {
+  return productLines.get(orderId) ?? null
+}
+
 export function incrementBlMockCounter(orderId: string): void {
   counters.set(orderId, (counters.get(orderId) ?? 0) + 1)
 }
@@ -46,4 +62,5 @@ export function getBlMockCounter(orderId: string): number {
 export function resetBlMockCounter(orderId: string): void {
   counters.delete(orderId)
   deliveries.delete(orderId)
+  productLines.delete(orderId)
 }

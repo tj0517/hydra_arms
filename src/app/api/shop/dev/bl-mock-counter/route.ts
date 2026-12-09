@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getBlMockCounter, getBlMockDelivery } from '@/lib/baselinker/mockCounter'
+import { getBlMockCounter, getBlMockDelivery, getBlMockProducts } from '@/lib/baselinker/mockCounter'
 
 // Only available when BASELINKER_MOCK=true — 404 otherwise
 export async function GET(req: NextRequest) {
@@ -13,5 +13,6 @@ export async function GET(req: NextRequest) {
   }
 
   // delivery: delivery fields of the last mock addOrder payload (HA-2.02), never buyer data.
-  return NextResponse.json({ orderId, count: getBlMockCounter(orderId), delivery: getBlMockDelivery(orderId) })
+  // products (HA-3.04): product_id / name / sku / quantity of the payload lines — the concrete variant BL gets.
+  return NextResponse.json({ orderId, count: getBlMockCounter(orderId), delivery: getBlMockDelivery(orderId), products: getBlMockProducts(orderId) })
 }

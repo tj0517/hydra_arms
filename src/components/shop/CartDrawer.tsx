@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useCart } from './CartProvider';
 import { analyzeCart } from '@/lib/shop/cartAnalysis';
+import { cartLineName } from '@/lib/shop/variants';
 
 const fmt = (n: number) =>
   new Intl.NumberFormat('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
@@ -89,7 +90,7 @@ export default function CartDrawer() {
                     <div className="flex-1 min-w-0">
                       {/* Name + remove on same row */}
                       <div className="flex items-start gap-2 mb-1">
-                        <p className="flex-1 min-w-0 text-sm text-white font-medium leading-snug line-clamp-2">{product.name}</p>
+                        <p className="flex-1 min-w-0 text-sm text-white font-medium leading-snug line-clamp-2" data-testid="cart-line-name">{cartLineName(product)}</p>
                         <button
                           onClick={() => removeItem(product.id)}
                           className="flex-shrink-0 w-5 h-5 flex items-center justify-center text-white/30 hover:text-accent transition-colors font-[var(--font-mono)] text-base leading-none mt-0.5"

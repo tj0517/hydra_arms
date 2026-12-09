@@ -25,7 +25,12 @@
     "312003": { "id": 312003, "ean": "5901234567903", "asin": "", "sku": "KD-AM-101", "name": "Amunicja 9x19 FMJ 124gr (50 szt.)", "parent_id": 0, "stock": { "blconnect_6820": 200 }, "prices": { "23934": 119 } },
     "312004": { "id": 312004, "ean": "5901234567904", "asin": "", "sku": "KD-GZ-001", "name": "Gaz pieprzowy Fox Labs 5.2 Stream 60 ml", "parent_id": 0, "stock": { "blconnect_6820": 40 }, "prices": { "23934": 59 } },
     "312005": { "id": 312005, "ean": "5901234567905", "asin": "", "sku": "KD-PZ-001", "name": "Paralizator ESP Scorpy 200 (permit_review)", "parent_id": 0, "stock": { "blconnect_6820": 7 }, "prices": { "23934": 349 } },
-    "312006": { "id": 312006, "ean": "5901234567906", "asin": "", "sku": "KD-PZ-002", "name": "Paralizator Power 200 (permit_off)", "parent_id": 0, "stock": { "blconnect_6820": 5 }, "prices": { "23934": 199 } }
+    "312006": { "id": 312006, "ean": "5901234567906", "asin": "", "sku": "KD-PZ-002", "name": "Paralizator Power 200 (permit_off)", "parent_id": 0, "stock": { "blconnect_6820": 5 }, "prices": { "23934": 199 } },
+    "315001": { "id": 315001, "ean": "5901234567301", "asin": "", "sku": "TS-VAR-S", "name": "Kurtka softshell Żbik — S", "parent_id": 0, "stock": { "blconnect_6820": 0 }, "prices": { "23934": 399 } },
+    "315002": { "id": 315002, "ean": "5901234567302", "asin": "", "sku": "TS-VAR-M", "name": "Kurtka softshell Żbik — M", "parent_id": 0, "stock": { "blconnect_6820": 5 }, "prices": { "23934": 399 } },
+    "315003": { "id": 315003, "ean": "5901234567303", "asin": "", "sku": "TS-VAR-L", "name": "Kurtka softshell Żbik — L", "parent_id": 0, "stock": { "blconnect_6820": 2 }, "prices": { "23934": 449 } },
+    "315004": { "id": 315004, "ean": "5901234567304", "asin": "", "sku": "TS-MIX-45", "name": "Wiatrówka testowa 4,5 mm", "parent_id": 0, "stock": { "blconnect_6820": 3 }, "prices": { "23934": 599 } },
+    "315005": { "id": 315005, "ean": "5901234567305", "asin": "", "sku": "TS-MIX-55", "name": "Wiatrówka testowa 5,5 mm", "parent_id": 0, "stock": { "blconnect_6820": 2 }, "prices": { "23934": 649 } }
   },
   "products_data": {
     "301001": {
@@ -365,6 +370,76 @@
       "stock": { "blconnect_6820": 5 }, "prices": { "23934": 199 },
       "locations": {}, "links": {}, "average_cost": 0, "average_landed_cost": 0,
       "images": { "1": "https://cdn.baselinker.com/products/kd/pz-002-1.jpg" }
+    },
+    "315001": {
+      "is_bundle": false, "ean": "5901234567301", "asin": "", "parent_id": 0, "sku": "TS-VAR-S",
+      "tags": ["approved"], "tax_rate": 23, "weight": 1,
+      "height": 0, "width": 0, "length": 0, "star": 0, "category_id": 1003, "manufacturer_id": 0,
+      "text_fields": {
+        "name": "Kurtka softshell Żbik — S",
+        "description": "<p>HA-3.04 fixture: group of 3 sizes, S sold out. Extra fields 33140 „Grupa wariantów” / 33141 „Wariant”.</p>",
+        "features": { "Producent": "Test" },
+        "extra_field_33140": "Kurtka Żbik softshell", "extra_field_33141": "S"
+      },
+      "stock": { "blconnect_6820": 0 }, "prices": { "23934": 399 },
+      "locations": {}, "links": {}, "average_cost": 0, "average_landed_cost": 0,
+      "images": {"1": "/img/seed/variant-olive.png"}
+    },
+    "315002": {
+      "is_bundle": false, "ean": "5901234567302", "asin": "", "parent_id": 0, "sku": "TS-VAR-M",
+      "tags": ["approved"], "tax_rate": 23, "weight": 1,
+      "height": 0, "width": 0, "length": 0, "star": 0, "category_id": 1003, "manufacturer_id": 0,
+      "text_fields": {
+        "name": "Kurtka softshell Żbik — M",
+        "description": "<p>HA-3.04 fixture: group of 3 sizes, cheapest available → the card. Extra fields 33140 „Grupa wariantów” / 33141 „Wariant”.</p>",
+        "features": { "Producent": "Test" },
+        "extra_field_33140": "Kurtka Żbik softshell", "extra_field_33141": "M"
+      },
+      "stock": { "blconnect_6820": 5 }, "prices": { "23934": 399 },
+      "locations": {}, "links": {}, "average_cost": 0, "average_landed_cost": 0,
+      "images": {"1": "/img/seed/variant-olive.png"}
+    },
+    "315003": {
+      "is_bundle": false, "ean": "5901234567303", "asin": "", "parent_id": 0, "sku": "TS-VAR-L",
+      "tags": ["approved"], "tax_rate": 23, "weight": 1,
+      "height": 0, "width": 0, "length": 0, "star": 0, "category_id": 1003, "manufacturer_id": 0,
+      "text_fields": {
+        "name": "Kurtka softshell Żbik — L",
+        "description": "<p>HA-3.04 fixture: group of 3 sizes, dearest. Extra fields 33140 „Grupa wariantów” / 33141 „Wariant”.</p>",
+        "features": { "Producent": "Test" },
+        "extra_field_33140": "Kurtka Żbik softshell", "extra_field_33141": "L"
+      },
+      "stock": { "blconnect_6820": 2 }, "prices": { "23934": 449 },
+      "locations": {}, "links": {}, "average_cost": 0, "average_landed_cost": 0,
+      "images": {"1": "/img/seed/variant-coyote.png"}
+    },
+    "315004": {
+      "is_bundle": false, "ean": "5901234567304", "asin": "", "parent_id": 0, "sku": "TS-MIX-45",
+      "tags": ["approved"], "tax_rate": 23, "weight": 1,
+      "height": 0, "width": 0, "length": 0, "star": 0, "category_id": 2005, "manufacturer_id": 0,
+      "text_fields": {
+        "name": "Wiatrówka testowa 4,5 mm",
+        "description": "<p>HA-3.04 fixture: mixed group, no permit → the sync dissolves the group. Extra fields 33140 „Grupa wariantów” / 33141 „Wariant”.</p>",
+        "features": { "Producent": "Test" },
+        "extra_field_33140": "wiatrowka-test-mix", "extra_field_33141": "4,5 mm"
+      },
+      "stock": { "blconnect_6820": 3 }, "prices": { "23934": 599 },
+      "locations": {}, "links": {}, "average_cost": 0, "average_landed_cost": 0,
+      "images": {}
+    },
+    "315005": {
+      "is_bundle": false, "ean": "5901234567305", "asin": "", "parent_id": 0, "sku": "TS-MIX-55",
+      "tags": ["approved", "permit"], "tax_rate": 23, "weight": 1,
+      "height": 0, "width": 0, "length": 0, "star": 0, "category_id": 2005, "manufacturer_id": 0,
+      "text_fields": {
+        "name": "Wiatrówka testowa 5,5 mm",
+        "description": "<p>HA-3.04 fixture: mixed group, permit → the sync dissolves the group. Extra fields 33140 „Grupa wariantów” / 33141 „Wariant”.</p>",
+        "features": { "Producent": "Test" },
+        "extra_field_33140": "wiatrowka-test-mix", "extra_field_33141": "5,5 mm"
+      },
+      "stock": { "blconnect_6820": 2 }, "prices": { "23934": 649 },
+      "locations": {}, "links": {}, "average_cost": 0, "average_landed_cost": 0,
+      "images": {}
     }
   }
 }

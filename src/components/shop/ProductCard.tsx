@@ -4,14 +4,18 @@ import { useRef, useEffect, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { ImageOff, Check } from 'lucide-react';
-import type { ShopProduct } from '@/lib/supabase/types';
+import type { ShopListingItem, ShopProduct } from '@/lib/supabase/types';
 import type { ListingCategory } from './listingFilters';
 import { useCart } from './CartProvider';
 import { categoryDisplayName } from '@/lib/shop/categoryLabel';
 import { mustPickup } from '@/lib/shop/cartAnalysis';
+import { groupBaseName, groupHref } from '@/lib/shop/variants';
+
+/** Card values from shop_listing() (HA-3.04) — absent when the card is fed a plain product. */
+export type ListingCardFields = Pick<ShopListingItem, 'price_from' | 'price_to' | 'stock_total' | 'variant_count'>;
 
 interface ProductCardProps {
-  product: ShopProduct;
+  product: ShopProduct & Partial<ListingCardFields>;
   categories: ListingCategory[];
 }
 
@@ -35,6 +39,15 @@ export function availabilityLine(product: ShopProduct): { text: string; tone: 'o
     };
   }
   return { text: low ? 'Ostatnie sztuki · wysyłka kurierem' : 'Dostępny · wysyłka kurierem', tone: 'ok' };
+}
+
+/** „3 warianty”, „5 wariantów” — Polish plural. */
+export function variantCountLabel(n: number): string {
+  const mod10 = n % 10;
+  const mod100 = n % 100;
+  if (n === 1) return '1 wariant';
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return `${n} warianty`;
+  return `${n} wariantów`;
 }
 
 /** Plain-word tags (HA-2.31). "Odbiór osobisty" only when neither licence nor age explains the pickup. */
@@ -69,15 +82,22 @@ export default function ProductCard({ product, categories }: ProductCardProps) {
     return () => observer.disconnect();
   }, []);
 
+  // HA-3.04: a listing card of a variant group — „od X zł”, stock = sum, link to the group page,
+  // no quick add (the cart always takes one concrete variant, chosen on the group page).
+  const group = product.variant_group && product.variant_count != null ? product.variant_group : null;
+  const stock = group !== null ? product.stock_total ?? product.stock : product.stock;
   const cartQty = items.find(i => i.product.id === product.id)?.quantity ?? 0;
-  const outOfStock = product.stock <= 0;
+  const outOfStock = stock <= 0;
   const atStockLimit = !outOfStock && cartQty >= product.stock;
   const price = product.price ?? 0;
+  const priceFrom = group !== null && product.price_from != null && product.price_to != null
+    && product.price_from < product.price_to ? product.price_from : null;
   const comparePrice =
-    product.price_compare != null && product.price_compare > price ? product.price_compare : null;
-  const availability = availabilityLine(product);
+    priceFrom === null && product.price_compare != null && product.price_compare > price ? product.price_compare : null;
+  const availability = availabilityLine({ ...product, stock });
   const tags = productTags(product);
-  const href = `/sklep/${product.id}`;
+  const href = group !== null ? groupHref(group) : `/sklep/${product.id}`;
+  const displayName = group !== null ? groupBaseName(product) : product.name;
 
   function handleAdd() {
     if (outOfStock || adding || atStockLimit) return;
@@ -95,6 +115,8 @@ export default function ProductCard({ product, categories }: ProductCardProps) {
     <article
       ref={cardRef}
       data-testid="product-card"
+      data-product-id={product.id}
+      data-variant-group={group ?? undefined}
       className={`relative flex flex-col border border-white/8 bg-bg-card transition-all duration-500 group ${
         visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'
       } hover:border-white/20 focus-within:border-white/25`}
@@ -108,7 +130,7 @@ export default function ProductCard({ product, categories }: ProductCardProps) {
           {imageUrl && !imgError ? (
             <Image
               src={imageUrl}
-              alt={product.name}
+              alt={displayName}
               fill
               sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
               className={`object-contain p-4 transition-transform duration-500 group-hover:scale-[1.03] ${
@@ -146,7 +168,7 @@ export default function ProductCard({ product, categories }: ProductCardProps) {
           )}
 
           <h3 className="text-[14px] text-white font-medium leading-snug line-clamp-2 min-h-[2.5rem] group-hover:text-accent/90 transition-colors duration-200">
-            {product.name}
+            {displayName}
           </h3>
 
           <div className="flex items-baseline gap-2 mt-1 flex-wrap">
@@ -155,11 +177,20 @@ export default function ProductCard({ product, categories }: ProductCardProps) {
                 {fmt(comparePrice)}
               </s>
             )}
-            <span className="font-[var(--font-mono)] text-[17px] text-white font-medium leading-none">
-              {fmt(price)}
+            {priceFrom !== null && (
+              <span className="text-[12px] text-text-dim" data-testid="price-from">od</span>
+            )}
+            <span className="font-[var(--font-mono)] text-[17px] text-white font-medium leading-none" data-testid="card-price">
+              {fmt(priceFrom ?? price)}
             </span>
             <span className="font-[var(--font-mono)] text-[11px] text-text-dim">PLN</span>
           </div>
+
+          {group !== null && (product.variant_count ?? 0) > 1 && (
+            <span className="text-[12px] text-text-dim" data-testid="variant-count">
+              {variantCountLabel(product.variant_count ?? 0)}
+            </span>
+          )}
 
           <div className="flex items-center gap-1.5 mt-1" data-testid="availability">
             <span
@@ -175,6 +206,15 @@ export default function ProductCard({ product, categories }: ProductCardProps) {
       </Link>
 
       <div className="relative z-10 px-4 pb-4 pt-1">
+        {group !== null ? (
+          <Link
+            href={href}
+            data-testid="choose-variant"
+            className="w-full h-10 text-[13px] font-medium border border-accent/60 text-accent hover:bg-accent hover:text-bg transition-all duration-200 inline-flex items-center justify-center"
+          >
+            Wybierz wariant
+          </Link>
+        ) : (
         <button
           type="button"
           onClick={handleAdd}
@@ -192,6 +232,7 @@ export default function ProductCard({ product, categories }: ProductCardProps) {
             {buttonLabel}
           </span>
         </button>
+        )}
       </div>
     </article>
   );

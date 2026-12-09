@@ -241,3 +241,48 @@ describe('runShopSync — variant groups (HA-3.04)', () => {
     assert.equal(bad.written.length, 0);
   });
 });
+
+// ── HA-3.04: the BL mock fixtures (src/lib/baselinker/fixtures) through the real client ─────
+// The seed (supabase/seed.sql, 315001..315005) holds exactly the variant columns asserted here,
+// so the Playwright listing/group tests run on what this sync writes.
+
+describe('runShopSync on the BL mock fixtures — variant groups (HA-3.04)', () => {
+  async function fixtureSync(env: Record<string, string>) {
+    process.env.BASELINKER_MOCK = 'true';
+    const bl = await import('../../baselinker/client');
+    const m = mockDeps({}, {
+      inventoryId: bl.INVENTORY_ID,
+      getCategories: bl.getCategories,
+      getProductsList: bl.getProductsList,
+      getProductsData: bl.getProductsData,
+      variantFields: loadSizeFieldConfig(env),
+    });
+    const res = await runShopSync(m.deps);
+    return { res, byId: new Map(m.written.map((r) => [r.id, r])) };
+  }
+  const FIELDS = { BASELINKER_EXTRA_FIELD_VARIANT_GROUP: '33140', BASELINKER_EXTRA_FIELD_VARIANT_LABEL: '33141' };
+
+  test('group of 3 kept, mixed permit group dissolved with a warning, every other fixture ungrouped (red proof: safeguard)', async () => {
+    const { res, byId } = await fixtureSync(FIELDS);
+    assert.equal(res.ok, true, res.ok ? '' : res.error);
+    for (const [id, label] of [[315001, 'S'], [315002, 'M'], [315003, 'L']] as const) {
+      assert.equal(byId.get(id)?.variant_group, 'Kurtka Żbik softshell', `${id}`);
+      assert.equal(byId.get(id)?.variant_label, label);
+    }
+    assert.equal(byId.get(315004)?.variant_group, null);
+    assert.equal(byId.get(315005)?.variant_group, null);
+    assert.equal(byId.get(315004)?.variant_label, '4,5 mm');
+    assert.equal(byId.get(315005)?.variant_label, '5,5 mm');
+    assert.equal(byId.get(315005)?.requires_license, true);
+    assert.ok(res.log.includes('warning: variant group "wiatrowka-test-mix" mixed (requires_license, pickup_only, age_min) → not grouped; products 315004, 315005'), res.log.join('\n'));
+    const others = [...byId.values()].filter((r) => r.id < 315001 || r.id > 315005);
+    assert.ok(others.length >= 26);
+    assert.ok(others.every((r) => r.variant_group === null));
+  });
+
+  test('IDs unset → the same fixtures sync with no groups at all', async () => {
+    const { res, byId } = await fixtureSync({});
+    assert.equal(res.ok, true);
+    assert.ok([...byId.values()].every((r) => r.variant_group === null && r.variant_label === null));
+  });
+});

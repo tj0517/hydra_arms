@@ -67,6 +67,26 @@ async function activeCount() {
   return count ?? 0
 }
 
+/** HA-3.04: the active products as the listing must show them — every ungrouped product as its own
+ *  card, and each variant group (by its members) as exactly one card. Read from the table, not the RPC. */
+async function activeCards() {
+  const data: Array<{ id: number; variant_group: string | null }> = []
+  for (let from = 0; ; from += 1000) { // PostgREST caps a response at 1000 rows
+    const { data: chunk, error } = await sb.from('shop_products').select('id, variant_group')
+      .eq('is_active', true).order('id').range(from, from + 999)
+    expect(error).toBeNull()
+    data.push(...(chunk ?? []))
+    if ((chunk ?? []).length < 1000) break
+  }
+  const ungrouped = new Set<number>()
+  const groups = new Map<string, Set<number>>()
+  for (const r of data) {
+    if (r.variant_group === null) ungrouped.add(r.id)
+    else groups.set(r.variant_group, (groups.get(r.variant_group) ?? new Set()).add(r.id))
+  }
+  return { ungrouped, groups, cards: ungrouped.size + groups.size }
+}
+
 test.describe.configure({ mode: 'serial' })
 
 test.describe('shop_listing / shop_tree (migration 019)', () => {
@@ -126,15 +146,22 @@ test.describe('shop_listing / shop_tree (migration 019)', () => {
   })
 
   test('pages are disjoint and cover every active product, for every sort', async () => {
-    const active = await activeCount()
-    expect(active).toBeGreaterThan(24)
+    // HA-3.04: a variant group is one card — every ungrouped active product once, every group once
+    const { ungrouped, groups, cards } = await activeCards()
+    expect(await activeCount()).toBe(ungrouped.size + [...groups.values()].reduce((n, g) => n + g.size, 0))
+    expect(cards).toBeGreaterThan(24)
     for (const sort of ['name_asc', 'name_desc', 'price_asc', 'price_desc', 'newest'] as const) {
       const { total, items, pages } = await allItems({ p_sort: sort })
       const seen = items.map(i => i.id)
       expect(pages, sort).toBeGreaterThan(1)
-      expect(total, sort).toBe(active)
-      expect(seen.length, sort).toBe(active)
-      expect(new Set(seen).size, sort).toBe(active)
+      expect(total, sort).toBe(cards)
+      expect(seen.length, sort).toBe(cards)
+      expect(new Set(seen).size, sort).toBe(cards)
+      for (const id of ungrouped) expect(seen.includes(id), `${sort}: ${id}`).toBe(true)
+      for (const [g, members] of groups) {
+        expect(items.filter(i => i.variant_group === g).length, `${sort}: ${g}`).toBe(1)
+        expect(seen.filter(id => members.has(id)).length, `${sort}: ${g}`).toBe(1)
+      }
       for (const it of items) expect(it).not.toHaveProperty('description')
     }
     expect((await listing({ p_page: 99 })).items).toEqual([])
@@ -251,18 +278,23 @@ test.describe('shop_listing / shop_tree (migration 019)', () => {
 
     const { data: cats } = await sb.from('shop_categories').select('id')
     // Paged: the seed has > 1 000 active products (HA-2.35 bulk) and PostgREST caps a response at max_rows = 1000.
-    const prods: { category_id: number | null; price: number | null }[] = []
+    const prods: { category_id: number | null; price: number | null; variant_group: string | null }[] = []
     for (let from = 0; ; from += 1000) {
       const { data: chunk, error: chunkErr } = await sb
-        .from('shop_products').select('category_id, price').eq('is_active', true).order('id').range(from, from + 999)
+        .from('shop_products').select('category_id, price, variant_group').eq('is_active', true).order('id').range(from, from + 999)
       expect(chunkErr).toBeNull()
       prods.push(...chunk!)
       if (chunk!.length < 1000) break
     }
     expect(tree.categories.map(c => c.id).sort((a, b) => a - b)).toEqual(cats!.map(c => c.id).sort((a, b) => a - b))
+    // HA-3.04: the count is cards — ungrouped products plus one per variant group in that category
     for (const c of tree.categories) {
-      expect(c.count, String(c.id)).toBe(prods!.filter(p => p.category_id === c.id).length)
+      const inCat = prods.filter(p => p.category_id === c.id)
+      const cards = inCat.filter(p => p.variant_group === null).length
+        + new Set(inCat.flatMap(p => (p.variant_group === null ? [] : [p.variant_group]))).size
+      expect(c.count, String(c.id)).toBe(cards)
     }
+    expect(tree.categories.find(c => c.id === 1003)!.count).toBe(prods.filter(p => p.category_id === 1003).length - 2)
     const priced = prods!.map(p => p.price).filter((p): p is number => p !== null && Number(p) > 0).map(Number)
     console.log('[shop_tree price]', JSON.stringify(tree.price))
     expect(tree.price).toEqual({ min: Math.min(...priced), max: Math.max(...priced) })

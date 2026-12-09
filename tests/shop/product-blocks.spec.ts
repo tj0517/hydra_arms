@@ -97,7 +97,12 @@ test.describe('resolveBlockProducts', () => {
   test('new_arrivals: highest ids with an image, limit from the block', async () => {
     const got = await resolveBlockProducts(anon, { selectionMode: 'new_arrivals', limit: 3 })
     expect(ids(got)).toEqual((await imagedReference()).slice(0, 3))
-    expect(ids(got)).toEqual([POUCH, FEATURED, STALE])
+    // HA-3.04: the variant-group seed (315001..315003, all with images) now holds the highest ids;
+    // blocks are product-level, so each variant is its own entry (deferred: group-aware blocks)
+    expect(ids(got)).toEqual([315003, 315002, 315001])
+    const six = await resolveBlockProducts(anon, { selectionMode: 'new_arrivals', limit: 6 })
+    expect(ids(six)).toEqual((await imagedReference()).slice(0, 6))
+    expect(ids(six)).toEqual([315003, 315002, 315001, POUCH, FEATURED, STALE])
   })
 
   test('on_sale: only price_compare > price, with an image', async () => {
