@@ -1,7 +1,7 @@
 ---
 id: HA-3.02
 title: Warianty C1 — rozmiary Sharga i Spechurta jako osobne rekordy BL z polami „Grupa wariantów” / „Wariant”
-status: review
+status: done
 difficulty: L
 model: claude-opus-5-5
 model_approved: null
@@ -94,5 +94,6 @@ Sukces: każdy rozmiar Sharga i Spechurta to osobny rekord z własnym EAN, stane
 - 2026-12-08 agent — zrobione: `xml-integration/size-records.ts` (podział na rozmiary, SKU wg D1, nazwa D4, pola tylko gdy puste, dziedziczenie tagów D3, plan migracji i sekcja dry-runu), `importUpsert` w `bl-write.ts` (krok upsertu wyjęty z `runImport`, testowalny), import/sync/podgląd zerowania na rekordach rozmiarów tylko przy obu ID pól; rozmiar dostaje kategorię jak produkt (`forCategory`); audyt E liczy grupy po polu; `bl-account-ids.ts` rozwiązuje oba ID po nazwie (`getInventoryExtraFields` na allowliście odczytu); `docs/ops/serwer-importu.md` „Rozmiary jako osobne rekordy (HA-3.02)” z krokami dla tj.
 - 2026-12-08 agent — dowód „ID puste = payload jak na main”: 216 payloadów (golden sha256 z kodu origin/main 85cd8a6, `fixtures/gen-main-payloads.ts`) identyczne przy kluczach wyłączonych; przy włączonych identyczne dla produktów bez rozmiarów. Red proofs: cofnięty podział (14 testów czerwonych), cofnięte dziedziczenie (test 7), pola zawsze nadpisywane (test 11).
 - 2026-12-08 agent — nie uruchamiane tutaj (hook): dry-run na serwerze, import na żywo, audyt E — komendy w `docs/ops/serwer-importu.md` i w raporcie. Próbki repo nie mają produktu Sharga z >1 rozmiarem i CSV `E_warianty_splaszczone.csv` nie ma na tej maszynie — liczby 107 / lista do wycofania pokaże dopiero dry-run tj.
+- 2026-12-09 tj: odbiór PR #78 — udowodnione: 3 red proofy (podział, dziedziczenie tagów, pola ręczne), 216/216 payloadów bez zmian przy wyłączonej funkcji, dry-run na serwerze: Sharg 52→178, Spechurt 208→1044, kolizje SKU 0, przejęte 9+98=107, do wycofania 0, czas importu ≤ 51 min, 0 kluczy w logach. ID pól: grupa 33140, wariant 33141 — włączone po merge'u. Do sprawdzenia po pierwszej nocy: audyt sekcja E (spłaszczone 0), pola ręczne nietknięte. Model: Opus.
 - 2026-10-26 tj: SKU rozmiaru ze stabilnego id rozmiaru z feedu; nowe rekordy rozmiarów dziedziczą tagi admina ze spłaszczonego rekordu, tagi importu liczone na nowo.
 - 2026-10-26 tj (plan po audycie HA-2.37): model wariantów — osobne produkty BL + pola dodatkowe „Grupa wariantów” / „Wariant”; import wypełnia pola tylko, gdy puste. Zależy od HA-2.38 (EAN rozmiarów zapisywane już znormalizowane). Niezależne od HA-2.41.
