@@ -48,7 +48,7 @@ Grupa, której produkty różnią się pozwoleniem, odbiorem osobistym albo 18+,
 - koszyk i zamówienie zawierają `product_id` wybranego wariantu, payload BL na konkretny produkt — **jak sprawdzić:** test checkoutu na lokalnym stacku (mock BL)
 - filtry (facety), wyszukiwarka i paginacja liczą karty (grupy), nie produkty — **jak sprawdzić:** test Playwright
 - migracja: `npm run db:reset` czysto, diff migracji pokazany przed zatwierdzeniem; `npx tsc --noEmit`, `npm run lint`, `npm run test:shop:local` zielone — **jak sprawdzić:** wklejone podsumowania
-- czas listingu (tj 2026-12-09): drugie wywołanie `shop_listing` w sesji, na lokalnym seedzie z co najmniej kilkoma tysiącami aktywnych produktów (w tym grupami), jest wolniejsze o najwyżej ~20% niż na `main` przy tym samym seedzie i parametrach; odnotowany każdy `external merge` / zapis na dysk — **jak sprawdzić:** `EXPLAIN (ANALYZE, BUFFERS)` + czasy przed/po, wklejone
+- czas listingu (tj 2026-12-09, doprecyzowane tego samego dnia — B): drugie wywołanie `shop_listing` w sesji, ustawienia planera jak na prod (`work_mem` 2184kB, `jit` off, `random_page_cost` 1.1, `effective_cache_size` 384MB), pomiar naprzemienny 020 vs 021 na tym samym seedzie i parametrach, mediana. Scenariusze A/C/D: wolniej o ≤20% albo o ≤+3 ms bezwzględnie; scenariusze B/E: ≤+2 ms bezwzględnie. Do tego jeden przebieg na ~15 000 aktywnych produktów (~25% w grupach) z tymi ustawieniami: bez `external merge` i bez buforów temp. W każdej tabeli podana łączna liczba aktywnych produktów seeda — **jak sprawdzić:** `EXPLAIN (ANALYZE, BUFFERS)` + czasy przed/po, wklejone
 
 ## Poza zakresem
 - import rozmiarów do BL → HA-3.02; kandydaci z osobnych produktów → HA-3.03
@@ -72,3 +72,4 @@ Grupa, której produkty różnią się pozwoleniem, odbiorem osobistym albo 18+,
 - 2026-12-09 tj: diff migracji 021 zatwierdzony (kolumny + indeks częściowy, `shop_listing` z kartami grup, `shop_tree` liczy karty) — zastosować tylko lokalnie.
 - 2026-12-09 tj D1 = A: strona grupy `/sklep/grupa/<klucz grupy>?wariant=<id produktu>`, canonical bez `?wariant`; `/sklep/<id>` produktu z grupy → 307 na stronę grupy z tym wariantem. Klucz grupy w URL musi być bezpieczny (kodowany albo odrzucany/flagowany w syncu — wartości z panelu mogą mieć spacje i polskie litery); nigdy 500. Nieznany albo rozwiązany klucz → 404, test Playwright.
 - 2026-12-09 tj D2 = A: bezpiecznik grup mieszanych tylko w syncu; bez dodatkowego kroku w `shop_listing` / `shop_tree`.
+- 2026-12-09 tj: kryterium czasu = B, sformułowane na nowo (A/C/D ≤20% albo ≤+3 ms, B/E ≤+2 ms, przebieg 15k / ~25% grup bez spillu); dalsza optymalizacja SQL tylko, jeśli przebieg 15k wyleje na dysk. Checkout `main` + `git pull` w tym klonie to była inna sesja (zamknięcie HA-3.03), nie ta.
