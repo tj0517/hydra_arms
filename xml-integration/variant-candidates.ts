@@ -140,13 +140,18 @@ export function candidateRows(groups: ReadonlyArray<VariantGroup<CandidateItem>>
 
 // ── Reading the approved CSV ─────────────────────────────────────────────────
 
-/** RFC 4180 CSV (`,`, `"` quoting, `""` escape) — what toCsv writes and a spreadsheet saves back. */
+/**
+ * RFC 4180 CSV (`"` quoting, `""` escape) — what toCsv writes and a spreadsheet saves back. The
+ * separator is `,`, or `;` when the header line has `;` and no `,` (Excel in a Polish locale).
+ */
 export function parseCsv(text: string): string[][] {
   const rows: string[][] = [];
   let row: string[] = [];
   let cell = '';
   let quoted = false;
-  const src = text.replace(/^﻿/, '');
+  const src = text.replace(/^\uFEFF/, '');
+  const head = src.split(/\r?\n/, 1)[0] ?? '';
+  const sep = head.includes(';') && !head.includes(',') ? ';' : ',';
   for (let i = 0; i < src.length; i++) {
     const c = src[i];
     if (quoted) {
@@ -154,7 +159,7 @@ export function parseCsv(text: string): string[][] {
       else if (c === '"') quoted = false;
       else cell += c;
     } else if (c === '"') quoted = true;
-    else if (c === ',') { row.push(cell); cell = ''; }
+    else if (c === sep) { row.push(cell); cell = ''; }
     else if (c === '\n' || c === '\r') {
       if (c === '\r' && src[i + 1] === '\n') i++;
       row.push(cell); cell = '';

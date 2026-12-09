@@ -22,8 +22,8 @@ może ją zmienić.
 | `BASELINKER_MARKUP_SHARG` | client | O-07 | HA-2.05 | `scripts/xml-to-baselinker.ts` | nie |
 | `BASELINKER_MARKUP_SPECHURT` | client | O-07 | HA-2.05 | `scripts/xml-to-baselinker.ts` | nie |
 | `BASELINKER_EXTRA_FIELD_MARGIN` | tj | O-32 | HA-2.22 | `scripts/xml-to-baselinker.ts`<br>`scripts/audit-import.ts`<br>`xml-integration/margin.ts` | nie |
-| `BASELINKER_EXTRA_FIELD_VARIANT_GROUP` | tj | — | HA-3.02 | `scripts/xml-to-baselinker.ts`<br>`scripts/audit-import.ts`<br>`scripts/bl-account-ids.ts`<br>`xml-integration/size-records.ts` | nie |
-| `BASELINKER_EXTRA_FIELD_VARIANT_LABEL` | tj | — | HA-3.02 | `scripts/xml-to-baselinker.ts`<br>`scripts/audit-import.ts`<br>`scripts/bl-account-ids.ts`<br>`xml-integration/size-records.ts` | nie |
+| `BASELINKER_EXTRA_FIELD_VARIANT_GROUP` | tj | — | HA-3.02 | `scripts/xml-to-baselinker.ts`<br>`scripts/audit-import.ts`<br>`scripts/bl-account-ids.ts`<br>`xml-integration/size-records.ts`<br>`scripts/variant-candidates.ts`<br>`scripts/variant-groups-write.ts` | nie |
+| `BASELINKER_EXTRA_FIELD_VARIANT_LABEL` | tj | — | HA-3.02 | `scripts/xml-to-baselinker.ts`<br>`scripts/audit-import.ts`<br>`scripts/bl-account-ids.ts`<br>`xml-integration/size-records.ts`<br>`scripts/variant-candidates.ts`<br>`scripts/variant-groups-write.ts` | nie |
 | `BASELINKER_PRICE_GROUP_PURCHASE_KOLBA` | tj | — | HA-2.39 | `scripts/xml-to-baselinker.ts`<br>`scripts/audit-import.ts`<br>`xml-integration/shared-pricing.ts` | nie |
 | `BASELINKER_PRICE_GROUP_PURCHASE_SHARG` | tj | — | HA-2.39 | `scripts/xml-to-baselinker.ts`<br>`scripts/audit-import.ts`<br>`xml-integration/shared-pricing.ts` | nie |
 | `BASELINKER_PRICE_GROUP_PURCHASE_SPECHURT` | tj | — | HA-2.39 | `scripts/xml-to-baselinker.ts`<br>`scripts/audit-import.ts`<br>`xml-integration/shared-pricing.ts` | nie |

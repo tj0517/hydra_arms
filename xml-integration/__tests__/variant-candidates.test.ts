@@ -167,6 +167,11 @@ test('approvedRows: reads back the CSV toCsv writes, only zatwierdz = tak (any c
   assert.throws(() => approvedRows('bl_id,zatwierdz\n1,tak\n'), /no column "slug_grupy"/);
 });
 
+test('approvedRows: a semicolon CSV (Excel, Polish locale) with CRLF and a BOM reads the same', () => {
+  const csv = '\uFEFFgrupa;bl_id;nazwa;slug_grupy;etykieta_wariantu;zatwierdz\r\n1;5;"Śrut; JSB";g-jsb-exact;4,5 mm;tak\r\n1;6;x;g-jsb-exact;5,5 mm;\r\n';
+  assert.deepEqual(approvedRows(csv), [{ line: 2, blId: 5, rawId: '5', slug: 'g-jsb-exact', label: '4,5 mm' }]);
+});
+
 // ── write validation ─────────────────────────────────────────────────────────
 
 const rec = (o: Partial<LiveRecord> = {}): LiveRecord => ({ tags: [], hydraNum: '04.01', variantGroup: '', variantLabel: '', ...o });
@@ -244,8 +249,14 @@ test('variant-groups-write: BL reads only via readonly.ts, the write guarded by 
   assert.doesNotMatch(lib, /blCall|baselinker\/client/);
 });
 
-test('variant-candidates: read-only — no blCall, BL through readonly.ts', () => {
+test('variant-candidates: read-only — no blCall; BL and feeds through the audit loader (readonly.ts)', () => {
   const src = fs.readFileSync(path.join(ROOT, 'scripts/variant-candidates.ts'), 'utf8');
-  assert.doesNotMatch(src, /blCall|baselinker\/client/);
-  assert.match(src, /from '\.\.\/src\/lib\/baselinker\/readonly'/);
+  assert.doesNotMatch(src, /\bblCall\(|baselinker\/client|addInventory|update[A-Z]/);
+  assert.match(src, /loadAuditContext\(/, 'same loading as audit section E (tj D1 A)');
+  assert.match(src, /variantCandidateItems\(/, 'same items as audit section E');
+  const audit = fs.readFileSync(path.join(ROOT, 'scripts/audit-import.ts'), 'utf8');
+  assert.match(audit, /from '\.\.\/src\/lib\/baselinker\/readonly'/);
+  assert.doesNotMatch(audit, /\bblCall\(|baselinker\/client/);
+  // the audit's main() must not run when the candidate script imports it
+  assert.match(audit, /if \(\/audit-import\\\.ts\$\/\.test\(process\.argv\[1\]/);
 });

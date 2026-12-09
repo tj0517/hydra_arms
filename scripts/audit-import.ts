@@ -162,7 +162,7 @@ function log(message: string): void {
 
 // ── Configuration ────────────────────────────────────────────────────────────
 
-interface Config {
+export interface Config {
   mock: boolean;
   inventoryId: number;
   warehouse: Record<Supplier, string | null>;
@@ -184,7 +184,7 @@ function intEnv(name: string): number | null {
   return isNaN(n) ? null : n;
 }
 
-function loadConfig(): Config {
+export function loadConfig(): Config {
   const mock = process.env.BASELINKER_MOCK === 'true';
   const inventoryId = intEnv('BASELINKER_INVENTORY_ID') ?? (mock ? 35743 : null);
   if (inventoryId === null) {
@@ -225,7 +225,7 @@ function loadConfig(): Config {
   };
 }
 
-interface Args {
+export interface Args {
   out: string;
   fromFile: Map<Supplier, string>;
   logs: string | null;
@@ -240,7 +240,7 @@ interface Args {
 
 const isSupplier = (s: string): s is Supplier => (SUPPLIERS as readonly string[]).includes(s);
 
-function parseArgs(argv: string[]): Args {
+export function parseArgs(argv: string[]): Args {
   if (argv.includes('--help') || argv.includes('-h')) {
     console.log(USAGE);
     process.exit(0);
@@ -290,7 +290,7 @@ function parseArgs(argv: string[]): Args {
 
 // ── BaseLinker (read-only) ───────────────────────────────────────────────────
 
-const blCalls: Partial<Record<ReadOnlyMethod, number>> = {};
+export const blCalls: Partial<Record<ReadOnlyMethod, number>> = {};
 
 /** Every BL read goes through here: counted, paced. The method name is only a label — the
  *  wrapper passed in is one of the typed readonly.ts functions, nothing else. */
@@ -301,7 +301,7 @@ async function blRead<T>(method: ReadOnlyMethod, call: () => Promise<T>): Promis
   return result;
 }
 
-interface BLRec {
+export interface BLRec {
   id: number;
   sku: string;
   ean: string;
@@ -696,7 +696,7 @@ function hasTag(r: BLRec, t: string): boolean {
 
 // ── Audit context ────────────────────────────────────────────────────────────
 
-interface Ctx {
+export interface Ctx {
   cfg: Config;
   args: Args;
   bl: BLState;
@@ -740,13 +740,13 @@ function pricingConfig(cfg: Config): PricingConfig | null {
   };
 }
 
-function brandFor(ctx: Ctx, r: BLRec): string {
+export function brandFor(ctx: Ctx, r: BLRec): string {
   const items = itemsFor(ctx, r.id);
   const own = r.sup.creator ? items.find((i) => i.supplier === r.sup.creator) : undefined;
   return (own ?? items[0])?.brand || r.features['Marka'] || r.features['Producent'] || '';
 }
 
-function hydraOfRecord(ctx: Ctx, r: BLRec): string | null {
+export function hydraOfRecord(ctx: Ctx, r: BLRec): string | null {
   return ctx.tree.numById.get(r.categoryId) ?? null;
 }
 
@@ -1179,6 +1179,19 @@ function sectionD(ctx: Ctx): Section {
 
 // ── E. Variants ──────────────────────────────────────────────────────────────
 
+export type VariantRecordItem = VariantItem & { r: BLRec; variantGroup: string };
+
+/** Every BL record as a variant item — the input of section E and of scripts/variant-candidates.ts (HA-3.03). */
+export function variantCandidateItems(ctx: Ctx): VariantRecordItem[] {
+  return [...ctx.bl.records.values()].map((r) => {
+    const hydra = hydraOfRecord(ctx, r);
+    return {
+      ref: String(r.id), supplier: ownerOf(r), brand: brandFor(ctx, r), name: r.name, ean: r.ean, r,
+      hydraNum: hydra, permit: effectivePermit(r.tags), pickup: pickupOf(r.tags, hydra), variantGroup: r.variantGroup,
+    };
+  });
+}
+
 function sectionE(ctx: Ctx): Section {
   const { bl, cfg } = ctx;
   const md: string[] = ['## E. Warianty', ''];
@@ -1234,14 +1247,7 @@ function sectionE(ctx: Ctx): Section {
 
   // Candidates for variant groups among separate records — records already in a group (field
   // „Grupa wariantów” filled) are set aside by the same function the candidate script uses (HA-3.03)
-  const items: Array<VariantItem & { r: BLRec; variantGroup: string }> = [...bl.records.values()].map((r) => {
-    const hydra = hydraOfRecord(ctx, r);
-    return {
-      ref: String(r.id), supplier: ownerOf(r), brand: brandFor(ctx, r), name: r.name, ean: r.ean, r,
-      hydraNum: hydra, permit: effectivePermit(r.tags), pickup: pickupOf(r.tags, hydra), variantGroup: r.variantGroup,
-    };
-  });
-  const { groups, alreadyGrouped } = ungroupedVariantCandidates(items);
+  const { groups, alreadyGrouped } = ungroupedVariantCandidates(variantCandidateItems(ctx));
   const bySection = new Map<string, { groups: number; records: number; mixed: number }>();
   const byKind = new Map<string, number>();
   for (const g of groups) {
@@ -1660,14 +1666,11 @@ async function categoryAudit(args: Args): Promise<void> {
 
 // ── Main ─────────────────────────────────────────────────────────────────────
 
-async function main(): Promise<void> {
-  const args = parseArgs(process.argv.slice(2));
-  if (args.categories) return categoryAudit(args);
-  const cfg = loadConfig();
-  const started = new Date();
-  log(`Import audit (HA-2.37) — read-only${cfg.mock ? ' [BASELINKER_MOCK=true]' : ''}`);
-  log(`  out: ${args.out}`);
-
+/**
+ * BL catalogue, today's feeds and the feed → record mapping — everything the sections read.
+ * Exported for scripts/variant-candidates.ts (HA-3.03, tj D1 A): the same loading, same producer.
+ */
+export async function loadAuditContext(args: Args, cfg: Config): Promise<Ctx> {
   const root = process.cwd();
   const treeFile = path.join(root, 'xml-integration/hydra-categories.json');
   const mapFile = path.join(root, 'xml-integration/category-map.json');
@@ -1691,7 +1694,19 @@ async function main(): Promise<void> {
     }
   }
 
-  const ctx: Ctx = { cfg, args, bl, tree, feeds, byRecord, facts: {} };
+  return { cfg, args, bl, tree, feeds, byRecord, facts: {} };
+}
+
+async function main(): Promise<void> {
+  const args = parseArgs(process.argv.slice(2));
+  if (args.categories) return categoryAudit(args);
+  const cfg = loadConfig();
+  const started = new Date();
+  log(`Import audit (HA-2.37) — read-only${cfg.mock ? ' [BASELINKER_MOCK=true]' : ''}`);
+  log(`  out: ${args.out}`);
+
+  const ctx = await loadAuditContext(args, cfg);
+  const { bl, feeds } = ctx;
   const sections = [sectionA(ctx), sectionB(ctx), sectionC(ctx), sectionD(ctx), sectionE(ctx), sectionF(ctx), sectionG(ctx)];
 
   let commit = 'unknown';
@@ -1732,7 +1747,10 @@ async function main(): Promise<void> {
   if (leaks > 0) fail('output contains credential-like text — delete the directory and report this');
 }
 
-main().catch((err) => {
-  console.error('\n[fatal]', redactSecrets(err instanceof Error ? err.message : String(err)));
-  process.exit(1);
-});
+// Run only when started as the audit — scripts/variant-candidates.ts imports the loading above (HA-3.03)
+if (/audit-import\.ts$/.test(process.argv[1] ?? '')) {
+  main().catch((err) => {
+    console.error('\n[fatal]', redactSecrets(err instanceof Error ? err.message : String(err)));
+    process.exit(1);
+  });
+}
