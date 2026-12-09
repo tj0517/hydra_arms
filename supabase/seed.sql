@@ -268,6 +268,43 @@ SELECT 200000 + i, 35743, 'BULK-' || lpad(i::text, 4, '0'), NULL,
        jsonb_build_object('Rozmiar', (ARRAY['S', 'M', 'L'])[1 + i % 3])
   FROM generate_series(1, 1100) AS g(i);
 
+-- ── Variant groups (HA-3.04) ────────────────────────────────────────────────
+-- Seed data only (columns from migration 021). Exactly what the shop sync writes for the
+-- matching BL mock fixtures (src/lib/baselinker/fixtures/products.json, extra fields
+-- 33140 „Grupa wariantów” / 33141 „Wariant”) — src/lib/shop/__tests__/shopSync.test.ts
+-- runs the sync on those fixtures and checks these values:
+--   315001..315003  one group of 3 sizes, key "Kurtka Żbik softshell" (space + Polish
+--                   letter on purpose: the group URL must encode it). S 399 zł sold out,
+--                   M 399 zł × 5, L 449 zł × 2 → one card „od 399 zł”, stock 7,
+--                   representative M (cheapest available, not the lowest id); M and L carry
+--                   different local packshots so the page shows the image follow the choice.
+--   315004/315005   BL group "wiatrowka-test-mix" — 315005 needs a permit, 315004 not → the
+--                   sync safeguard dissolves it (variant_group NULL, labels kept) → two cards.
+-- Every other seed product has no group.
+INSERT INTO shop_products
+  (id, inventory_id, sku, ean, name,
+   price, tax_rate, stock, weight,
+   category_id, product_type, is_active,
+   source_warehouse,
+   age_min, requires_license, delivery_allowed, brand, images,
+   variant_group, variant_label)
+VALUES
+  (315001, 35743, 'TS-VAR-S', '5901234567301', 'Kurtka softshell Żbik — S',
+   399.00, 23, 0, 0.90, 1003, 'standard', TRUE, 'own', 0, FALSE, TRUE, 'Test',
+   '{"1": "/img/seed/variant-olive.png"}'::jsonb, 'Kurtka Żbik softshell', 'S'),
+  (315002, 35743, 'TS-VAR-M', '5901234567302', 'Kurtka softshell Żbik — M',
+   399.00, 23, 5, 0.95, 1003, 'standard', TRUE, 'own', 0, FALSE, TRUE, 'Test',
+   '{"1": "/img/seed/variant-olive.png"}'::jsonb, 'Kurtka Żbik softshell', 'M'),
+  (315003, 35743, 'TS-VAR-L', '5901234567303', 'Kurtka softshell Żbik — L',
+   449.00, 23, 2, 1.00, 1003, 'standard', TRUE, 'own', 0, FALSE, TRUE, 'Test',
+   '{"1": "/img/seed/variant-coyote.png"}'::jsonb, 'Kurtka Żbik softshell', 'L'),
+  (315004, 35743, 'TS-MIX-45', '5901234567304', 'Wiatrówka testowa 4,5 mm',
+   599.00, 23, 3, 3.10, 2005, 'standard', TRUE, 'own', 0, FALSE, TRUE, 'Test',
+   NULL, NULL, '4,5 mm'),
+  (315005, 35743, 'TS-MIX-55', '5901234567305', 'Wiatrówka testowa 5,5 mm',
+   649.00, 23, 2, 3.20, 2005, 'standard', TRUE, 'own', 18, TRUE, TRUE, 'Test',
+   NULL, NULL, '5,5 mm');
+
 -- Paid order not yet in BaseLinker → reserves the only unit of 314004.
 -- is_test = TRUE and no shipping address: the orders sync never pushes it
 -- (it would set baselinker_order_id and release the reservation).

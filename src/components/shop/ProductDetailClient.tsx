@@ -13,18 +13,31 @@ import Breadcrumbs from './Breadcrumbs';
 
 import ProductCard from './ProductCard';
 
+/** One entry of the variant picker on a group page (HA-3.04). */
+export interface VariantOption {
+  id: number;
+  /** BL „Wariant” label (else SKU) */
+  label: string;
+  /** stock > 0 — unavailable variants are greyed out but still selectable to view */
+  available: boolean;
+  /** the group page with this variant selected (?wariant=<id>) */
+  href: string;
+}
+
 interface Props {
   product: ShopProduct;
   categories: ShopCategory[];
   related: ShopProduct[];
   /** siteUrl() from the server page — for the breadcrumb JSON-LD. */
   baseUrl: string;
+  /** HA-3.04: set on a variant group page; `product` is the selected variant */
+  variants?: VariantOption[];
 }
 
 const fmt = (n: number) =>
   new Intl.NumberFormat('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
 
-export default function ProductDetailClient({ product, categories, related, baseUrl }: Props) {
+export default function ProductDetailClient({ product, categories, related, baseUrl, variants }: Props) {
   const { addItem, openCart, items } = useCart();
   const [quantity, setQuantity] = useState(1);
   const [activeImg, setActiveImg] = useState(0);
@@ -116,6 +129,7 @@ export default function ProductDetailClient({ product, categories, related, base
               {hasValidImg(activeImg) ? (
                 <Image
                   key={activeImg}
+                  data-testid="pdp-main-image"
                   src={images[activeImg]}
                   alt={product.name}
                   fill
@@ -211,15 +225,52 @@ export default function ProductDetailClient({ product, categories, related, base
               )}
               <h1 className="text-3xl md:text-4xl font-semibold text-white leading-tight">{product.name}</h1>
               {product.sku && (
-                <p className="font-[var(--font-mono)] text-[11px] text-text-dim/60 tracking-[0.22em]">
+                <p className="font-[var(--font-mono)] text-[11px] text-text-dim/60 tracking-[0.22em]" data-testid="pdp-sku">
                   SKU: {product.sku}{product.ean ? ` · EAN: ${product.ean}` : ''}
                 </p>
               )}
             </div>
 
+            {/* Variant picker (HA-3.04) — every value below belongs to the selected variant */}
+            {variants && variants.length > 1 && (
+              <nav aria-label="Wybierz wariant" data-testid="variant-picker" className="space-y-2">
+                <span className="font-[var(--font-mono)] text-xs text-text-dim tracking-[0.2em] block">WARIANT</span>
+                <ul className="flex flex-wrap gap-2">
+                  {variants.map(v => {
+                    const selected = v.id === product.id;
+                    return (
+                      <li key={v.id}>
+                        <Link
+                          href={v.href}
+                          replace
+                          scroll={false}
+                          aria-current={selected ? 'true' : undefined}
+                          data-testid="variant-option"
+                          data-variant-id={v.id}
+                          data-available={v.available ? 'true' : 'false'}
+                          title={v.available ? undefined : 'Niedostępny'}
+                          className={`inline-flex items-center min-w-12 h-10 px-3 border text-sm font-[var(--font-mono)] transition-colors ${
+                            selected
+                              ? v.available
+                                ? 'border-accent text-accent bg-accent/10'
+                                : 'border-accent/50 text-accent/60 bg-accent/5 line-through'
+                              : v.available
+                              ? 'border-white/20 text-white hover:border-accent/60'
+                              : 'border-white/8 text-white/30 line-through'
+                          }`}
+                        >
+                          {v.label}
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </nav>
+            )}
+
             {/* Price */}
             <div className="py-4 border-t border-b border-white/8 flex items-end gap-3 flex-wrap">
-              <span className="font-[var(--font-mono)] text-4xl text-accent leading-none">
+              <span className="font-[var(--font-mono)] text-4xl text-accent leading-none" data-testid="pdp-price">
                 {fmt(product.price ?? 0)}
               </span>
               <span className="font-[var(--font-mono)] text-base text-text-dim mb-0.5">PLN</span>
@@ -238,7 +289,7 @@ export default function ProductDetailClient({ product, categories, related, base
             {/* Stock */}
             <div className="flex items-center gap-2">
               <span className={`w-2 h-2 rounded-full flex-shrink-0 ${!outOfStock ? 'bg-accent' : 'bg-white/15'}`} />
-              <span className="font-[var(--font-mono)] text-xs text-text-dim tracking-[0.18em]">
+              <span className="font-[var(--font-mono)] text-xs text-text-dim tracking-[0.18em]" data-testid="pdp-stock">
                 {!outOfStock ? `W MAGAZYNIE · ${product.stock} SZT. DOSTĘPNYCH` : 'PRODUKT NIEDOSTĘPNY'}
               </span>
             </div>
@@ -292,6 +343,7 @@ export default function ProductDetailClient({ product, categories, related, base
 
               <button
                 onClick={handleAdd}
+                data-testid="pdp-add"
                 disabled={outOfStock || adding || atStockLimit}
                 className={`w-full py-4 font-[var(--font-mono)] text-xs tracking-[0.2em] border transition-all duration-300 ${
                   outOfStock || atStockLimit

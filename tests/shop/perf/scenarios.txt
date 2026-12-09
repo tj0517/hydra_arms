@@ -1,0 +1,5 @@
+A_all_name|NULL, NULL, false, NULL, NULL, NULL, NULL, '{}'::jsonb, 'name_asc', 1
+B_cat_price|ARRAY[1003]::bigint[], NULL, false, NULL, NULL, NULL, NULL, '{}'::jsonb, 'price_asc', 1
+C_search_p2|NULL, 'kurtka', false, NULL, NULL, NULL, NULL, '{}'::jsonb, 'name_asc', 2
+D_stock_range_p5|NULL, NULL, true, 50, 500, NULL, 'wysylka', '{}'::jsonb, 'price_desc', 5
+E_cat_brand_spec|ARRAY[4003]::bigint[], NULL, false, NULL, NULL, 'Perf Marka 08', NULL, '{"Kolor": ["Olive"]}'::jsonb, 'newest', 1

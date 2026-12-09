@@ -1,0 +1,71 @@
+import 'server-only'
+import { createPublicClient } from '@/lib/supabase/public'
+import { PUBLIC_PRODUCT_COLUMNS } from './shopCache'
+import type { ShopCategory, ShopProduct } from '@/lib/supabase/types'
+
+/**
+ * Data for the product page (/sklep/<id>) and the variant group page (/sklep/grupa/<key>,
+ * HA-3.04). Public (anon, RLS) client and PUBLIC_PRODUCT_COLUMNS only — never select('*').
+ */
+
+type PublicClient = NonNullable<ReturnType<typeof createPublicClient>>
+
+const MAX_GROUP_MEMBERS = 200
+
+export async function fetchCategories(sb: PublicClient): Promise<ShopCategory[]> {
+  const { data } = await sb.from('shop_categories').select('*').order('name', { ascending: true }).limit(500)
+  return (data ?? []) as ShopCategory[]
+}
+
+/** Up to 4 active products of the same category (else any), none of `excludeIds`. */
+export async function fetchRelated(sb: PublicClient, product: ShopProduct, excludeIds: number[]): Promise<ShopProduct[]> {
+  const exclude = `(${excludeIds.join(',')})`
+  let { data: related } = await sb
+    .from('shop_products')
+    .select(PUBLIC_PRODUCT_COLUMNS)
+    .eq('category_id', product.category_id ?? -1)
+    .eq('is_active', true)
+    .not('id', 'in', exclude)
+    .order('name', { ascending: true })
+    .limit(4)
+
+  if (!related?.length) {
+    const { data: fallback } = await sb
+      .from('shop_products')
+      .select(PUBLIC_PRODUCT_COLUMNS)
+      .eq('is_active', true)
+      .not('id', 'in', exclude)
+      .order('name', { ascending: true })
+      .limit(4)
+    related = fallback
+  }
+  return (related ?? []) as unknown as ShopProduct[]
+}
+
+/** One active product by id, or null. */
+export async function fetchActiveProduct(sb: PublicClient, id: number): Promise<ShopProduct | null> {
+  const { data } = await sb
+    .from('shop_products')
+    .select(PUBLIC_PRODUCT_COLUMNS)
+    .eq('id', id)
+    .eq('is_active', true)
+    .limit(1)
+    .maybeSingle()
+  return (data as unknown as ShopProduct | null) ?? null
+}
+
+/**
+ * The active products of one variant group (exact key match), ordered by id. An unknown key
+ * or a group the sync dissolved (mixed group → variant_group NULL) gives an empty list.
+ */
+export async function fetchGroupMembers(sb: PublicClient, key: string): Promise<ShopProduct[]> {
+  const { data, error } = await sb
+    .from('shop_products')
+    .select(PUBLIC_PRODUCT_COLUMNS)
+    .eq('variant_group', key)
+    .eq('is_active', true)
+    .order('id', { ascending: true })
+    .limit(MAX_GROUP_MEMBERS)
+  if (error) throw new Error(`group fetch failed: ${error.message}`)
+  return (data ?? []) as unknown as ShopProduct[]
+}

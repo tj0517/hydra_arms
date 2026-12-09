@@ -4,7 +4,7 @@ import { useState, useMemo, useEffect, useRef, useOptimistic, useTransition } fr
 import { useRouter } from 'next/navigation';
 import type { ShopProduct } from '@/lib/supabase/types';
 import { categoryDisplayName, isWorkingCategory } from '@/lib/shop/categoryLabel';
-import ProductCard from './ProductCard';
+import ProductCard, { type ListingCardFields } from './ProductCard';
 import CartDrawer from './CartDrawer';
 import FiltersSidebar from './FiltersSidebar';
 import ActiveFilterChips from './ActiveFilterChips';
@@ -149,7 +149,7 @@ export default function SklepClient({ data }: SklepClientProps) {
   const totalPages = Math.ceil(total / listing.page_size);
   const page = current.page;
   // ShopListingItem is ShopProduct minus private/unused columns — the card and the cart use only public ones.
-  const products = listing.items as ShopProduct[];
+  const products = listing.items as unknown as Array<ShopProduct & ListingCardFields>;
 
   // Scroll to the toolbar (top of the product area) when a new page of results arrives
   const toolbarRef = useRef<HTMLDivElement>(null);

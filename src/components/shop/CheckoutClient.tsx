@@ -16,6 +16,7 @@ import {
   type ShippingPriceList,
 } from '@/lib/shop/shipping'
 import InpostLockerPicker, { type LockerPoint } from './InpostLockerPicker'
+import { cartLineName } from '@/lib/shop/variants';
 
 const fmt = (n: number) =>
   new Intl.NumberFormat('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n)
@@ -131,9 +132,9 @@ export default function CheckoutClient({
         for (const item of items) {
           const fresh = map.get(item.product.id)
           if (!fresh || !fresh.is_active || fresh.stock === 0) {
-            removedNames.push(item.product.name)
+            removedNames.push(cartLineName(item.product))
           } else if (fresh.stock < item.quantity) {
-            cappedNames.push(item.product.name)
+            cappedNames.push(cartLineName(item.product))
           }
           if (fresh && fresh.price !== item.product.price) {
             priceChanged = true
@@ -698,7 +699,7 @@ function SummaryItem({ product, quantity }: { product: import('@/lib/supabase/ty
         )}
       </div>
       <div className="flex-1 min-w-0">
-        <p className="text-xs text-white leading-snug line-clamp-2">{product.name}</p>
+        <p className="text-xs text-white leading-snug line-clamp-2" data-testid="checkout-line-name">{cartLineName(product)}</p>
         <p className="font-[var(--font-mono)] text-[10px] text-text-dim mt-0.5">
           {quantity} × {fmt(product.price ?? 0)} PLN
         </p>

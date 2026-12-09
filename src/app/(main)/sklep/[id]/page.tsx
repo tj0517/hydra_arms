@@ -1,8 +1,9 @@
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import ProductDetailClient from '@/components/shop/ProductDetailClient';
 import { createPublicClient } from '@/lib/supabase/public';
-import { PUBLIC_PRODUCT_COLUMNS } from '@/lib/shop/shopCache';
+import { fetchActiveProduct, fetchCategories, fetchRelated } from '@/lib/shop/productPage';
+import { groupHref } from '@/lib/shop/variants';
 import { siteUrl } from '@/lib/siteUrl';
 import type { ShopProduct, ShopCategory } from '@/lib/supabase/types';
 
@@ -10,40 +11,15 @@ async function fetchProduct(id: number): Promise<{ product: ShopProduct; categor
   const sb = createPublicClient();
   if (!sb) return null;
 
-  const [productResult, categoriesResult] = await Promise.all([
-    sb.from('shop_products').select(PUBLIC_PRODUCT_COLUMNS).eq('id', id).eq('is_active', true).limit(1).single(),
-    sb.from('shop_categories').select('*').order('name', { ascending: true }).limit(500),
-  ]);
+  const [product, categories] = await Promise.all([fetchActiveProduct(sb, id), fetchCategories(sb)]);
+  if (!product) return null;
 
-  if (!productResult.data) return null;
+  return { product, categories, related: await fetchRelated(sb, product, [id]) };
+}
 
-  const product = productResult.data as unknown as ShopProduct;
-
-  let { data: related } = await sb
-    .from('shop_products')
-    .select(PUBLIC_PRODUCT_COLUMNS)
-    .eq('category_id', product.category_id ?? -1)
-    .eq('is_active', true)
-    .neq('id', id)
-    .order('name', { ascending: true })
-    .limit(4);
-
-  if (!related?.length) {
-    const { data: fallback } = await sb
-      .from('shop_products')
-      .select(PUBLIC_PRODUCT_COLUMNS)
-      .eq('is_active', true)
-      .neq('id', id)
-      .order('name', { ascending: true })
-      .limit(4);
-    related = fallback;
-  }
-
-  return {
-    product,
-    categories: (categoriesResult.data ?? []) as ShopCategory[],
-    related: (related ?? []) as unknown as ShopProduct[],
-  };
+function parseId(id: string): number | null {
+  const productId = parseInt(id, 10);
+  return isNaN(productId) ? null : productId;
 }
 
 export async function generateMetadata({
@@ -52,11 +28,13 @@ export async function generateMetadata({
   params: Promise<{ id: string }>;
 }): Promise<Metadata> {
   const { id } = await params;
-  const productId = parseInt(id, 10);
-  if (isNaN(productId)) return {};
+  const productId = parseId(id);
+  if (productId === null) return {};
   const data = await fetchProduct(productId);
   if (!data) return {};
   const { product } = data;
+  // HA-3.04: a grouped product's canonical page is the group page (the page itself redirects)
+  if (product.variant_group) return { alternates: { canonical: groupHref(product.variant_group) } };
   const image = product.images ? Object.values(product.images)[0] : undefined;
   return {
     title: product.name,
@@ -78,11 +56,15 @@ export default async function ProductPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const productId = parseInt(id, 10);
-  if (isNaN(productId)) notFound();
+  const productId = parseId(id);
+  if (productId === null) notFound();
 
   const data = await fetchProduct(productId);
   if (!data) notFound();
+
+  // HA-3.04 (tj D1 A): a product of a variant group lives on its group page, this variant selected.
+  // redirect() answers 307 — the grouping can change on the next sync, so never a permanent one.
+  if (data.product.variant_group) redirect(groupHref(data.product.variant_group, data.product.id));
 
   return (
     <main>

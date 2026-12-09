@@ -43,4 +43,7 @@ export const PUBLIC_PRODUCT_COLUMNS = [
   'meta_title',
   'meta_description',
   'updated_at',
+  // HA-3.04: variant group key and label (BL extra fields) — the group page and the cart line name
+  'variant_group',
+  'variant_label',
 ].join(', ')

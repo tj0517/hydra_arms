@@ -86,6 +86,10 @@ export interface Database {
           brand: string | null;
           // ── Listing (migration 019) — GENERATED, mirror of mustPickup() ──
           pickup_only: boolean;
+          /** HA-3.04 (migration 021): BL extra field „Grupa wariantów”; null = not grouped (or mixed group) */
+          variant_group: string | null;
+          /** HA-3.04: BL extra field „Wariant” — the picker label */
+          variant_label: string | null;
         };
         Insert: {
           id: number;
@@ -131,6 +135,8 @@ export interface Database {
           shipping_class?: string;
           brand?: string | null;
           pickup_only?: never;
+          variant_group?: string | null;
+          variant_label?: string | null;
         };
         Update: {
           id?: number;
@@ -176,6 +182,8 @@ export interface Database {
           shipping_class?: string;
           brand?: string | null;
           pickup_only?: never;
+          variant_group?: string | null;
+          variant_label?: string | null;
         };
         Relationships: [];
       };
@@ -522,9 +530,16 @@ export type ShopCategory = Database['public']['Tables']['shop_categories']['Row'
 export type ShopListingItem = Omit<ShopProduct,
   | 'description' | 'inventory_id' | 'synced_at' | 'connector' | 'connector_product_id'
   | 'connector_sku' | 'primary_source' | 'review_flags' | 'completeness_score'
-  | 'notes_internal' | 'sync_locked_fields' | 'price_purchase' | 'pickup_only'>;
+  | 'notes_internal' | 'sync_locked_fields' | 'price_purchase' | 'pickup_only'> & {
+  /** HA-3.04 (migration 021): card values over the group's filtered members; an ungrouped
+   *  product has price_from = price_to = price, stock_total = stock, variant_count = 1. */
+  price_from: number | null;
+  price_to: number | null;
+  stock_total: number;
+  variant_count: number;
+};
 
-/** shop_listing() result (migration 019). */
+/** shop_listing() result (migration 019; cards per variant group since 021). */
 export interface ShopListingResult {
   items: ShopListingItem[];
   total: number;
@@ -534,7 +549,7 @@ export interface ShopListingResult {
   page_size: number;
 }
 
-/** shop_tree() result (migration 019): count = active products directly in the category. */
+/** shop_tree() result (migration 019): count = cards (021: a variant group counts once) directly in the category. */
 export interface ShopTreeResult {
   categories: Array<{ id: number; name: string; parent_id: number | null; count: number }>;
   price: { min: number | null; max: number | null };
