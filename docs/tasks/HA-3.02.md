@@ -1,18 +1,18 @@
 ---
 id: HA-3.02
 title: Warianty C1 — rozmiary Sharga i Spechurta jako osobne rekordy BL z polami „Grupa wariantów” / „Wariant”
-status: todo
+status: done
 difficulty: L
 model: claude-opus-5-5
 model_approved: null
 effort: high
-branch: null
+branch: feat/ha-3.02-variant-records
 due: null
 depends_on: [HA-2.38]
 blocked_by_questions: []
 touches_db: false
 touches_prod: true
-pr: null
+pr: 78
 ---
 
 ## Cel
@@ -64,8 +64,8 @@ Sukces: każdy rozmiar Sharga i Spechurta to osobny rekord z własnym EAN, stane
 
 ## Poza zakresem
 - Kolba — feed podaje tylko liczbę wariantów (`ilosc_wariantow`), bez listy
-- grupowanie w sklepie (karta „od X zł”, wybór wariantu) → HA-2.42
-- kandydaci na grupy z osobnych produktów → HA-2.41
+- grupowanie w sklepie (karta „od X zł”, wybór wariantu) → HA-3.04
+- kandydaci na grupy z osobnych produktów → HA-3.03
 - prawdziwe warianty BL (`parent_id`) — model odrzucony (tj 2026-10-26)
 - usuwanie rekordów z BL — tylko stan 0 po bramce
 
@@ -81,5 +81,19 @@ Sukces: każdy rozmiar Sharga i Spechurta to osobny rekord z własnym EAN, stane
 
 ## Notatki z realizacji
 - 2026-12-08 tj: dawniej HA-2.40
+- 2026-12-08 agent (claude-opus-5-5) — start, preflight OK (`/home/tj/hydra_arms`, hook agent-guard, `SUPABASE_TARGET=local`).
+- 2026-12-08 agent — odczyt stanu: Sharg — rozmiar = `<size>` z `@id`, `@name`, `@code_producer` (EAN), `@code_external` (dziś SKU rekordu = `SHARG-<code_external pierwszego rozmiaru>`), `price`/`srp` i `stock` per rozmiar; wariantowy = > 1 rozmiar i nie wszystkie „uniw”. Spechurt — `<wariant>` z `wariant_id` (w próbce `16433-27`, czyli już z id produktu), `wariant_ean`, `wariant_wartosc` (etykieta), stan per wariant; cena tylko produktu; wariantowy = ≥ 1 wariant (także jeden). `NormalizedVariant` nie ma ceny zakupu. Klucz: EAN → rekord dowolnej hurtowni, inaczej `<HURTOWNIA>-<sku>` tej samej (`bl-match-key.ts`). Próbki w repo i `~/hydra-samples/`: Sharg 0 produktów wielorozmiarowych, Spechurt 1 (2 warianty) — testy na fragmentach w teście. CSV `E_warianty_splaszczone.csv` nie ma na tej maszynie. Pola dodatkowe: BL oddaje je w `text_fields.extra_field_<id>` (albo `…|<lang>`, jak „Marża %”); zachowanie niewysłanych kluczy `text_fields` przy aktualizacji opisane w dokumentacji BL nie jest — import opiera się na nim już dla „Marża %” (HA-2.22).
+- 2026-12-08 agent — STOP: ID pól „Grupa wariantów” / „Wariant” (tj) i pytania D1–D5 do tj (SKU Spechurta, wycofanie a nocne zerowanie, zasięg dziedziczenia tagów, nazwa rozmiaru, produkt Spechurta z jednym wariantem).
+- 2026-12-08 tj — D1: B — `SPECHURT-<id produktu>-<sufiks wariantu>`, gdy id wariantu zaczyna się od id produktu, inaczej A (`SPECHURT-<id produktu>-<id wariantu>`); dry-run liczy kolizje.
+- 2026-12-08 tj — D2: B — ustawienie obu ID pól na serwerze = zgoda; nocny sync zeruje spłaszczone rekordy, których nie przejmie żaden rozmiar (istniejąca reguła, zawór 90%, nic nie usuwane). Dry-run musi pokazać tę listę przed ustawieniem ID; `docs/ops/serwer-importu.md` mówi to w kroku ustawiania ID.
+- 2026-12-08 tj — D3: A — tagi admina dziedziczą tylko nowo tworzone rekordy rozmiarów; rozmiar dopasowany EAN-em do istniejącego rekordu innej hurtowni nigdy nie dodaje mu `approved` ani innego tagu admina.
+- 2026-12-08 tj — D4: A — nazwa „<nazwa produktu> — <etykieta rozmiaru>”.
+- 2026-12-08 tj — D5: A — produkt Spechurta z jednym wariantem to rekord rozmiaru.
+- 2026-12-08 tj — domyślne przyjęte: rozmiar bez ceny zakupu → bez zapasowej ceny, `price_review`; dry-run (plan migracji, tabela) działa bez ID pól.
+- 2026-12-08 tj — ID pól: `scripts/bl-account-ids.ts` (tylko odczyt, przez `src/lib/baselinker/readonly.ts`; metodę odczytu pól dodatkowych na allowlistę tylko, jeśli to odczyt) rozwiązuje też `BASELINKER_EXTRA_FIELD_VARIANT_GROUP` / `BASELINKER_EXTRA_FIELD_VARIANT_LABEL` po nazwach „Grupa wariantów” / „Wariant”, jak grupy cenowe; test jednostkowy wyszukiwania po nazwie. tj zakłada pola w panelu.
+- 2026-12-08 agent — zrobione: `xml-integration/size-records.ts` (podział na rozmiary, SKU wg D1, nazwa D4, pola tylko gdy puste, dziedziczenie tagów D3, plan migracji i sekcja dry-runu), `importUpsert` w `bl-write.ts` (krok upsertu wyjęty z `runImport`, testowalny), import/sync/podgląd zerowania na rekordach rozmiarów tylko przy obu ID pól; rozmiar dostaje kategorię jak produkt (`forCategory`); audyt E liczy grupy po polu; `bl-account-ids.ts` rozwiązuje oba ID po nazwie (`getInventoryExtraFields` na allowliście odczytu); `docs/ops/serwer-importu.md` „Rozmiary jako osobne rekordy (HA-3.02)” z krokami dla tj.
+- 2026-12-08 agent — dowód „ID puste = payload jak na main”: 216 payloadów (golden sha256 z kodu origin/main 85cd8a6, `fixtures/gen-main-payloads.ts`) identyczne przy kluczach wyłączonych; przy włączonych identyczne dla produktów bez rozmiarów. Red proofs: cofnięty podział (14 testów czerwonych), cofnięte dziedziczenie (test 7), pola zawsze nadpisywane (test 11).
+- 2026-12-08 agent — nie uruchamiane tutaj (hook): dry-run na serwerze, import na żywo, audyt E — komendy w `docs/ops/serwer-importu.md` i w raporcie. Próbki repo nie mają produktu Sharga z >1 rozmiarem i CSV `E_warianty_splaszczone.csv` nie ma na tej maszynie — liczby 107 / lista do wycofania pokaże dopiero dry-run tj.
+- 2026-12-09 tj: odbiór PR #78 — udowodnione: 3 red proofy (podział, dziedziczenie tagów, pola ręczne), 216/216 payloadów bez zmian przy wyłączonej funkcji, dry-run na serwerze: Sharg 52→178, Spechurt 208→1044, kolizje SKU 0, przejęte 9+98=107, do wycofania 0, czas importu ≤ 51 min, 0 kluczy w logach. ID pól: grupa 33140, wariant 33141 — włączone po merge'u. Do sprawdzenia po pierwszej nocy: audyt sekcja E (spłaszczone 0), pola ręczne nietknięte. Model: Opus.
 - 2026-10-26 tj: SKU rozmiaru ze stabilnego id rozmiaru z feedu; nowe rekordy rozmiarów dziedziczą tagi admina ze spłaszczonego rekordu, tagi importu liczone na nowo.
 - 2026-10-26 tj (plan po audycie HA-2.37): model wariantów — osobne produkty BL + pola dodatkowe „Grupa wariantów” / „Wariant”; import wypełnia pola tylko, gdy puste. Zależy od HA-2.38 (EAN rozmiarów zapisywane już znormalizowane). Niezależne od HA-2.41.

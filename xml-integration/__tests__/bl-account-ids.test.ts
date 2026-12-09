@@ -11,6 +11,7 @@ import { resolve } from 'path';
 
 import {
   EXPECTED_ACCOUNT_IDS,
+  extraFieldEntries,
   formatEnvLine,
   orderSourceEntries,
   priceGroupEntries,
@@ -38,11 +39,16 @@ const FULL = {
     status(1, 'Opłacone'), status(2, 'W realizacji'), status(3, 'Wysłane'),
     status(4, 'Dostarczone'), status(5, 'Anulowane'), status(6, 'Zwrot'),
   ]),
+  extraField: extraFieldEntries([
+    { extra_field_id: 75, name: 'Marża %', kind: 0, editor_type: 'text' },
+    { extra_field_id: 201, name: 'Grupa wariantów', kind: 0, editor_type: 'text' },
+    { extra_field_id: 202, name: 'Wariant', kind: 0, editor_type: 'text' },
+  ]),
 };
 
-test('EXPECTED_ACCOUNT_IDS: covers the price-group, order-source and status variables of .env.local.example', () => {
+test('EXPECTED_ACCOUNT_IDS: covers the price-group, order-source, status and variant extra-field variables of .env.local.example', () => {
   const example = readFileSync(resolve(process.cwd(), '.env.local.example'), 'utf8');
-  const inExample = [...example.matchAll(/^(BASELINKER_(?:PRICE_GROUP|ORDER_SOURCE|STATUS)[A-Z_]*)=/gm)].map((m) => m[1]);
+  const inExample = [...example.matchAll(/^(BASELINKER_(?:PRICE_GROUP|ORDER_SOURCE|STATUS|EXTRA_FIELD_VARIANT)[A-Z_]*)=/gm)].map((m) => m[1]);
   assert.deepEqual(EXPECTED_ACCOUNT_IDS.map((e) => e.variable).sort(), inExample.sort());
 });
 
@@ -62,6 +68,8 @@ test('resolveEnvLines: every variable resolved when all names exist on the accou
     'BASELINKER_STATUS_DELIVERED=4  # "Dostarczone"',
     'BASELINKER_STATUS_CANCELLED=5  # "Anulowane"',
     'BASELINKER_STATUS_RETURN=6  # "Zwrot"',
+    'BASELINKER_EXTRA_FIELD_VARIANT_GROUP=201  # "Grupa wariantów"',
+    'BASELINKER_EXTRA_FIELD_VARIANT_LABEL=202  # "Wariant"',
   ]);
 });
 
@@ -80,9 +88,9 @@ test('resolveEnvLines: name match ignores case and surrounding/double spaces, no
   );
 });
 
-test('resolveEnvLines: empty account → all twelve variables missing, each line commented out', () => {
-  const lines = resolveEnvLines({ priceGroup: [], orderSource: [], status: [] });
-  assert.equal(unresolvedCount(lines), 12);
+test('resolveEnvLines: empty account → all fourteen variables missing, each line commented out', () => {
+  const lines = resolveEnvLines({ priceGroup: [], orderSource: [], status: [], extraField: [] });
+  assert.equal(unresolvedCount(lines), 14);
   for (const l of lines.map(formatEnvLine)) assert.match(l, /^# BASELINKER_[A-Z_]+=  ← MISSING: no /);
   assert.equal(
     formatEnvLine(lines.find((l) => l.variable === 'BASELINKER_ORDER_SOURCE_ID')!),
@@ -107,4 +115,19 @@ test('orderSourceEntries: keeps the source type; list-shaped types use the index
     { id: '1621', name: 'stationary shop', detail: 'personal' },
     { id: '0', name: 'Order return', detail: 'order_return' },
   ]);
+});
+
+test('extra fields (HA-3.02): „Grupa wariantów” / „Wariant” found by name, case and spaces ignored, nothing else', () => {
+  const lines = (fields: Parameters<typeof extraFieldEntries>[0]) =>
+    new Map(resolveEnvLines({ ...FULL, extraField: extraFieldEntries(fields) }).map((l) => [l.variable, l]));
+  const ok = lines([{ extra_field_id: 301, name: ' grupa  WARIANTÓW ', kind: 0, editor_type: 'text' }, { extra_field_id: 302, name: 'wariant', kind: 0 }]);
+  assert.equal(formatEnvLine(ok.get('BASELINKER_EXTRA_FIELD_VARIANT_GROUP')!), 'BASELINKER_EXTRA_FIELD_VARIANT_GROUP=301  # " grupa  WARIANTÓW "');
+  assert.equal(ok.get('BASELINKER_EXTRA_FIELD_VARIANT_LABEL')!.matches[0].id, '302');
+  // „Grupa wariantow” (no ó) and „Warianty” are other names — missing, never guessed
+  const near = lines([{ extra_field_id: 1, name: 'Grupa wariantow' }, { extra_field_id: 2, name: 'Warianty' }]);
+  assert.equal(formatEnvLine(near.get('BASELINKER_EXTRA_FIELD_VARIANT_GROUP')!), '# BASELINKER_EXTRA_FIELD_VARIANT_GROUP=  ← MISSING: no extra field named "Grupa wariantów"');
+  assert.equal(near.get('BASELINKER_EXTRA_FIELD_VARIANT_LABEL')!.matches.length, 0);
+  const twice = lines([{ extra_field_id: 5, name: 'Wariant' }, { extra_field_id: 6, name: 'WARIANT' }]);
+  assert.equal(formatEnvLine(twice.get('BASELINKER_EXTRA_FIELD_VARIANT_LABEL')!), '# BASELINKER_EXTRA_FIELD_VARIANT_LABEL=  ← AMBIGUOUS: 2 extra field entries named "Wariant" (ids 5, 6)');
+  assert.deepEqual(extraFieldEntries([{ extra_field_id: 9, name: 'X', kind: 1, editor_type: 'text' }]), [{ id: '9', name: 'X', detail: 'text long' }]);
 });

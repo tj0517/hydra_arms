@@ -105,7 +105,7 @@ import {
   type ResolvedCategory,
   type StatusTag,
 } from '../xml-integration/resolve-category';
-import { computeImportTags, mergeImportTags } from '../xml-integration/import-tags';
+import { computeImportTags } from '../xml-integration/import-tags';
 import { permitGroupFor } from '../xml-integration/permit-rules';
 import { fetchFeedWithRetry, retryPolicyFromEnv, type FeedAttempt } from '../xml-integration/feed-guard';
 import { feedUrlForLog } from '../xml-integration/feed-url';
@@ -114,11 +114,9 @@ import {
   addToMatchIndex,
   ambiguousEanWarning,
   dropAmbiguousEans,
-  eanForUpsert,
   findBLMatch,
   invalidEans,
   planUpsert,
-  recordIdentity,
   type BLMatchIndex,
   type Supplier,
 } from '../xml-integration/bl-match-key';
@@ -142,13 +140,27 @@ import {
   readMarginRaws,
   runSharedPricing,
   runSyncProcess,
-  toBLProduct,
+  importUpsert,
+  type ExistingRecord,
   type FeedCountStore,
   type GetProductsList,
   type WriteEnv,
 } from '../xml-integration/bl-write';
 import { PURCHASE_GROUP_ENV, loadPurchaseGroups, type PurchaseGroups } from '../xml-integration/shared-pricing';
 import { toCsv } from '../xml-integration/import-audit';
+import {
+  SIZE_SUPPLIERS,
+  VARIANT_GROUP_ENV,
+  VARIANT_LABEL_ENV,
+  expandSizeRecords,
+  expansionLine,
+  flattenedRecordId,
+  forCategory,
+  inheritTagsFor,
+  loadSizeFieldConfig,
+  sizeSectionLines,
+  type SizeFieldKeys,
+} from '../xml-integration/size-records';
 
 const CONNECTOR_NAMES = SUPPLIERS;
 type ConnectorName = Supplier;
@@ -181,6 +193,19 @@ function loadMarginKey(): string | null {
     console.error(`[error] ${err instanceof Error ? err.message : err}`);
     process.exit(1);
   }
+}
+
+/**
+ * HA-3.02: `text_fields` keys of „Grupa wariantów” / „Wariant”, or null when both IDs are unset (sizes
+ * stay flattened, as before HA-3.02). One set, malformed or shared → the run stops.
+ */
+function loadSizeKeys(): SizeFieldKeys | null {
+  const cfg = loadSizeFieldConfig(process.env);
+  if (cfg.kind === 'invalid') {
+    console.error(`[error] ${cfg.message}`);
+    process.exit(1);
+  }
+  return cfg.kind === 'on' ? cfg.keys : null;
 }
 
 /** Full env validation — required for import and sync (write paths only). */
@@ -344,7 +369,12 @@ function formatPermitCounts(counts: Record<string, number>): string {
 
 // ── Fetch + parse feed via connector ──────────────────────────────────────────
 
-async function fetchAndParse(connectorName: ConnectorName, fromFilePath?: string): Promise<NormalizedProduct[]> {
+/**
+ * `sizes` (HA-3.02, both variant field IDs set): Sharg / Spechurt products with sizes are split into
+ * one product per size BEFORE the ambiguous-EAN check, so import, sync, zero preview and dry-run all
+ * see the same items. `out.raw` receives the feed as parsed (not split) — the dry-run's migration plan.
+ */
+async function fetchAndParse(connectorName: ConnectorName, fromFilePath?: string, sizes = false, out?: { raw?: NormalizedProduct[] }): Promise<NormalizedProduct[]> {
   // Dynamic import: connector configs build feed URLs from env at module load,
   // so dotenv must run first
   const { connectors } = await import('../xml-integration/connectors');
@@ -375,15 +405,19 @@ async function fetchAndParse(connectorName: ConnectorName, fromFilePath?: string
   // feed after N attempts`, exit 1 — run-bl.sh copies it into the journal's END result.
   const policy = retryPolicyFromEnv(process.env, { fromFile: fromFilePath !== undefined });
   const fetched = await fetchFeedWithRetry(attempt, policy, { sleep, warn: (line) => console.warn(line) });
+  // Parameters by feed product id — merged before any split, so every size record carries them
+  if (connectorName === 'sharg') {
+    await mergeShargParameters(fetched.products, connector.config.extra as { gateway_url?: string });
+  }
+  if (out) out.raw = fetched.products;
+  // HA-3.02: one product per size (Sharg / Spechurt) when the variant fields are configured
+  const items = sizes ? expandSizeRecords(fetched.products, connectorName) : fetched.products;
+  if (sizes) console.log(expansionLine(fetched.products.length, items));
   // D-E (HA-2.38): an EAN two items of this feed share is ambiguous — those items match by SKU only.
   // Done here, so import, sync, dry-run and the zeroing preview all see the same products.
-  const { products, groups } = dropAmbiguousEans(fetched.products);
+  const { products, groups } = dropAmbiguousEans(items);
   const ambiguous = ambiguousEanWarning(groups);
   if (ambiguous) console.warn(ambiguous);
-
-  if (connectorName === 'sharg') {
-    await mergeShargParameters(products, connector.config.extra as { gateway_url?: string });
-  }
 
   // HA-2.38: an EAN with a wrong check digit or length counts as missing (match by SKU only)
   const invalid = invalidEans(products);
@@ -480,7 +514,12 @@ async function runImport(connectorName: ConnectorName, env: Env, limit: number |
     'create the supplier→Hydra category dictionary (see xml-integration/category-map.json)',
   );
 
-  let products = await fetchAndParse(connectorName);
+  // HA-3.02: both variant field IDs set = sizes as separate records (setting them = approval, D2)
+  const sizeKeys = loadSizeKeys();
+  console.log(sizeKeys
+    ? `Sizes as separate records: ON („Grupa wariantów” ${sizeKeys.group}, „Wariant” ${sizeKeys.label})`
+    : `Sizes as separate records: off (${VARIANT_GROUP_ENV} / ${VARIANT_LABEL_ENV} not set)`);
+  let products = await fetchAndParse(connectorName, undefined, sizeKeys !== null);
   if (limit !== null) {
     products = products.filter((p) => (p.stock ?? 0) > 0).slice(0, limit);
     console.log(`Filtered to ${products.length} in-stock products (--limit=${limit})`);
@@ -507,7 +546,8 @@ async function runImport(connectorName: ConnectorName, env: Env, limit: number |
   const resolved = new Map<NormalizedProduct, ResolvedCategory>();
   const statusCounts: Record<StatusTag, number> = { auto: 0, review: 0, flag: 0 };
   for (const p of products) {
-    const r = resolveCategory(p, categoryMap, tree, unknownNums);
+    // HA-3.02: a size record resolves as its feed product (category and tags of the product)
+    const r = resolveCategory(forCategory(p), categoryMap, tree, unknownNums);
     resolved.set(p, r);
     statusCounts[r.status]++;
   }
@@ -575,12 +615,15 @@ async function runImport(connectorName: ConnectorName, env: Env, limit: number |
   // `permit_ok` and other admin tags (only IMPORT_OWNED_TAGS — auto/review/flag/age_18/permit/
   // permit_review — are ours), a shared record keeps its SKU and other suppliers' parameters
   // survive (bl-match-key.ts recordIdentity).
-  const matchedIds = [...new Set(
-    products.map((p) => findBLMatch(index, connectorName, p.ean, p.connector_sku)?.id).filter((id): id is number => id !== undefined),
-  )];
+  const matchedIds = [...new Set([
+    ...products.map((p) => findBLMatch(index, connectorName, p.ean, p.connector_sku)?.id),
+    // HA-3.02: the old flattened record of every size — new size records inherit its admin tags
+    ...(sizeKeys ? products.map((p) => flattenedRecordId(index, connectorName, p)) : []),
+  ].filter((id): id is number => id !== undefined))];
   // The same read carries the client's „Marża %” field (HA-2.22) — read here, never written back.
   // …and the record's current prices: own purchase groups decide whether it is shared (HA-2.39)
-  const existingData = new Map<number, { tags: string[]; sku: string; ean: string; weight: number; features: Record<string, string>; prices: Record<string, number>; marginRaw?: unknown }>();
+  // …and its text fields: „Grupa wariantów” / „Wariant” are written only when empty (HA-3.02)
+  const existingData = new Map<number, ExistingRecord>();
   if (matchedIds.length > 0) {
     console.log(`\nFetching tags, parameters and margin field of ${matchedIds.length} existing products (to preserve admin tags and other suppliers' parameters)…`);
     for (let i = 0; i < matchedIds.length; i += 100) {
@@ -595,6 +638,7 @@ async function runImport(connectorName: ConnectorName, env: Env, limit: number |
           features: featuresOf(d),
           prices: numMap(d.prices),
           marginRaw: marginKey !== null ? readMarginRaw(d.text_fields, marginKey) : undefined,
+          textFields: d.text_fields,
         });
       }
       await sleep(RATE_LIMIT_MS);
@@ -602,6 +646,7 @@ async function runImport(connectorName: ConnectorName, env: Env, limit: number |
   }
 
   let created = 0, updated = 0, errors = 0, skippedNoData = 0, priceReview = 0, leftToPricing = 0;
+  let sizeCreated = 0, sizeUpdated = 0, sizeInherited = 0;
   if (!env.purchaseGroups) {
     console.warn(`[warn] own purchase groups not configured (${Object.values(PURCHASE_GROUP_ENV).join(', ')}) — shared records: the last import sets the price, as before HA-2.39`);
   }
@@ -622,19 +667,24 @@ async function runImport(connectorName: ConnectorName, env: Env, limit: number |
     const existingId = plan.kind === 'update' ? plan.id : undefined;
     const existing = plan.kind === 'update' ? plan.existing : undefined;
 
-    // Admin tags (approved, permit_off, permit_ok, …) survive; ours are refreshed;
-    // permit_off / permit_ok suppress permit_review (see import-tags.ts).
-    const tags = mergeImportTags(existing?.tags ?? [], computeImportTags(r));
+    // xml-integration/bl-write.ts importUpsert — the per-product steps that were inline here:
+    //   tags: admin tags (approved, permit_off, permit_ok, …) survive, ours are refreshed, permit_off /
+    //     permit_ok suppress permit_review (import-tags.ts); a NEW size record starts from the admin
+    //     tags of the old flattened record (HA-3.02 D3 A), an existing record from its own
+    //   SKU `<SUPPLIER>-<feed sku>` (or the creating supplier's on a shared record), parameters merged;
+    //   EAN and weight the feed's (HA-2.38); margin: the record's „Marża %” when valid, else env;
+    //   HA-3.01: no purchase price → selling price 0 + `price_review`;
+    //   HA-3.02: „Grupa wariantów” / „Wariant” of a size record, only into empty fields
+    const inheritTags = sizeKeys && p.size && existing === undefined
+      ? inheritTagsFor(p, index, connectorName, (id) => existingData.get(id)?.tags)
+      : undefined;
+    const { product, price, priceReview: inReview, shared, tags, identity, margin } = importUpsert(p, connectorName, env, r, existing, { keys: sizeKeys, inheritTags });
     countPermitTags(tags, permitCounts);
-
-    // SKU: `<SUPPLIER>-<feed sku>`, or the creating supplier's SKU on a shared record;
-    // parameters merged with the record's existing ones
-    // EAN and weight (HA-2.38): the feed's; without a valid one the record keeps its own
-    const identity = { ...recordIdentity(connectorName, p.connector_sku, p.features, existing), ean: eanForUpsert(p.ean, existing?.ean), weight: existing?.weight };
-    // Margin: the record's „Marża %” when valid, else env; a new product has no field yet
-    const margin = chooseMargin(existing?.marginRaw, env.markupPct);
-    // HA-3.01: no purchase price → selling price 0 + `price_review` in the payload (toBLProduct)
-    const { product, price, priceReview: inReview, shared } = toBLProduct(p, env, r.categoryId, tags, identity, margin, { supplier: connectorName, currentPrices: existing?.prices ?? {} });
+    if (p.size) {
+      if (existing) sizeUpdated++;
+      else sizeCreated++;
+      if (inheritTags && inheritTags.length) sizeInherited++;
+    }
     if (shared) leftToPricing++;
     if (inReview) priceReview++;
     else marginTally.note(existingId, margin);
@@ -652,7 +702,11 @@ async function runImport(connectorName: ConnectorName, env: Env, limit: number |
         addToMatchIndex(index, productId, p.ean, identity.sku);
       }
       // A later repeat inside the feed merges with what was just written
-      existingData.set(productId, { tags: product.tags as string[], sku: identity.sku, ean: identity.ean, weight: product.weight as number, features: identity.features, prices: { ...existing?.prices, ...(product.prices as Record<string, number>) }, marginRaw: existing?.marginRaw });
+      existingData.set(productId, {
+        tags: product.tags as string[], sku: identity.sku, ean: identity.ean, weight: product.weight as number, features: identity.features,
+        prices: { ...existing?.prices, ...(product.prices as Record<string, number>) }, marginRaw: existing?.marginRaw,
+        textFields: { ...(existing?.textFields && typeof existing.textFields === 'object' ? existing.textFields : {}), ...(product.text_fields as object) },
+      });
       process.stdout.write(existingId !== undefined ? '.' : '+');
     } catch (err) {
       errors++;
@@ -665,6 +719,7 @@ async function runImport(connectorName: ConnectorName, env: Env, limit: number |
   console.log(`  skipped: ${skippedNoData} (no BL data — counted in errors, nothing overwritten)`);
   console.log(`  tags: ${statusCounts.auto} auto / ${statusCounts.review} review / ${statusCounts.flag} flag`);
   console.log(`  permit tags: ${formatPermitCounts(permitCounts)} (permit-rules.ts; permit_off/permit_ok in BL are kept)`);
+  if (sizeKeys) console.log(`  size records: ${sizeCreated} created (${sizeInherited} with the flattened record's admin tags), ${sizeUpdated} updated — Group/Variant written only into empty fields`);
   if (marginKey !== null) console.log(`  ${marginTally.summary()}`);
   if (env.purchaseGroups) console.log(`  prices left to pricing (shared): ${leftToPricing} — ≥ 2 own purchase groups, own purchase group only (selling price: price-shared)`);
   if (priceReview > 0) {
@@ -680,7 +735,9 @@ async function runImport(connectorName: ConnectorName, env: Env, limit: number |
 async function runSync(connectorName: ConnectorName, env: Env, limit: number | null): Promise<void> {
   assertExternalProd('BaseLinker');
   const bl = await import('../src/lib/baselinker/client');
-  let products = await fetchAndParse(connectorName);
+  // HA-3.02: stock and price per size with the import's key; a flattened record no size matches is
+  // zeroed below by the HA-2.38 rule (D2: setting the field IDs is the approval)
+  let products = await fetchAndParse(connectorName, undefined, loadSizeKeys() !== null);
   if (limit !== null) {
     products = products.filter((p) => (p.stock ?? 0) > 0).slice(0, limit);
     console.log(`Filtered to ${products.length} in-stock products (--limit=${limit})`);
@@ -753,7 +810,8 @@ function feedCountStore(): FeedCountStore & { file: string } {
 /** `<supplier> sync --zero-preview`: which records the next sync would set to 0 — reads only, writes nothing (not even the state file). */
 async function runZeroPreview(connectorName: ConnectorName, env: Env): Promise<void> {
   const readonly = await import('../src/lib/baselinker/readonly');
-  const products = await fetchAndParse(connectorName);
+  // the same items the sync sees (HA-3.02: split into sizes when the field IDs are set)
+  const products = await fetchAndParse(connectorName, undefined, loadSizeKeys() !== null);
   const store = feedCountStore();
   const previous = store.read(connectorName);
   console.log('\nLoading existing BL products (read-only)…');
@@ -872,6 +930,24 @@ const SECTION_LABELS: Record<string, string> = {
   '0':  'DO PRZYPISANIA',
 };
 
+/** HA-3.02 dry-run section (xml-integration/size-records.ts sizeSectionLines). Read-only; no URLs printed. */
+function printSizeSection(
+  supplier: ConnectorName,
+  keys: SizeFieldKeys | null,
+  rawFeed: readonly NormalizedProduct[],
+  index: BLMatchIndex | null,
+  admits: (p: NormalizedProduct) => boolean,
+  markupPct: number | null,
+): void {
+  const split = dropAmbiguousEans(expandSizeRecords(rawFeed, supplier)).products;
+  const price = (purchase: number | null) => {
+    if (markupPct === null) return null;
+    const r = computeSellingPrice({ price_purchase: purchase, price_gross: 0 }, markupPct);
+    return r.priceReview ? null : r.price;
+  };
+  for (const line of sizeSectionLines(supplier, keys !== null, rawFeed, index, admits, price, split)) console.log(line);
+}
+
 async function runDryRun(
   connectors: readonly ConnectorName[],
   limit: number | null,
@@ -891,6 +967,9 @@ async function runDryRun(
   if (marginKey === null) console.warn(`[dry-run] ${MARGIN_FIELD_ENV} not set — margin preview skipped`);
   else if (!hasToken) console.warn('[dry-run] BASELINKER_TOKEN not set — margin preview skipped (it reads the field from BL)');
   const marginPreview = marginKey !== null && hasToken;
+  // HA-3.02: the size section needs the BL index for the migration plan (read-only list)
+  const sizeKeys = loadSizeKeys();
+  const sizePlan = hasToken && connectors.some((c) => SIZE_SUPPLIERS.includes(c));
   const salePriceGroupRaw = parseInt(process.env.BASELINKER_PRICE_GROUP ?? '', 10);
   const salePriceGroup = isNaN(salePriceGroupRaw) ? null : salePriceGroupRaw;
 
@@ -914,9 +993,9 @@ async function runDryRun(
   // Load BL index once (needed for own-stock lookup, re-used across connectors)
   let blIndex: BLMatchIndex | null = null;
   let blReadCalls = 0;
-  if (hydraWarehouseId || marginPreview || onlyBlId !== null) {
+  if (hydraWarehouseId || marginPreview || onlyBlId !== null || sizePlan) {
     const readonly = await import('../src/lib/baselinker/readonly');
-    console.log('\nLoading BL product index (own stock / margin preview / --only-bl-id)…');
+    console.log('\nLoading BL product index (own stock / margin preview / --only-bl-id / size migration plan)…');
     blIndex = await loadExistingProducts(readonly.getInventoryProductsList, inventoryId);
     blReadCalls += Math.ceil(blIndex.total / 1000) || 1;
     console.log(`  ${blIndex.total} products in BL`);
@@ -931,9 +1010,12 @@ async function runDryRun(
   for (const connectorName of connectors) {
     console.log(`\n─── ${connectorName.toUpperCase()} ───`);
     const filePath = fromFile && fromFile.connector === connectorName ? fromFile.path : undefined;
+    // HA-3.02: with both field IDs set the preview runs on size records, like the import; the size
+    // section below shows the split either way (D2: the list must be seen before the IDs are set)
+    const sizeOut: { raw?: NormalizedProduct[] } = {};
     let products = limit !== null
-      ? (await fetchAndParse(connectorName, filePath)).slice(0, limit)
-      : await fetchAndParse(connectorName, filePath);
+      ? (await fetchAndParse(connectorName, filePath, sizeKeys !== null, sizeOut)).slice(0, limit)
+      : await fetchAndParse(connectorName, filePath, sizeKeys !== null, sizeOut);
     if (onlyBlId !== null && blIndex) {
       products = products.filter((p) => findBLMatch(blIndex!, connectorName, p.ean, p.connector_sku)?.id === onlyBlId);
       console.log(`  --only-bl-id=${onlyBlId}: ${products.length} feed product(s) matched to that BL product`);
@@ -1038,7 +1120,7 @@ async function runDryRun(
     const permitRows: Array<{ sku: string; name: string; hydra: string; group: string; tags: string }> = [];
 
     for (const p of products) {
-      const r = resolveCategory(p, categoryMap, tree, unknownNums);
+      const r = resolveCategory(forCategory(p), categoryMap, tree, unknownNums);
       if (r.status === 'flag') flagCount++;
       // Tags as a fresh import would write them (no BL read: existing admin
       // tags are not merged in dry-run — permit_off/permit_ok are a BL-side fact)
@@ -1103,6 +1185,15 @@ async function runDryRun(
       if (!sections && permitRows.length > DRY_RUN_PERMIT_ROWS) {
         console.log(`  … ${permitRows.length - DRY_RUN_PERMIT_ROWS} more (use --limit to narrow, or --sections=1,2 for every row of those sections)`);
       }
+    }
+    if (SIZE_SUPPLIERS.includes(connectorName)) {
+      printSizeSection(connectorName, sizeKeys, limit !== null ? (sizeOut.raw ?? []).slice(0, limit) : (sizeOut.raw ?? []), blIndex, (p) => {
+        const r = resolveCategory(forCategory(p), categoryMap, tree, new Set<string>());
+        const id = blIndex ? findBLMatch(blIndex, connectorName, p.ean, p.connector_sku)?.id : undefined;
+        const own = id !== undefined ? (hydraStockById.get(id) ?? 0) : 0;
+        const price = !isNaN(markupPct) ? computeSellingPrice(p, markupPct).price : (p.price_purchase ?? p.price_gross);
+        return filterProduct(p, r.hydraNum, p.stock ?? 0, own, price, ASSORTMENT_RULES).allowed;
+      }, isNaN(markupPct) ? null : markupPct);
     }
     summary.push({ connector: connectorName, feed: products.length, admitted, dropped });
   }

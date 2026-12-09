@@ -15,7 +15,8 @@
  *     getInventoryTags, getInventoryProductsList, getInventoryProductsData,
  *     getInventoryProductsStock
  *   account configuration, ids and names only (HA-2.26, approved by tj) —
- *     getInventoryPriceGroups, getOrderSources, getOrderStatusList
+ *     getInventoryPriceGroups, getOrderSources, getOrderStatusList,
+ *     getInventoryExtraFields (HA-3.02, tj 2026-12-08: the catalogue's extra fields — id, name, kind)
  *
  * Deliberately NOT allowlisted even though they start with `get`:
  *   getOrders, getInvoices, … — order and customer data stay out of reach
@@ -23,7 +24,7 @@
  */
 
 import { blCall } from './client';
-import type { BLPriceGroup, BLOrderSources } from './accountIds';
+import type { BLExtraField, BLPriceGroup, BLOrderSources } from './accountIds';
 import type { BLCategory, BLInventory, BLOrderStatus, BLProduct, BLProductDetail } from './types';
 
 export const READ_ONLY_METHODS = [
@@ -37,6 +38,7 @@ export const READ_ONLY_METHODS = [
   'getInventoryPriceGroups',
   'getOrderSources',
   'getOrderStatusList',
+  'getInventoryExtraFields',
 ] as const;
 
 export type ReadOnlyMethod = (typeof READ_ONLY_METHODS)[number];
@@ -164,4 +166,10 @@ export async function getOrderSources(): Promise<BLOrderSources> {
 export async function getOrderStatusList(): Promise<BLOrderStatus[]> {
   const data = (await blReadOnlyCall('getOrderStatusList')) as { statuses?: BLOrderStatus[] };
   return data.statuses ?? [];
+}
+
+/** HA-3.02: extra fields of the catalogue (no input; BL docs: getInventoryExtraFields). */
+export async function getInventoryExtraFields(): Promise<BLExtraField[]> {
+  const data = (await blReadOnlyCall('getInventoryExtraFields')) as { extra_fields?: BLExtraField[] };
+  return data.extra_fields ?? [];
 }

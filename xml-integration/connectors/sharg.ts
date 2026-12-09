@@ -331,6 +331,10 @@ function parseShargFull(xml: string, sourceUrl: string): NormalizedProduct[] {
             weight_g: size['@_weight'] ?? null,
             price_gross: size.srp?.['@_gross'] ?? size.price?.['@_gross'] ?? priceGross,
             price_net: size.srp?.['@_net'] ?? size.price?.['@_net'] ?? priceNet,
+            // HA-3.02: per size, no fallback to another size (the price guard applies per size)
+            label: String(size['@_name'] ?? size['@_id']).trim(),
+            price_purchase: (size.price?.['@_gross'] ?? 0) > 0 ? size.price!['@_gross'] : null,
+            price_compare: size.strikethrough_wholesale_price?.['@_gross'] || null,
           }
         })
       : []

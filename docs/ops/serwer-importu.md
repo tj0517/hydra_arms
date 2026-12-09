@@ -1364,6 +1364,99 @@ wyżej, gdy cytuje adres) i czas UTC. Sklep pokazuje dane z ostatniego udanego s
 projekt → Logs, ścieżka `/api/shop/sync` (linia `[shop/sync] failed: …`). Ponowienie ręczne:
 `POST /api/shop/sync` z nagłówkiem `x-sync-secret`.
 
+## Rozmiary jako osobne rekordy (HA-3.02)
+
+Produkt Sharga albo Spechurta z rozmiarami był w BL jednym rekordem: stan = suma rozmiarów, EAN pierwszego
+rozmiaru, reszty EAN-ów brak (audyt HA-2.37: 107 takich rekordów). Od HA-3.02 — gdy na serwerze są ustawione
+**oba** ID pól — każdy rozmiar to osobny produkt BL:
+
+| Co | Wartość |
+|---|---|
+| SKU | `SHARG-<id produktu>-<id rozmiaru>` (`size/@id`), np. `SHARG-200100-3`; `SPECHURT-<id produktu>-<sufiks>`, gdy `wariant_id` zaczyna się od id produktu (`30100-27` → `SPECHURT-30100-27`), inaczej `SPECHURT-<id produktu>-<wariant_id>` (decyzja tj D1, 2026-12-08). Etykieta rozmiaru nie wchodzi do SKU — się zmienia |
+| EAN, stan, cena zakupu | rozmiaru (EAN normalizowany jak w HA-2.38); Spechurt ma jedną cenę na produkt — dostaje ją każdy rozmiar. Rozmiar bez ceny zakupu → cena 0 + `price_review` (HA-3.01, bez ceny „zapasowej” z innego rozmiaru) |
+| Nazwa | `<nazwa produktu> — <etykieta rozmiaru>` (D4) |
+| „Grupa wariantów” | `<hurtownia>-<id produktu>`, np. `sharg-200100` — wpisywane tylko, gdy pole w BL jest puste |
+| „Wariant” | etykieta rozmiaru, np. `M`, `43`, `S/M` — wpisywane tylko, gdy puste |
+| Tagi | nowy rekord rozmiaru dostaje tagi admina starego, spłaszczonego rekordu (`approved`, `permit_off`, `permit_ok`, każdy inny spoza tagów importu); tagi importu liczone na nowo. Rozmiar, który EAN-em trafia na istniejący rekord innej hurtowni, nie dodaje mu żadnego tagu admina (D3) |
+
+Produkt Spechurta z jednym wariantem też jest rekordem rozmiaru (D5). Kolba bez zmian (feed podaje tylko
+liczbę wariantów). Wartość wpisana ręcznie w polu „Grupa wariantów” / „Wariant” wygrywa — import i sync jej nie
+ruszają (sync w ogóle nie pisze pól tekstowych). Oba ID puste = import jak przed HA-3.02; tylko jedno ustawione
+= import, sync i dry-run kończą się błędem.
+
+**Migracja starego rekordu.** Rozmiar, którego klucz importu (EAN, potem SKU) trafia w stary rekord, przejmuje
+go: rekord dostaje SKU rozmiaru, jego stan i cenę. Rekord, którego nie przejmie żaden rozmiar, a ma SKU tej
+hurtowni, **wycofuje nocny sync** — stan 0 w magazynie tej hurtowni (reguła HA-2.38, zawory 90%, nic nie jest
+usuwane). **Ustawienie obu ID na serwerze jest zgodą na to wycofanie** (decyzja tj D2, 2026-12-08) — dlatego
+dry-run pokazuje całą listę, zanim ID trafią do `.env.local` (krok 4). Rekord innej hurtowni bez parametru
+`SKU <Hurtownia>` sync zostawia (lista: „bez zmian”).
+
+**Czas importu.** Więcej rekordów = więcej zapytań (1 na rekord, zmierzone 1,34 s). Dry-run wypisuje
+`import estimate: today N upserts ≈ X min; with sizes M upserts ≈ Y min`. Limit wrappera to ok. 2× zmierzony
+czas (Sharg 90 min; Spechurt 120 min, z czego do 30 min to ponawianie pobrania — „Harmonogram”). Jeśli `Y`
+przekracza ok. 45 min (w obu przypadkach połowa czasu na sam import), limit i harmonogram trzeba podnieść przed
+włączeniem (decyzja tj).
+
+Każda komenda niżej to jedna linia, w dzień (jak audyt: między 07:15 a ok. 19:30 UTC — dry-run Sharga pobiera
+pełny feed). Na serwer: `ssh hydra-srv`, na konto importu: `sudo -iu hydra-import`.
+
+1. **tj, panel BL:** katalog 119068 → pola dodatkowe → dwa pola tekstowe (krótkie) o nazwach dokładnie
+   `Grupa wariantów` i `Wariant`.
+
+2. `hydra-import` — kopia testowa gałęzi zadania (przed merge'em; po merge'u wszystko z głównego klonu
+   `/home/hydra-import/hydra`):
+
+```bash
+cd /home/hydra-import/hydra && flock -n /home/hydra-import/.hydra-run-bl.lock bash -c 'git fetch origin && git worktree add --detach /home/hydra-import/hydra-ha302 origin/feat/ha-3.02-variant-records && cd /home/hydra-import/hydra-ha302 && npm ci && install -m 600 /home/hydra-import/hydra/.env.local .env.local'; echo "exit=$?"; git -C /home/hydra-import/hydra-ha302 log -1 --format='%h %ci %s'
+```
+
+3. `hydra-import` — ID pól po nazwie (tylko odczyt, `getInventoryExtraFields`):
+
+```bash
+cd /home/hydra-import/hydra-ha302 && npx tsx scripts/bl-account-ids.ts 2>&1 | grep -E 'Extra fields|EXTRA_FIELD_VARIANT|RESULT'
+```
+
+Oczekiwane: `BASELINKER_EXTRA_FIELD_VARIANT_GROUP=<G>  # "Grupa wariantów"` i
+`BASELINKER_EXTRA_FIELD_VARIANT_LABEL=<L>  # "Wariant"`. `MISSING` = pola nie ma albo ma inną nazwę;
+`AMBIGUOUS` = dwa pola o tej nazwie. Zapisz `<G>` i `<L>` — jeszcze **nie** do `.env.local`.
+
+4. `hydra-import` — dry-run obu hurtowni **bez** ID (tylko odczyt; plan migracji i cała lista do wycofania):
+
+```bash
+cd /home/hydra-import/hydra-ha302 && for s in sharg spechurt; do flock -n /home/hydra-import/.hydra-run-bl.lock npx tsx scripts/xml-to-baselinker.ts $s --dry-run > /home/hydra-import/logs/ha302-$s.log 2>&1; echo "$s exit=$?"; grep -cE 'key=|token=' /home/hydra-import/logs/ha302-$s.log; sed -n '/── sizes as separate records/,/import estimate/p' /home/hydra-import/logs/ha302-$s.log; done
+```
+
+Oczekiwane dla każdej hurtowni: `exit=0`, `0`, potem sekcja: `products with sizes: N → size records: M`,
+`size SKU collisions: 0 duplicated among sizes, 0 equal to a product without sizes`, filtr asortymentu przed /
+po, `migration of old records: taken over …, TO WITHDRAW …`, tabela (≥ 10 produktów, gdy tyle jest: SKU, EAN,
+stan, zakup, cena, Grupa, Wariant, `nowy` albo ID rekordu BL), **pełna lista** starych rekordów bez rozmiaru,
+który by je przejął, i `import estimate`. **STOP — wklej wynik; ID ustawiasz dopiero po akceptacji listy.**
+Kolizja SKU ≠ 0 = też STOP (dwa towary trafiłyby w jeden rekord).
+
+5. `hydra-import` — opcjonalnie: ten sam dry-run **z** ID w samej komendzie (nic nie zapisuje, `.env.local`
+   bez zmian) — liczby przyjętych w linii `feed: … admitted: …` są już po rozmiarach, jak w imporcie:
+
+```bash
+cd /home/hydra-import/hydra-ha302 && flock -n /home/hydra-import/.hydra-run-bl.lock env BASELINKER_EXTRA_FIELD_VARIANT_GROUP=<G> BASELINKER_EXTRA_FIELD_VARIANT_LABEL=<L> npx tsx scripts/xml-to-baselinker.ts sharg --dry-run > /home/hydra-import/logs/ha302-sharg-on.log 2>&1; echo "exit=$?"; grep -cE 'key=|token=' /home/hydra-import/logs/ha302-sharg-on.log; grep -E 'sizes as separate records|feed: .*admitted' /home/hydra-import/logs/ha302-sharg-on.log
+```
+
+6. **Włączenie (zgoda na migrację, D2) — po merge'u PR-a i aktualizacji głównego klonu.** `hydra-import`
+   dopisuje do `/home/hydra-import/hydra/.env.local`:
+
+```bash
+printf 'BASELINKER_EXTRA_FIELD_VARIANT_GROUP=%s\nBASELINKER_EXTRA_FIELD_VARIANT_LABEL=%s\n' <G> <L> >> /home/hydra-import/hydra/.env.local && grep -c '^BASELINKER_EXTRA_FIELD_VARIANT_' /home/hydra-import/hydra/.env.local
+```
+
+Oczekiwane: `2`. Najbliższy nocny import Sharga i Spechurta zakłada rekordy rozmiarów i przejmuje stare
+rekordy, sync tej samej nocy wycofuje te z listy z kroku 4. W logu importu:
+`sizes as separate records: N products with sizes → M size records` i w podsumowaniu
+`size records: X created (Y with the flattened record's admin tags), Z updated`. Wyłączenie = usunięcie obu
+linii (rekordy rozmiarów zostają; import wraca do jednego rekordu na produkt i dopasuje go EAN-em pierwszego
+rozmiaru).
+
+7. Po pierwszym imporcie — audyt sekcja E (jak „Audyt importu”, krok 2, z ID w `.env.local`): kolumna
+   „spłaszczone” = 0 dla Sharga i Spechurta, „Grupy w BL” ≈ produkty z rozmiarami w BL, rekordów bez „Wariant” 0.
+
 ## Obsługa
 
 Czy coś teraz trwa — `hydra-import`:

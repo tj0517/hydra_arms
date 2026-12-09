@@ -430,7 +430,10 @@ test('zeroGate: the feed valve first, then the match valve; both at 90%', () => 
 
 test('the import script: own groups from the registry; price-shared reads through the read-only client and writes prices only', () => {
   const src = fs.readFileSync(path.resolve(__dirname, '../../scripts/xml-to-baselinker.ts'), 'utf8');
-  assert.match(src, /toBLProduct\(p, env, r\.categoryId, tags, identity, margin, \{ supplier: connectorName, currentPrices: existing\?\.prices \?\? \{\} \}\)/);
+  // HA-3.02: the per-product upsert moved to bl-write.ts importUpsert (same arguments, supplier = connectorName)
+  assert.match(src, /importUpsert\(p, connectorName, env, r, existing, /);
+  const write = fs.readFileSync(path.resolve(__dirname, '../bl-write.ts'), 'utf8');
+  assert.match(write, /toBLProduct\(p, env, resolved\.categoryId, tags, identity, margin, \{ supplier, currentPrices: existing\?\.prices \?\? \{\} \}\)/);
   assert.match(src, /purchaseGroups: loadOwnPurchaseGroups\(priceGroup, priceGroupPurchase\)/);
   const pricing = src.slice(src.indexOf('async function runPriceShared'), src.indexOf('// ── Mode: dry-run'));
   assert.match(pricing, /getProductsList: readonly\.getInventoryProductsList/);

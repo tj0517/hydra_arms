@@ -21,6 +21,20 @@ export interface NormalizedVariant {
   weight_g: number | null
   price_gross: number
   price_net: number
+  // HA-3.02 (size records) — optional, so a connector without them works as before
+  label?: string                  // the size alone ("S/M", "43"); variant_name may carry a group name too
+  price_purchase?: number | null  // what we pay for this size; null = none in the feed (no fallback)
+  price_compare?: number | null
+}
+
+/** HA-3.02: a product made of one size of a feed product (xml-integration/size-records.ts). */
+export interface SizeOf {
+  group: string            // „Grupa wariantów”: `<supplier>-<feed product id>`
+  label: string            // „Wariant”
+  size_id: string          // the feed's stable size id (Sharg size/@id, Spechurt wariant_id)
+  parent_sku: string       // the feed product's connector_sku — the old (flattened) record's key
+  parent_name: string      // the feed product's name — category rules see this, not `<name> — <label>`
+  parent_ean: string | null
 }
 
 export interface NormalizedProduct {
@@ -62,6 +76,8 @@ export interface NormalizedProduct {
   // hold aggregated values (total stock, first variant EAN, etc.)
   has_variants: boolean
   variants: NormalizedVariant[]
+  /** HA-3.02: set only on a size record made by expandSizeRecords */
+  size?: SizeOf
 
   // ── Compliance hints (auto-detected, MUST be confirmed by admin) ────────────
   // These are suggestions based on attribute values or category names.

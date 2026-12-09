@@ -25,9 +25,10 @@
  */
 
 import type { NormalizedProduct } from './types';
-import { SUPPLIERS, SUPPLIER_LABEL, addToMatchIndex, eanForUpsert, emptyMatchIndex, findBLMatch, type BLMatchIndex, type Supplier } from './bl-match-key';
+import { SUPPLIERS, SUPPLIER_LABEL, addToMatchIndex, eanForUpsert, emptyMatchIndex, findBLMatch, recordIdentity, type BLMatchIndex, type Supplier } from './bl-match-key';
 import { chooseMargin, computeSellingPrice, readMarginRaw, type MarginChoice, type MarginTally } from './margin';
-import { TAG_PRICE_REVIEW } from './import-tags';
+import { TAG_PRICE_REVIEW, computeImportTags, mergeImportTags } from './import-tags';
+import { sizeTextFields, upsertBaseTags, type SizeFieldKeys } from './size-records';
 import { recordSuppliers, redactSecrets } from './import-audit';
 import { isSharedByPurchase, ownPurchasePrices, priceSharedRecord, type ChoiceReason, type PricingConfig, type PurchaseGroups, type SharedPrice } from './shared-pricing';
 
@@ -61,8 +62,11 @@ export function toBLProduct(
   env: WriteEnv,
   categoryId: number,
   tags: string[],
-  /** `ean`: eanForUpsert with the record's current EAN, `weight`: the record's current weight (import) */
-  identity: { sku: string; features: Record<string, string>; ean?: string; weight?: number },
+  /**
+   * `ean`: eanForUpsert with the record's current EAN, `weight`: the record's current weight (import),
+   * `extraText`: HA-3.02 „Grupa wariantów” / „Wariant” keys to add to text_fields (empty fields only)
+   */
+  identity: { sku: string; features: Record<string, string>; ean?: string; weight?: number; extraText?: Record<string, string> },
   margin: MarginChoice,
   /**
    * HA-2.39, with `env.purchaseGroups`: the supplier and the record's current prices ({} for a new
@@ -101,6 +105,8 @@ export function toBLProduct(
   if (p.description_html) textFields.description = p.description_html;
   // Merged with the record's existing parameters (recordIdentity) — BL replaces features wholesale
   textFields.features = identity.features;
+  // HA-3.02: only keys sizeTextFields chose (fields empty on the record); none for any other product
+  for (const [k, v] of Object.entries(identity.extraText ?? {})) textFields[k] = v;
 
   // BL expects image entries prefixed "url:" (or "data:" for base64), max 16
   const images = p.images.slice(0, 16).map((img) => `url:${img.url}`);
@@ -121,6 +127,46 @@ export function toBLProduct(
   };
 
   return { product, price, priceReview: review, shared };
+}
+
+/** What the import knows about a matched record (getInventoryProductsData) — runImport's existingData. */
+export interface ExistingRecord {
+  tags: string[];
+  sku: string;
+  ean: string;
+  weight: number;
+  features: Record<string, string>;
+  prices: Record<string, number>;
+  marginRaw?: unknown;
+  /** HA-3.02: raw text_fields, for the „Grupa wariantów” / „Wariant” emptiness check */
+  textFields?: unknown;
+}
+
+/**
+ * The whole per-product upsert of the import (was inline in runImport): tags merged with the record's
+ * (or, for a new size record, the flattened record's admin tags — HA-3.02 D3 A), SKU + parameters,
+ * EAN and weight, margin, the size fields, then toBLProduct. For a product that is not a size record —
+ * or with `size.keys` null — the result is exactly what runImport built before HA-3.02.
+ */
+export function importUpsert(
+  p: NormalizedProduct,
+  supplier: Supplier,
+  env: WriteEnv,
+  resolved: { categoryId: number; status: Parameters<typeof computeImportTags>[0]['status']; hydraNum: string | null },
+  existing: ExistingRecord | undefined,
+  size: { keys: SizeFieldKeys | null; inheritTags?: readonly string[] } = { keys: null },
+) {
+  const tags = mergeImportTags(upsertBaseTags(existing?.tags, p.size ? size.inheritTags : undefined), computeImportTags(resolved));
+  const extraText = sizeTextFields(p, size.keys, existing?.textFields);
+  const identity = {
+    ...recordIdentity(supplier, p.connector_sku, p.features, existing),
+    ean: eanForUpsert(p.ean, existing?.ean),
+    weight: existing?.weight,
+    ...(Object.keys(extraText).length ? { extraText } : {}),
+  };
+  const margin = chooseMargin(existing?.marginRaw, env.markupPct);
+  const res = toBLProduct(p, env, resolved.categoryId, tags, identity, margin, { supplier, currentPrices: existing?.prices ?? {} });
+  return { ...res, tags, identity, margin };
 }
 
 // ── BL reads ──────────────────────────────────────────────────────────────────
