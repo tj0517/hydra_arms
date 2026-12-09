@@ -175,7 +175,11 @@ describe('runShopSync — variant groups (HA-3.04)', () => {
     // the same catalogue with the IDs set differs only in the two variant columns
     const on = mockDeps(catalogue(), { variantFields: ON });
     await runShopSync(on.deps);
-    const strip = (rows: ShopProductRow[]) => rows.map(({ variant_group: _g, variant_label: _l, synced_at: _s, ...rest }) => rest);
+    const strip = (rows: ShopProductRow[]) => rows.map((r) => {
+      const rest: Partial<ShopProductRow> = { ...r };
+      delete rest.variant_group; delete rest.variant_label; delete rest.synced_at;
+      return rest;
+    });
     assert.deepEqual(strip(on.written), strip(off.written));
   });
 
