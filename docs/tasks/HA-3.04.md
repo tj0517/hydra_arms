@@ -69,3 +69,6 @@ Grupa, której produkty różnią się pozwoleniem, odbiorem osobistym albo 18+,
 - 2026-10-26 tj: facety liczą karty (grupy); wariant jako parametr na stronie grupy, canonical = strona grupy.
 - 2026-10-26 tj (plan po audycie HA-2.37): zamówienie i BL zawsze na konkretny produkt; grupa mieszająca pozwolenie / odbiór / 18+ nie jest grupowana. Dane do testów na prod pojawią się po HA-3.02.
 - 2026-12-09 tj: ID pól wariantów dla syncu sklepu z env Vercela (A); kryterium czasu listingu (A); model Opus high
+- 2026-12-09 tj: diff migracji 021 zatwierdzony (kolumny + indeks częściowy, `shop_listing` z kartami grup, `shop_tree` liczy karty) — zastosować tylko lokalnie.
+- 2026-12-09 tj D1 = A: strona grupy `/sklep/grupa/<klucz grupy>?wariant=<id produktu>`, canonical bez `?wariant`; `/sklep/<id>` produktu z grupy → 307 na stronę grupy z tym wariantem. Klucz grupy w URL musi być bezpieczny (kodowany albo odrzucany/flagowany w syncu — wartości z panelu mogą mieć spacje i polskie litery); nigdy 500. Nieznany albo rozwiązany klucz → 404, test Playwright.
+- 2026-12-09 tj D2 = A: bezpiecznik grup mieszanych tylko w syncu; bez dodatkowego kroku w `shop_listing` / `shop_tree`.
