@@ -1,7 +1,7 @@
 ---
 id: HA-3.03
 title: Warianty C3 — kandydaci na grupy wariantów z osobnych produktów: CSV do przeglądu, zapis pól Grupa/Wariant po zatwierdzeniu
-status: review
+status: done
 difficulty: M
 model: claude-opus-5-5
 model_approved: null
@@ -77,3 +77,6 @@ Sukces:
 - 2026-12-09 agent — zrobione: `ungroupedVariantCandidates` + `isAlreadyGrouped` w `xml-integration/import-audit.ts` (audyt E i skrypt; `effectivePermit` / `sectionOf` / `pickupOf` przeniesione tam bez zmian); audyt E dostaje tylko linię „już zgrupowane: N rekordów / M grup”. `scripts/audit-import.ts` eksportuje `loadAuditContext` i `variantCandidateItems` (D1 A), `main()` tylko przy uruchomieniu jako audyt. `xml-integration/variant-candidates.ts`: slug `g-…` (≤ 64 znaki, hash przy obcięciu/kolizji), etykieta, wiersze CSV, odczyt CSV (`,` albo `;`), walidacja `planWrites` (D2), payload. `scripts/variant-candidates.ts` (odczyt), `scripts/variant-groups-write.ts` (`--dry-run` / `--write` + `assertExternalProd`, `--group=<slug>`, odczyt po zapisie), `scripts/lib/variantRecords.ts` (odczyt BL przez `readonly.ts`). Instrukcja i komendy: `docs/ops/serwer-importu.md` „Warianty z osobnych produktów (HA-3.03)”.
 - 2026-12-09 agent — dowody: `npm run test:unit` 502/504 (2 = `prod-guard.test.ts`, czerwone też na czystym `main`, wpis w deferred); `variant-candidates.test.ts` 16/16. Red proofs: permit wyjęty z reguły mieszania → test 12 czerwony; dodatkowy klucz `sku` w payloadzie → test 14 czerwony; filtr „już zgrupowane” wyłączony → testy 1 i 2 czerwone; po przywróceniu 16/16. Audyt w trybie mock (`BASELINKER_MOCK=true`, próbki repo) na `main` i na gałęzi: `raport.md` identyczny poza znacznikiem czasu, commitem i nową linią „już zgrupowane”; log przebiegu identyczny. Hook blokuje `variant-groups-write.ts --dry-run` (sprawdzone).
 - 2026-12-09 agent — nie uruchamiane tutaj: CSV i audyt E na katalogu 119068 (porównanie liczb), dry-run zapisu, zapis — komendy w `docs/ops/serwer-importu.md`, kroki 1–7.
+- 2026-12-09 tj: odbiór PR #79 — udowodnione: ta sama funkcja w audycie E i skrypcie (import + test), walidacja zapisu (16/16 testów), 3 red proofy (grupa mieszana, payload tylko 2 pola, filtr już zgrupowanych); serwer 2026-12-09, kopia gałęzi f481a9d: audyt E i CSV zgodne — 250 grup / 641 rekordów, już zgrupowane 0/0, mieszane 0, 0 kluczy w logach; `--write` bez HA_ALLOW_PROD → [prod-guard] Refused, exit 1 (red proof bezpiecznika na serwerze). Model: Opus high.
+- 2026-12-09 tj: kryterium dry-runu przeniesione — warunek pierwszego zapisu, nie merge'u: dry-run na CSV zatwierdzonym przez klienta, potem zapis jednej grupy (--group) i kontrola w panelu (nazwa, cena, „Marża %”).
+- 2026-12-09 tj: do sprawdzenia po pierwszej nocy z polami HA-3.02: audyt E — „już zgrupowane” ≈ rekordy rozmiarów, liczba grup kandydatów bez wzrostu.
