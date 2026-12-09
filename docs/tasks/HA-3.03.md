@@ -69,3 +69,8 @@ Sukces:
 - 2026-10-26 tj (plan po audycie HA-2.37): kandydaci z audytu 2026-10-26 — 222 grupy / 567 rekordów. Niezależne od HA-3.02 (wymaga tylko pól dodatkowych).
 - 2026-12-09 tj: kryterium zgodności CSV z audytem — B: wspólny filtr; jedna funkcja pomija rekordy z wypełnionym polem Grupa w audycie E i w skrypcie, audyt pokazuje je osobno jako już zgrupowane
 - 2026-12-09 tj: model Opus high
+- 2026-12-09 agent (claude-opus-5-5) — odczyt stanu: audyt E bierze producenta z feedów (`brandFor`); import nie zapisuje producenta do BL (Sharg/Spechurt bez pola, Kolba tylko przy atrybucie „Producent”), więc skrypt czytający sam BL grupowałby inaczej niż audyt.
+- 2026-12-09 tj — D1: A — kod ładowania audytu (BL + feedy) eksportowany bez zmiany zachowania; osobny skrypt kandydatów go używa, więc grupy i slugi zgodne z audytem E z konstrukcji.
+- 2026-12-09 tj — D2: (i) — błąd walidacji dowolnego wiersza przy zapisie odrzuca całą grupę; raport podaje wiersz i powód.
+- 2026-12-09 tj — bramka hooka: zatwierdzona jedna linia `"variant-groups-write.ts"` w `WRITE_SCRIPTS`; skrypt kandydatów (tylko odczyt) poza listą.
+- 2026-12-09 tj — pierwszy zapis na żywo: jedna grupa (`--group=<slug>`), potem sprawdzenie w panelu nazwy, ceny i „Marża %”, dopiero potem pełny przebieg.
