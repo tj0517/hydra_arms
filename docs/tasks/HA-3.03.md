@@ -1,7 +1,7 @@
 ---
 id: HA-3.03
 title: Warianty C3 — kandydaci na grupy wariantów z osobnych produktów: CSV do przeglądu, zapis pól Grupa/Wariant po zatwierdzeniu
-status: in_progress
+status: review
 difficulty: M
 model: claude-opus-5-5
 model_approved: null
@@ -12,7 +12,7 @@ depends_on: [HA-2.37]
 blocked_by_questions: []
 touches_db: false
 touches_prod: true
-pr: null
+pr: 79
 ---
 
 ## Cel
