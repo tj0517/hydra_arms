@@ -7,6 +7,8 @@ import { isSyncAuthorized, isCronAuthorized } from '@/lib/apiAuth';
 import { runShopSync } from '@/lib/shop/shopSync';
 import { alertSafe, buildSyncFailureAlert } from '@/lib/alerts/opsAlert';
 import { sendOpsAlert } from '@/lib/email/opsAlert';
+import { loadSizeFieldConfig } from '../../../../../xml-integration/variant-fields';
+import type { ProductType } from '@/lib/supabase/types';
 
 // Full BL→Supabase sync can take a while on large catalogues
 export const maxDuration = 300;
@@ -44,6 +46,20 @@ async function runSync() {
         .from('shop_products')
         .upsert(rows, { onConflict: 'id', ignoreDuplicates: false });
       return error ? error.message : null;
+    },
+    // HA-3.04: same two field IDs and parser as the import (both or none; one set → refused)
+    variantFields: loadSizeFieldConfig(process.env),
+    readProductTypes: async (ids) => {
+      const out = new Map<number, ProductType>();
+      for (let i = 0; i < ids.length; i += 500) {
+        const { data, error } = await supabase
+          .from('shop_products')
+          .select('id, product_type')
+          .in('id', ids.slice(i, i + 500));
+        if (error) return error.message;
+        for (const r of data ?? []) out.set(r.id, r.product_type);
+      }
+      return out;
     },
     revalidate: () => revalidateTag(SHOP_CACHE_TAG, 'max'),
     // HA-3.01: a failed sync e-mails ALERT_EMAIL_TO (mock mode: counted only)

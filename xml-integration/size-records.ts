@@ -34,38 +34,9 @@ import { IMPORT_OWNED_TAGS } from './import-tags';
 import { readMarginRaw } from './margin';
 import { redactSecrets } from './import-audit';
 
-export const VARIANT_GROUP_ENV = 'BASELINKER_EXTRA_FIELD_VARIANT_GROUP';
-export const VARIANT_LABEL_ENV = 'BASELINKER_EXTRA_FIELD_VARIANT_LABEL';
-
-/** `text_fields` keys of the two fields, e.g. `extra_field_201`. */
-export interface SizeFieldKeys {
-  group: string;
-  label: string;
-}
-
-export type SizeFieldConfig =
-  | { kind: 'off' }
-  | { kind: 'on'; keys: SizeFieldKeys }
-  | { kind: 'invalid'; message: string };
-
-const fieldKey = (v: string): string | null => {
-  const m = /^(?:extra_field_)?(\d+)$/.exec(v);
-  return m ? `extra_field_${m[1]}` : null;
-};
-
-/** Both IDs or none; one set, a malformed or a shared ID → invalid (the run stops, nothing guessed). */
-export function loadSizeFieldConfig(env: Readonly<Record<string, string | undefined>>): SizeFieldConfig {
-  const g = (env[VARIANT_GROUP_ENV] ?? '').trim();
-  const l = (env[VARIANT_LABEL_ENV] ?? '').trim();
-  if (!g && !l) return { kind: 'off' };
-  if (!g || !l) return { kind: 'invalid', message: `${VARIANT_GROUP_ENV} and ${VARIANT_LABEL_ENV} must be set together (now only ${g ? VARIANT_GROUP_ENV : VARIANT_LABEL_ENV})` };
-  const group = fieldKey(g);
-  const label = fieldKey(l);
-  if (!group) return { kind: 'invalid', message: `${VARIANT_GROUP_ENV}="${g}" is not a BL extra field ID (expected a number, e.g. 201)` };
-  if (!label) return { kind: 'invalid', message: `${VARIANT_LABEL_ENV}="${l}" is not a BL extra field ID (expected a number, e.g. 202)` };
-  if (group === label) return { kind: 'invalid', message: `${VARIANT_GROUP_ENV} and ${VARIANT_LABEL_ENV} point at the same field (${group})` };
-  return { kind: 'on', keys: { group, label } };
-}
+// Field IDs and their parser live in variant-fields.ts (shared with the shop sync, HA-3.04).
+export { VARIANT_GROUP_ENV, VARIANT_LABEL_ENV, loadSizeFieldConfig, type SizeFieldKeys, type SizeFieldConfig } from './variant-fields';
+import { VARIANT_GROUP_ENV, VARIANT_LABEL_ENV, type SizeFieldKeys } from './variant-fields';
 
 // ── Splitting ─────────────────────────────────────────────────────────────────
 

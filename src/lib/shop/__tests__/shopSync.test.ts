@@ -9,6 +9,8 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import type { BLCategory, BLProductDetail } from '../../baselinker/types';
 import { runShopSync, type ShopProductRow, type ShopSyncDeps } from '../shopSync';
+import { loadSizeFieldConfig } from '../../../../xml-integration/variant-fields';
+import type { ProductType } from '../../supabase/types';
 import { TAG_PRICE_REVIEW, isPublishable } from '../publishGate';
 import { buildSyncFailureAlert, deliverOpsAlert, getOpsAlertMockCount, resetOpsAlertMockCount, type DeliverDeps } from '../../alerts/opsAlert';
 
@@ -30,17 +32,20 @@ function product(id: number, tags: string[], price: number): BLProductDetail {
 function mockDeps(catalogue: Record<string, BLProductDetail>, over: Partial<ShopSyncDeps> = {}) {
   const written: ShopProductRow[] = [];
   let revalidated = 0;
+  let categoriesWritten = 0;
   const deps: ShopSyncDeps = {
     inventoryId: 119068,
     getCategories: async () => CATS,
     getProductsList: async (_inv, page) => (page === 1 ? Object.fromEntries(Object.keys(catalogue).map((id) => [id, {}])) : {}),
     getProductsData: async (_inv, ids) => Object.fromEntries(ids.filter((id) => catalogue[id]).map((id) => [id, catalogue[id]])),
-    upsertCategories: async () => null,
+    upsertCategories: async () => { categoriesWritten++; return null; },
     upsertProducts: async (rows) => { written.push(...rows); return null; },
     revalidate: () => { revalidated++; },
+    variantFields: { kind: 'off' },
+    readProductTypes: async () => new Map(),
     ...over,
   };
-  return { deps, written, revalidated: () => revalidated };
+  return { deps, written, revalidated: () => revalidated, categoriesWritten: () => categoriesWritten };
 }
 
 const activeById = (rows: ShopProductRow[]) => Object.fromEntries(rows.map((r) => [r.id, r.is_active]));
@@ -127,5 +132,108 @@ describe('runShopSync — alert on failure (HA-3.01)', () => {
     assert.equal(await deliverOpsAlert(buildSyncFailureAlert('x'), { ...ok, send: async () => ({ error: { message: 'domain not verified' } }) }), 'failed');
     assert.equal(await deliverOpsAlert(buildSyncFailureAlert('x'), { ...ok, send: async () => { throw new Error('network down'); } }), 'failed');
     assert.equal(warnings.length, 2);
+  });
+});
+
+// ── HA-3.04: variant groups from the BL extra fields ─────────────────────────
+
+const CATS_V: BLCategory[] = [
+  ...CATS,
+  { category_id: 20, name: '01. Broń palna', parent_id: 0 },
+  { category_id: 21, name: 'Karabinki', parent_id: 20 },
+];
+const ON = loadSizeFieldConfig({ BASELINKER_EXTRA_FIELD_VARIANT_GROUP: '201', BASELINKER_EXTRA_FIELD_VARIANT_LABEL: '202' });
+
+function variant(id: number, group: string | null, label: string | null, opts: { tags?: string[]; category?: number; langSuffix?: boolean } = {}): BLProductDetail {
+  const p = product(id, opts.tags ?? ['approved'], 100 + id);
+  const tf: Record<string, unknown> = { name: `Produkt ${id}` };
+  const sfx = opts.langSuffix ? '|pl' : '';
+  if (group !== null) tf[`extra_field_201${sfx}`] = group;
+  if (label !== null) tf[`extra_field_202${sfx}`] = label;
+  return { ...p, category_id: opts.category ?? 11, text_fields: tf } as unknown as BLProductDetail;
+}
+
+const groupOf = (rows: ShopProductRow[]) => Object.fromEntries(rows.map((r) => [r.id, r.variant_group]));
+
+describe('runShopSync — variant groups (HA-3.04)', () => {
+  const catalogue = () => ({
+    '1': variant(1, 'sharg-100', 'S'),
+    '2': variant(2, ' sharg-100 ', 'M', { langSuffix: true }),
+    '3': variant(3, 'sharg-100', 'L'),
+    '4': variant(4, null, null),
+    '5': variant(5, 'mixed-permit', '4,5 mm'),
+    '6': variant(6, 'mixed-permit', '5,5 mm', { tags: ['approved', 'permit'] }),
+  });
+
+  test('both IDs unset → every row has variant_group/label null, other columns as before', async () => {
+    const off = mockDeps(catalogue());
+    const res = await runShopSync(off.deps);
+    assert.equal(res.ok, true);
+    assert.deepEqual(groupOf(off.written), { 1: null, 2: null, 3: null, 4: null, 5: null, 6: null });
+    assert.ok(off.written.every((r) => r.variant_label === null));
+    assert.ok(res.log.some((l) => l.startsWith('variant groups: off')));
+    // the same catalogue with the IDs set differs only in the two variant columns
+    const on = mockDeps(catalogue(), { variantFields: ON });
+    await runShopSync(on.deps);
+    const strip = (rows: ShopProductRow[]) => rows.map(({ variant_group: _g, variant_label: _l, synced_at: _s, ...rest }) => rest);
+    assert.deepEqual(strip(on.written), strip(off.written));
+  });
+
+  test('exactly one ID set → the sync refuses before any write (red proof: env)', async () => {
+    for (const env of [{ BASELINKER_EXTRA_FIELD_VARIANT_GROUP: '201' }, { BASELINKER_EXTRA_FIELD_VARIANT_LABEL: '202' }, { BASELINKER_EXTRA_FIELD_VARIANT_GROUP: '201', BASELINKER_EXTRA_FIELD_VARIANT_LABEL: 'x' }]) {
+      const m = mockDeps(catalogue(), { variantFields: loadSizeFieldConfig(env) });
+      const res = await runShopSync(m.deps);
+      assert.equal(res.ok, false, JSON.stringify(env));
+      if (!res.ok) assert.match(res.error, /^Variant fields: BASELINKER_EXTRA_FIELD_VARIANT_/);
+      assert.equal(m.written.length, 0);
+      assert.equal(m.categoriesWritten(), 0);
+      assert.equal(m.revalidated(), 0);
+    }
+  });
+
+  test('both set → group and label from text_fields (trimmed, language-suffixed key read too)', async () => {
+    const m = mockDeps(catalogue(), { variantFields: ON });
+    const res = await runShopSync(m.deps);
+    assert.equal(res.ok, true);
+    const byId = Object.fromEntries(m.written.map((r) => [r.id, [r.variant_group, r.variant_label]]));
+    assert.deepEqual(byId[1], ['sharg-100', 'S']);
+    assert.deepEqual(byId[2], ['sharg-100', 'M']);
+    assert.deepEqual(byId[3], ['sharg-100', 'L']);
+    assert.deepEqual(byId[4], [null, null]);
+  });
+
+  test('mixed-group safeguard: permit / no permit → all products of the group ungrouped, warning names group and ids (red proof: safeguard)', async () => {
+    const m = mockDeps(catalogue(), { variantFields: ON });
+    const res = await runShopSync(m.deps);
+    assert.equal(res.ok, true);
+    assert.deepEqual(groupOf(m.written), { 1: 'sharg-100', 2: 'sharg-100', 3: 'sharg-100', 4: null, 5: null, 6: null });
+    assert.ok(res.log.some((l) => l.startsWith('warning: variant group "mixed-permit" mixed (requires_license, pickup_only, age_min) → not grouped; products 5, 6')), res.log.join('\n'));
+    assert.ok(res.log.includes('variant groups: 1 grouped (3 products), 1 mixed → not grouped'), res.log.join('\n'));
+  });
+
+  test('mixed by age_18 only, by section 01/02 only, by admin product_type only → each ungrouped', async () => {
+    const cases: Array<[string, Record<string, BLProductDetail>, Map<number, ProductType>]> = [
+      ['age_min', { '7': variant(7, 'g-a', 'A'), '8': variant(8, 'g-a', 'B', { tags: ['approved', 'age_18'] }) }, new Map()],
+      ['section 01/02', { '7': variant(7, 'g-a', 'A'), '8': variant(8, 'g-a', 'B', { category: 21 }) }, new Map()],
+      ['pickup_only', { '7': variant(7, 'g-a', 'A'), '8': variant(8, 'g-a', 'B') }, new Map<number, ProductType>([[8, 'pickup_only']])],
+    ];
+    for (const [what, cat, types] of cases) {
+      const m = mockDeps(cat, { variantFields: ON, getCategories: async () => CATS_V, readProductTypes: async () => types });
+      const res = await runShopSync(m.deps);
+      assert.equal(res.ok, true);
+      assert.deepEqual(groupOf(m.written), { 7: null, 8: null }, what);
+      assert.ok(res.log.some((l) => l.includes('variant group "g-a" mixed') && l.includes(what)), `${what}: ${res.log.join(' | ')}`);
+    }
+  });
+
+  test('a homogeneous permit group stays grouped; product_type read failure stops the sync before writes', async () => {
+    const cat = { '7': variant(7, 'g-p', 'A', { tags: ['approved', 'permit'] }), '8': variant(8, 'g-p', 'B', { tags: ['approved', 'permit'] }) };
+    const ok = mockDeps(cat, { variantFields: ON });
+    await runShopSync(ok.deps);
+    assert.deepEqual(groupOf(ok.written), { 7: 'g-p', 8: 'g-p' });
+    const bad = mockDeps(cat, { variantFields: ON, readProductTypes: async () => 'boom' });
+    const res = await runShopSync(bad.deps);
+    assert.equal(res.ok, false);
+    assert.equal(bad.written.length, 0);
   });
 });

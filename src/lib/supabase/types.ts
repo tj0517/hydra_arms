@@ -86,6 +86,10 @@ export interface Database {
           brand: string | null;
           // ── Listing (migration 019) — GENERATED, mirror of mustPickup() ──
           pickup_only: boolean;
+          /** HA-3.04 (migration 021): BL extra field „Grupa wariantów”; null = not grouped (or mixed group) */
+          variant_group: string | null;
+          /** HA-3.04: BL extra field „Wariant” — the picker label */
+          variant_label: string | null;
         };
         Insert: {
           id: number;
@@ -131,6 +135,8 @@ export interface Database {
           shipping_class?: string;
           brand?: string | null;
           pickup_only?: never;
+          variant_group?: string | null;
+          variant_label?: string | null;
         };
         Update: {
           id?: number;
@@ -176,6 +182,8 @@ export interface Database {
           shipping_class?: string;
           brand?: string | null;
           pickup_only?: never;
+          variant_group?: string | null;
+          variant_label?: string | null;
         };
         Relationships: [];
       };
