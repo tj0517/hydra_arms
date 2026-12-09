@@ -1,12 +1,12 @@
 ---
 id: HA-3.04
 title: Warianty C2 — sklep: jedna karta na grupę wariantów („od X zł”), wybór wariantu na stronie produktu, bezpiecznik dla grup mieszanych
-status: todo
+status: in_progress
 difficulty: L
 model: claude-opus-5-5
 model_approved: null
 effort: high
-branch: null
+branch: feat/ha-3.04-shop-variant-groups
 due: null
 depends_on: [HA-3.02]
 blocked_by_questions: []
@@ -16,7 +16,7 @@ pr: null
 ---
 
 ## Cel
-Po HA-2.40 i HA-2.41 produkty BL niosą pola „Grupa wariantów” i „Wariant”. Sklep o nich nie wie: każdy rozmiar to osobna karta na liście.
+Po HA-3.02 i HA-3.03 produkty BL niosą pola „Grupa wariantów” i „Wariant”. Sklep o nich nie wie: każdy rozmiar to osobna karta na liście.
 
 Sukces:
 - listing zwija grupę do jednej karty z ceną „od X zł” i łącznym stanem;
@@ -48,11 +48,12 @@ Grupa, której produkty różnią się pozwoleniem, odbiorem osobistym albo 18+,
 - koszyk i zamówienie zawierają `product_id` wybranego wariantu, payload BL na konkretny produkt — **jak sprawdzić:** test checkoutu na lokalnym stacku (mock BL)
 - filtry (facety), wyszukiwarka i paginacja liczą karty (grupy), nie produkty — **jak sprawdzić:** test Playwright
 - migracja: `npm run db:reset` czysto, diff migracji pokazany przed zatwierdzeniem; `npx tsc --noEmit`, `npm run lint`, `npm run test:shop:local` zielone — **jak sprawdzić:** wklejone podsumowania
+- czas listingu (tj 2026-12-09): drugie wywołanie `shop_listing` w sesji, na lokalnym seedzie z co najmniej kilkoma tysiącami aktywnych produktów (w tym grupami), jest wolniejsze o najwyżej ~20% niż na `main` przy tym samym seedzie i parametrach; odnotowany każdy `external merge` / zapis na dysk — **jak sprawdzić:** `EXPLAIN (ANALYZE, BUFFERS)` + czasy przed/po, wklejone
 
 ## Poza zakresem
-- import rozmiarów do BL → HA-2.40; kandydaci z osobnych produktów → HA-2.41
+- import rozmiarów do BL → HA-3.02; kandydaci z osobnych produktów → HA-3.03
 - prawdziwe warianty BL (`parent_id`)
-- migracja na prod — `supabase db push` przez tj po merge'u
+- migracja na prod — tj w SQL Editor przed merge'em
 - zmiany w checkoucie poza nazwą pozycji (model zamówienia bez zmian)
 
 ## Bramki STOP
@@ -61,9 +62,10 @@ Grupa, której produkty różnią się pozwoleniem, odbiorem osobistym albo 18+,
 
 ## Kontekst
 - `src/app/api/shop/sync/route.ts`, `supabase/migrations/019_shop_listing.sql`, `020_shop_listing_narrow.sql`, `src/lib/shop/listing.ts`, `src/app/(main)/sklep/`, `src/lib/shop/permitFlags.ts`, `src/lib/shop/cartAnalysis.ts`, `src/lib/shop/shopCache.ts`
-- `docs/tasks/HA-2.34.md`, `HA-2.35.md` (listing w Postgresie), `HA-2.31.md` (karta produktu), `HA-2.40.md`, `HA-2.41.md`
+- `docs/tasks/HA-2.34.md`, `HA-2.35.md` (listing w Postgresie), `HA-2.31.md` (karta produktu), `HA-3.02.md`, `HA-3.03.md`
 
 ## Notatki z realizacji
 - 2026-12-08 tj: dawniej HA-2.42
 - 2026-10-26 tj: facety liczą karty (grupy); wariant jako parametr na stronie grupy, canonical = strona grupy.
-- 2026-10-26 tj (plan po audycie HA-2.37): zamówienie i BL zawsze na konkretny produkt; grupa mieszająca pozwolenie / odbiór / 18+ nie jest grupowana. Dane do testów na prod pojawią się po HA-2.40.
+- 2026-10-26 tj (plan po audycie HA-2.37): zamówienie i BL zawsze na konkretny produkt; grupa mieszająca pozwolenie / odbiór / 18+ nie jest grupowana. Dane do testów na prod pojawią się po HA-3.02.
+- 2026-12-09 tj: ID pól wariantów dla syncu sklepu z env Vercela (A); kryterium czasu listingu (A); model Opus high
