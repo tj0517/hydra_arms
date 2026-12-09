@@ -28,6 +28,7 @@ WRITE_SCRIPTS=(
   "seed-categories.ts"
   "seed-products.ts"
   "supabase-to-baselinker.ts"
+  "variant-groups-write.ts"
   "xml-to-baselinker.ts"
 )
 
