@@ -1,7 +1,7 @@
 ---
 id: HA-3.11
 title: Wygląd sklepu — ekran ładowania, nagłówek, układ kasy
-status: in_progress
+status: review
 difficulty: M
 model: claude-opus-5-5
 effort: medium
@@ -24,11 +24,11 @@ Klient ogląda sklep na prezentacji 18.12.2026. Ekran ładowania przeszkadza w z
 - Cała reszta wygląda tak jak dziś.
 
 ## Zakres
-- [ ] stan obecny: zrzuty nagłówka, kasy i strony produktu przy 1068 px
-- [ ] ekran ładowania zależny od ścieżki, decyzja w renderze (nie w efekcie), żeby nie mignął z HTML serwera; strony czekające na `loadingDone` / `loading-active` działają dalej
-- [ ] nagłówek: zmierzona szerokość, przy której nagłówek sklepu mieści się w jednej linii (wylogowany i zalogowany); linki, wyszukiwarka, ikona menu i panel mobilny przełączają się w tym samym punkcie; strony firmowe zostają przy swoim
-- [ ] kasa: linie ramki, „PLN”, miejsce na przyklejone elementy; pozostałe strony /sklep i /konto sprawdzone pod kątem tej samej przyczyny
-- [ ] testy do każdej zmiany
+- [x] stan obecny: zrzuty nagłówka, kasy i strony produktu przy 1068 px
+- [x] ekran ładowania zależny od ścieżki, decyzja w renderze (nie w efekcie), żeby nie mignął z HTML serwera; strony czekające na `loadingDone` / `loading-active` działają dalej
+- [x] nagłówek: zmierzona szerokość, przy której nagłówek sklepu mieści się w jednej linii (wylogowany i zalogowany); linki, wyszukiwarka, ikona menu i panel mobilny przełączają się w tym samym punkcie; strony firmowe zostają przy swoim
+- [x] kasa: linie ramki, „PLN”, miejsce na przyklejone elementy; pozostałe strony /sklep i /konto sprawdzone pod kątem tej samej przyczyny
+- [x] testy do każdej zmiany
 
 ## Gotowe, gdy
 - ekranu ładowania nie ma na /sklep, stronie produktu, /sklep/zamowienie, stronie zamówienia i /konto/login; jest na / i /uslugi — **jak sprawdzić:** test, także na HTML z serwera; red proof: test pada przed zmianą
@@ -63,6 +63,7 @@ Klient ogląda sklep na prezentacji 18.12.2026. Ekran ładowania przeszkadza w z
 - 2026-12-17 · błąd znaleziony przez CI po pierwszej wersji: przy pełnym wczytaniu strony firmowej ze sklepu ekran ładowania migał ok. 90 ms (styl w elemencie wygrywał z regułą CSS); poprawione w cbd2bf1
 - 2026-12-17 tj: wygląd zaakceptowany (be9fa0c sprawdzone przez tj). Jeszcze jedna poprawka w tym zadaniu: strona produktu na telefonie szersza niż ekran (375 px, /sklep/710608273: 475 px) — długie nazwy w okruszkach mają się zawijać, bez ukrywania przez overflow-x; potem merge do `demo` bez ponownego podglądu
 - 2026-12-17 · skan przed poprawką (9 stron produktów i 3 działy, 320/375/768 px): stronę poszerzały wyłącznie linki okruszków, do 477 px; 768 px i działy w porządku. Na produkcji nie ma jeszcze grup wariantów, więc ich stronę sprawdza test w CI
+- 2026-12-17 · red proof: 74a11c1 (same testy) — padło wszystkie 10 pierwszych testów `shop-layout.spec.ts`; 7948540 — padły oba testy okruszków (477 zamiast 320 px). Po poprawkach 196d987: `ci` i `shop-tests` zielone, 390 testów. Scalone do `demo` (b684814)
 
 ## Decyzje techniczne
 - 2026-12-17 · nagłówek sklepu przełącza się w jednym punkcie 1240 px (`--breakpoint-shopnav`) dla wylogowanych i zalogowanych · wylogowany zestaw potrzebuje ok. 1220 px, zapas na inne czcionki systemowe; jeden punkt = brak przeskoku po wczytaniu sesji · odrzucone: `xl` (1280 — zwijałby okna, w których wszystko się mieści), osobny punkt dla zalogowanych, mierzenie w JS
