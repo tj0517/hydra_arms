@@ -1,6 +1,7 @@
 import 'server-only'
 import { timingSafeEqual } from 'crypto'
 import { getP24Mode, assertCrcKeySet } from './mode'
+import { interpretLookup, type LookupResult } from './paymentState'
 export type { P24Mode } from './mode'
 export { getP24Mode }
 import {
@@ -211,4 +212,31 @@ export async function verifyTransaction(
   })
 
   return res.ok
+}
+
+/**
+ * Ask P24 whether a payment was made for this sessionId (HA-3.05). Read-only and informational:
+ * it picks the screen the customer sees and must never be used to mark an order paid.
+ * Never throws — anything that is not a clear answer is 'unknown'.
+ */
+export async function lookupTransaction(sessionId: string): Promise<LookupResult> {
+  const mode = getP24Mode()
+  // Mock: paying calls notify synchronously, so an attempt still 'registered' was not paid.
+  // Disabled: there is no gateway the customer could have paid through.
+  if (mode === 'mock' || mode === 'disabled') return 'not_paid'
+
+  try {
+    const res = await fetch(`${p24BaseUrl()}/transaction/by/sessionId/${encodeURIComponent(sessionId)}`, {
+      headers: { 'Authorization': p24BasicAuth() },
+      cache: 'no-store',
+      signal: AbortSignal.timeout(4000),
+    })
+    // The body holds the payer's personal data — read the status, never log or return the rest.
+    const result = interpretLookup(res.status, await res.json().catch(() => null))
+    if (result === 'unknown') console.warn(`[p24/lookup] no clear answer: http=${res.status}`)
+    return result
+  } catch (err) {
+    console.warn(`[p24/lookup] request failed: ${err instanceof Error ? err.name : 'unknown error'}`)
+    return 'unknown'
+  }
 }

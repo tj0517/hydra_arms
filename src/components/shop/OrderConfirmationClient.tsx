@@ -1,9 +1,10 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
+import type { PaymentState } from '@/lib/p24/paymentState'
 import { isShippingMethod, SHIPPING_METHOD_LABELS } from '@/lib/shop/shipping'
 
 interface OrderData {
@@ -26,7 +27,17 @@ interface OrderData {
     product_snapshot: { name?: string; sku?: string; images?: Record<string, string> } | null
   }[]
   related_order: { id: string; fulfillment_route: string | null } | null
+  /** Decided by the server (HA-3.05); null = display does not depend on the payment */
+  payment_state: PaymentState | null
 }
+
+// Refreshing while the payment is not confirmed: every 3 s for 30 s, then every 10 s, up to 5 min.
+const FAST_MS = 3_000
+const SLOW_MS = 10_000
+const SLOW_AFTER_MS = 30_000
+const STOP_AFTER_MS = 300_000
+// P24 may register a payment a moment after the customer is back, so one "not paid" is not enough.
+const UNPAID_READS = 2
 
 const fmt = (n: number) =>
   new Intl.NumberFormat('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n)
@@ -38,19 +49,63 @@ export default function OrderConfirmationClient({ orderId }: { orderId: string }
   const [error, setError] = useState(false)
   const [isLoggedIn, setIsLoggedIn] = useState(false)
   const [retrying, setRetrying] = useState(false)
+  const [unpaidConfirmed, setUnpaidConfirmed] = useState(false)
+  const [takingLong, setTakingLong] = useState(false)
+
+  const watchOrder = useCallback(() => {
+    const startedAt = Date.now()
+    let timer: ReturnType<typeof setTimeout> | undefined
+    let stopped = false
+    let loaded = false
+    let unpaidReads = 0
+
+    const read = async () => {
+      let state: PaymentState | null | undefined
+      try {
+        const res = await fetch(`/api/shop/orders/${orderId}`, { cache: 'no-store' })
+        if (!res.ok) throw new Error()
+        const data: OrderData = await res.json()
+        if (stopped) return
+        state = data.payment_state
+        loaded = true
+        unpaidReads = state === 'unpaid' ? unpaidReads + 1 : 0
+        setOrder(data)
+        setUnpaidConfirmed(unpaidReads >= UNPAID_READS)
+      } catch {
+        if (stopped) return
+        // A failed refresh keeps what is already on the screen; only the first read can fail the page.
+        if (!loaded) {
+          setError(true)
+          setLoading(false)
+          return
+        }
+      }
+      setLoading(false)
+
+      const elapsed = Date.now() - startedAt
+      setTakingLong(elapsed >= SLOW_AFTER_MS)
+      if (state === 'paid' || state === null || elapsed >= STOP_AFTER_MS) return
+      timer = setTimeout(read, elapsed >= SLOW_AFTER_MS ? SLOW_MS : FAST_MS)
+    }
+    void read()
+
+    return () => {
+      stopped = true
+      clearTimeout(timer)
+    }
+  }, [orderId])
 
   useEffect(() => {
-    fetch(`/api/shop/orders/${orderId}`)
-      .then(res => {
-        if (!res.ok) throw new Error()
-        return res.json()
-      })
-      .then(data => setOrder(data))
-      .catch(() => setError(true))
-      .finally(() => setLoading(false))
-
     createClient().auth.getUser().then(({ data }) => setIsLoggedIn(!!data.user))
-  }, [orderId])
+    return watchOrder()
+  }, [watchOrder])
+
+  // Browser "back" from P24 may restore this page as it was left: pay button stuck on "redirecting".
+  useEffect(() => {
+    const onPageShow = (e: PageTransitionEvent) => { if (e.persisted) setRetrying(false) }
+    window.addEventListener('pageshow', onPageShow)
+    return () => window.removeEventListener('pageshow', onPageShow)
+  }, [])
 
   if (loading) {
     return (
@@ -78,6 +133,27 @@ export default function OrderConfirmationClient({ orderId }: { orderId: string }
     )
   }
 
+  const screen = order.payment_state === null ? 'placed'
+    : order.payment_state === 'unpaid' && !unpaidConfirmed ? 'checking'
+    : order.payment_state
+
+  const payAgain = async () => {
+    setRetrying(true)
+    try {
+      const res = await fetch('/api/shop/payments/p24/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ orderId, email: order.shipping_address?.email ?? '' }),
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error ?? 'Błąd rejestracji')
+      router.push(data.payment_url)
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Błąd płatności')
+      setRetrying(false)
+    }
+  }
+
   const addr = order.shipping_address
   // HA-2.02: orders created before migration 018 have no method/cost — show the total only.
   const methodLabel = isShippingMethod(order.shipping_method) ? SHIPPING_METHOD_LABELS[order.shipping_method] : null
@@ -86,17 +162,40 @@ export default function OrderConfirmationClient({ orderId }: { orderId: string }
   return (
     <main className="min-h-screen pt-32 pb-20 px-6">
       <div className="max-w-2xl mx-auto space-y-10">
-        {/* Success banner */}
+        {/* Result banner — paid / checking / unpaid; other statuses keep the neutral one */}
         <div className="text-center space-y-4">
-          <div className="w-16 h-16 border-2 border-accent rounded-full flex items-center justify-center mx-auto">
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-accent">
-              <polyline points="20 6 9 17 4 12" />
-            </svg>
+          {screen === 'checking' && (
+            <div className="w-10 h-10 border border-white/20 border-t-accent rounded-full animate-spin mx-auto" />
+          )}
+          {(screen === 'paid' || screen === 'placed') && (
+            <div className="w-16 h-16 border-2 border-accent rounded-full flex items-center justify-center mx-auto">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-accent">
+                <polyline points="20 6 9 17 4 12" />
+              </svg>
+            </div>
+          )}
+          <div role="status" className="space-y-4">
+            <h1 className="text-2xl md:text-3xl font-bold text-white tracking-tight">
+              {screen === 'paid' && 'Płatność potwierdzona'}
+              {screen === 'checking' && (takingLong ? 'Czekamy na potwierdzenie z banku.' : 'Sprawdzamy płatność…')}
+              {screen === 'unpaid' && 'Płatność nie doszła do skutku.'}
+              {screen === 'placed' && 'Zamówienie złożone'}
+            </h1>
+            {screen === 'checking' && takingLong && <p className="text-sm text-text-dim">Wyślemy je mailem.</p>}
+            {screen === 'unpaid' && <p className="text-sm text-text-dim">Zamówienie czeka na opłacenie.</p>}
           </div>
-          <h1 className="text-2xl md:text-3xl font-bold text-white tracking-tight">Zamówienie złożone</h1>
           <p className="font-[var(--font-mono)] text-xs text-text-dim tracking-[0.15em]">
             Nr zamówienia: <span className="text-accent">{order.id.slice(0, 8).toUpperCase()}</span>
           </p>
+          {screen === 'unpaid' && (
+            <button
+              onClick={payAgain}
+              disabled={retrying}
+              className="w-full py-4 bg-accent text-black font-[var(--font-mono)] text-xs tracking-[0.2em] uppercase hover:bg-accent/90 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              {retrying ? 'PRZEKIEROWANIE...' : 'Zapłać ponownie'}
+            </button>
+          )}
         </div>
 
         {/* Split-order notice */}
@@ -219,41 +318,6 @@ export default function OrderConfirmationClient({ orderId }: { orderId: string }
             }[order.status] ?? order.status}</span>
           </div>
         </section>
-
-        {/* Pay now — shown for pending_payment orders */}
-        {order.status === 'pending_payment' && (
-          <section className="border border-yellow-500/20 bg-yellow-500/5 px-6 py-5 space-y-3">
-            <p className="font-[var(--font-mono)] text-[10px] text-yellow-400 tracking-[0.2em] uppercase">
-              Zamówienie czeka na płatność
-            </p>
-            <button
-              onClick={async () => {
-                setRetrying(true)
-                try {
-                  const addr = order.shipping_address
-                  const res = await fetch('/api/shop/payments/p24/register', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                      orderId,
-                      email: addr?.email ?? '',
-                    }),
-                  })
-                  const data = await res.json()
-                  if (!res.ok) throw new Error(data.error ?? 'Błąd rejestracji')
-                  router.push(data.payment_url)
-                } catch (err) {
-                  alert(err instanceof Error ? err.message : 'Błąd płatności')
-                  setRetrying(false)
-                }
-              }}
-              disabled={retrying}
-              className="w-full py-4 bg-accent text-black font-[var(--font-mono)] text-xs tracking-[0.2em] uppercase hover:bg-accent/90 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-            >
-              {retrying ? 'PRZEKIEROWANIE...' : 'ZAPŁAĆ TERAZ'}
-            </button>
-          </section>
-        )}
 
         <div className="flex items-center justify-center gap-4 pt-4 flex-wrap">
           <Link

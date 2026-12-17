@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
+import { getOrderPaymentState } from '@/lib/shop/orderPaymentState'
 import { ORDER_SESSION_COOKIE, parseOrderSessions, getSiblingSessionId } from '@/lib/shop/orderSession'
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -57,8 +58,10 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
       }
     }
 
+    const payment_state = await getOrderPaymentState(order.id, order.status)
+
     const { session_id: _, user_id: __, ...safeOrder } = order
-    return NextResponse.json({ ...safeOrder, items: items ?? [], related_order })
+    return NextResponse.json({ ...safeOrder, items: items ?? [], related_order, payment_state })
   } catch {
     return NextResponse.json({ error: 'Wewnętrzny błąd serwera' }, { status: 500 })
   }
