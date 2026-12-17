@@ -157,7 +157,10 @@ test.describe('shop header', () => {
     await field.press('Enter');
     await page.waitForURL(/\/sklep\?q=test/);
 
-    await page.getByRole('button', { name: 'Menu' }).click();
+    await expect(async () => {
+      await burger.click();
+      await expect(panel).toHaveCSS('opacity', '1', { timeout: 1500 });
+    }).toPass({ timeout: 20_000 });
     await panel.getByRole('link', { name: '[ Zaloguj ]' }).click();
     await page.waitForURL('**/konto/login');
   });

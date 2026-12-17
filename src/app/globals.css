@@ -415,7 +415,7 @@ html.loading-active {
 
 /* Set before first paint when the visitor comes from the shop (LoadingScreen, HA-3.11) */
 html[data-skip-loading] .ls {
-  display: none;
+  display: none !important; /* beats the inline display:flex */
 }
 
 /* content is painted beneath the solid-black .ls overlay — no visibility:hidden so LCP can be measured */
