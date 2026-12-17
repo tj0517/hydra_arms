@@ -1,7 +1,7 @@
 ---
 id: HA-3.13
 title: Pełny audyt sklepu na demo przed prezentacją dla klienta
-status: in_progress
+status: review
 difficulty: L
 model: claude-opus-5-5
 model_approved: null
@@ -12,7 +12,7 @@ depends_on: []
 blocked_by_questions: []
 touches_db: false
 touches_prod: true
-pr: null
+pr: 87
 ---
 
 ## Cel
