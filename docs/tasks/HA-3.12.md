@@ -1,7 +1,7 @@
 ---
 id: HA-3.12
 title: Czytelne e-maile o zamówieniu
-status: in_progress
+status: review
 difficulty: M
 model: claude-opus-5-5
 model_approved: null
@@ -12,7 +12,7 @@ depends_on: []
 blocked_by_questions: []
 touches_db: false
 touches_prod: false
-pr: null
+pr: 85
 ---
 
 ## Cel
