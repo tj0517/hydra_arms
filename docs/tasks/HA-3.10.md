@@ -12,7 +12,7 @@ depends_on: []
 blocked_by_questions: []
 touches_db: false
 touches_prod: false
-pr: null
+pr: https://github.com/tj0517/hydra_arms/pull/82
 ---
 
 ## Cel
@@ -72,3 +72,10 @@ Stopka każdej strony ma jedną pozycję więcej na końcu rzędu linków prawny
 
 ## Notatki z realizacji
 - 2026-12-17 tj: przed prezentacją sklepu 18.12; tor C (bez bazy)
+
+## Decyzje techniczne
+- 2026-12-17 · teksty domyślne (nazwa firmy, adresy, cztery wstępy) w `src/lib/siteDefaults.ts` · moduł już współdzielony przez stopkę i /kontakt · odrzucone: nowy osobny moduł
+- 2026-12-17 · `force-static` + `revalidate = 60` na trasie · trasy nie są domyślnie cache'owane w tej wersji Next · odrzucone: generowanie przy każdym wejściu
+- 2026-12-17 · każde zapytanie do Sanity łapane osobno; błąd = tekst domyślny tej sekcji · jeden błąd nie psuje reszty pliku · odrzucone: jedno wspólne `Promise.all` jak na stronach
+- 2026-12-17 · obecność wpisów z `latestNewsQuery` / `latestBlogQuery` (te same co strona główna, max 3 wpisy) · lżejsze, ten sam warunek · odrzucone: pełne listy wpisów
+- 2026-12-17 · pierwsze zdanie: lista polskich skrótów + pojedyncze litery nie kończą zdania · w razie wątpliwości tekst zostaje dłuższy, nie ucięty · odrzucone: cięcie na każdej kropce
