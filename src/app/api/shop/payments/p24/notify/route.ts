@@ -61,16 +61,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Unknown sessionId' }, { status: 404 })
   }
 
-  // PROBE HA-3.05 — temporary, demo branch only: hold the notification of the one test order named
-  // "Sonda" until the early verify has run. All checks above (IP, body, signature) already passed.
-  {
-    const { data: o } = await supabase.from('orders').select('is_test, shipping_address').eq('id', attempt.order_id).single()
-    if (o?.is_test && (o.shipping_address as { lastName?: string } | null)?.lastName === 'Sonda') {
-      console.log(`[probe] NOTIFICATION received, attempt=${attempt.status}`)
-      if (attempt.status === 'registered') return NextResponse.json({ error: 'Probe hold' }, { status: 503 })
-    }
-  }
-
   // 4. Idempotency for terminal states.
   //    'duplicate_rejected' — already handled, no-op
   //    'verified'           — attempt paid; call markOrderPaid again (idempotent) to recover

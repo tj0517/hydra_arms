@@ -240,23 +240,3 @@ export async function lookupTransaction(sessionId: string): Promise<LookupResult
     return 'unknown'
   }
 }
-
-// PROBE HA-3.05 — temporary, demo branch only, reverted after the test. Logs statuses, no personal data.
-export async function probeEarlyVerify(sessionId: string, amount: number, currency: string): Promise<{ ok: boolean; orderId: number } | null> {
-  const auth = { 'Authorization': p24BasicAuth() }
-  const look = await fetch(`${p24BaseUrl()}/transaction/by/sessionId/${encodeURIComponent(sessionId)}`, { headers: auth, cache: 'no-store', signal: AbortSignal.timeout(4000) })
-  const d = (await look.json().catch(() => null))?.data as { status?: unknown; orderId?: unknown; amount?: unknown; currency?: unknown } | undefined
-  console.log(`[probe] lookup http=${look.status} status=${d?.status} statusType=${typeof d?.status} orderIdType=${typeof d?.orderId} amountMatches=${Number(d?.amount) === amount} amountType=${typeof d?.amount} currency=${d?.currency}`)
-  const orderId = Number(d?.orderId)
-  if (![1, 2].includes(Number(d?.status ?? NaN)) || !Number.isSafeInteger(orderId) || orderId <= 0 || Number(d?.amount) !== amount || d?.currency !== currency) return null
-  const merchantId = parseInt(process.env.P24_MERCHANT_ID || '0', 10)
-  const posId = parseInt(process.env.P24_POS_ID || '0', 10)
-  const t0 = Date.now()
-  const res = await fetch(`${p24BaseUrl()}/transaction/verify`, {
-    method: 'PUT', headers: { ...auth, 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(8000),
-    body: JSON.stringify({ merchantId, posId, sessionId, amount, currency, orderId, sign: signVerify(sessionId, orderId, amount, currency) }),
-  })
-  const b = await res.json().catch(() => null) as { data?: { status?: unknown }; responseCode?: unknown; error?: unknown } | null
-  console.log(`[probe] EARLY VERIFY http=${res.status} result=${b?.data?.status} responseCode=${b?.responseCode} error=${JSON.stringify(b?.error ?? null)?.slice(0, 200)} ms=${Date.now() - t0}`)
-  return { ok: res.ok, orderId }
-}
