@@ -7,9 +7,9 @@ model: null
 model_approved: null
 effort: null
 branch: null
-due: null
+due: 2026-12-18
 depends_on: [HA-2.08, HA-2.20]
-blocked_by_questions: [O-09]
+blocked_by_questions: []
 touches_db: false
 touches_prod: true
 pr: null
@@ -44,4 +44,6 @@ Adapter P24 był testowany tylko na mocku. Przed startem sprzedaży musi przejś
 - `src/lib/p24/`, `docs/tasks/HA-2.03.md`, `HA-2.08.md`
 
 ## Notatki z realizacji
+- 2026-12-17 tj: dane sandboxa od klienta 16.12 (O-09). Stary panel sandbox.przelewy24.pl: merchant ID = POS ID = 407398, `P24_CRC_KEY` = „Klucz do CRC”, `P24_API_KEY` = „Klucz do raportów”; „Klucz do zamówień” nieużywany; IP w panelu = `%` (dowolne). Cel: działająca płatność sandbox na prezentacji 18.12, środowisko: Vercel Preview (zamówienia `is_test`, nie idą do BL). Tor A.
+- 2026-12-17 (Claude przez Vercel MCP, zgoda tj): env **Preview** ustawione: `P24_MODE=sandbox`, `P24_MERCHANT_ID`, `P24_POS_ID`, `P24_CRC_KEY`, `P24_API_KEY` (sensitive), `P24_NOTIFY_ALLOWED_IPS` (lista z dokumentacji P24 + DC1 91.216.191.181–185), `SHOP_MODE=verification` (zamówienia `is_test`, bez pushu do BL), `SITE_URL=https://hydra-arms-git-demo-tymon-jezionek.vercel.app` (alias gałęzi `demo`), `SHIPPING_PRICE_*` + `FREE_SHIPPING_THRESHOLD` (wartości wstępne O-10). `SUPABASE_SERVICE_ROLE_KEY` dla Preview ustawia tj. `SHOP_DISABLED` w Preview ma nieznaną wartość — agent sprawdza, czy /sklep jest widoczny na preview.
 - 2026-12-08 tj: dawniej HA-2.23
