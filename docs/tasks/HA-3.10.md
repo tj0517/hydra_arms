@@ -1,7 +1,7 @@
 ---
 id: HA-3.10
 title: llms.txt z treści strony + link w stopce
-status: in_progress
+status: review
 difficulty: S
 model: claude-opus-5-5
 model_approved: null
