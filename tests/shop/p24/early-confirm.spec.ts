@@ -199,7 +199,8 @@ test.describe('early confirmation — together with the notification', () => {
   })
 
   test('both at the same moment, 3 orders → each verified once', async ({ request }) => {
-    const orders = await Promise.all([0, 1, 2].map(() => paidAtP24(request)))
+    // One after another: parallel checkouts in one session overwrite each other's order cookie.
+    const orders = [await paidAtP24(request), await paidAtP24(request), await paidAtP24(request)]
     await Promise.all(orders.map(async ({ orderId, attempt }, i) => {
       await readOrder(request, orderId)
       await wait(4_950 + i * 50)
