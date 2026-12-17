@@ -11,7 +11,7 @@ depends_on: []
 blocked_by_questions: []
 touches_db: false
 touches_prod: false
-pr: —
+pr: https://github.com/tj0517/hydra_arms/pull/86
 ---
 
 ## Cel
@@ -56,5 +56,14 @@ Klient ogląda sklep na prezentacji 18.12.2026. Ekran ładowania przeszkadza w z
 - `src/components/shop/CheckoutClient.tsx`, `CartTrigger.tsx`, `TestModeBanner.tsx`, `src/app/globals.css` (`.lines-grid`)
 
 ## Notatki z realizacji
+- 2026-12-17 · stan przed zmianą (kod z main, 1068 px): rząd nagłówka 72 px zamiast 44, logo ściśnięte z 92 do 76 px, kasa 24–1044 px przy liniach 32–1036. Po zmianie (Preview): rząd 44 px i logo 92 px przy każdej szerokości, kasa 53–1015 px
+- 2026-12-17 · zalogowany: sprawdzone na Preview ze sztuczną sesją wpisaną tylko w przeglądarce (bez konta i bez zapisu) — przy 1024–1920 px jedna linia, od 1240 px „[ Konto ]” zamiast dwóch linków
+- 2026-12-17 · numer HA-3.12 jest na GitHubie zajęty przez maile (PR #85), a w zakresie tego zadania oznacza mapę Paczkomatów — do wyjaśnienia numeracja
 
 ## Decyzje techniczne
+- 2026-12-17 · nagłówek sklepu przełącza się w jednym punkcie 1240 px (`--breakpoint-shopnav`) dla wylogowanych i zalogowanych · wylogowany zestaw potrzebuje ok. 1220 px, zapas na inne czcionki systemowe; jeden punkt = brak przeskoku po wczytaniu sesji · odrzucone: `xl` (1280 — zwijałby okna, w których wszystko się mieści), osobny punkt dla zalogowanych, mierzenie w JS
+- 2026-12-17 · linki i logo w sklepie nie mogą się zwężać ani łamać, ustępuje tylko pole wyszukiwarki · szerokość tekstu zależy od czcionki systemu · odrzucone: sam punkt przełączenia
+- 2026-12-17 · ekran ładowania: pierwsza ścieżka w `useState`, bo layout nie odmontowuje się przy przejściach · HTML sklepu w ogóle go nie zawiera · odrzucone: sprawdzanie w efekcie (mignięcie)
+- 2026-12-17 · strona firmowa otwarta ze sklepu w nowej karcie (Regulamin w kasie): skrypt przed pierwszym malowaniem czyta `document.referrer`; dwa linki w kasie mają `rel="noopener"` bez `noreferrer` · bez ciasteczek i zapisu w przeglądarce · odrzucone: ciasteczko/sessionStorage (polityka cookies, nowa karta)
+- 2026-12-17 · miejsce na przyklejone elementy: pusty pas 80 px pod stopką, tylko w kasie, w `CartTrigger` · wyżej niż przycisk i dwuliniowy pasek · odrzucone: dopełnienie w `main` (zakryty zostawał dół stopki)
+- 2026-12-17 · lokator panelu mobilnego w `product-detail.spec.ts` zmieniony z `lg:hidden` na `shopnav:hidden` · klasa się zmieniła, asercje bez zmian · odrzucone: —
