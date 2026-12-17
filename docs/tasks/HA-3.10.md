@@ -72,6 +72,9 @@ Stopka każdej strony ma jedną pozycję więcej na końcu rzędu linków prawny
 
 ## Notatki z realizacji
 - 2026-12-17 tj: przed prezentacją sklepu 18.12; tor C (bez bazy)
+- 2026-12-17 tj: e-mail w pliku zostaje z Sanity (`siteEmails(...).biuro`); czy klient czyta tę skrzynkę — pytanie do klienta, nie blokuje (O-38)
+- 2026-12-17 tj: testy jednostkowe uruchomione poza sesją agenta na b8dffd7: `llmsTxt.test.ts` 14/14; red proof: z `hasNews`/`hasBlog` wymuszonymi na true padają 4 testy (1, 2, 5, 6)
+- 2026-12-17 tj: poprawka testu listingu a7a7894 z HA-3.09 (PR #84) wzięta do tego PR
 
 ## Decyzje techniczne
 - 2026-12-17 · teksty domyślne (nazwa firmy, adresy, cztery wstępy) w `src/lib/siteDefaults.ts` · moduł już współdzielony przez stopkę i /kontakt · odrzucone: nowy osobny moduł
