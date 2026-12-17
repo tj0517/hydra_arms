@@ -19,9 +19,9 @@ test('/llms.txt is UTF-8 plain text with an H1, a description and links', async 
 })
 
 test('footer: llms.txt is the last legal link', async ({ page }) => {
-  await page.goto('/o-nas')
+  // Not /o-nas: its random readout fails hydration, so React replaces the DOM mid-test (docs/deferred-tasks.md).
+  await page.goto('/regulamin')
   const link = page.locator('footer a[href="/llms.txt"]')
-  await link.scrollIntoViewIfNeeded()
   await expect(link).toBeVisible()
   await expect(link).toHaveText('[ llms.txt ]')
   await expect(link.locator('xpath=preceding-sibling::a[1]')).toHaveAttribute('href', '/polityka-wsk')
