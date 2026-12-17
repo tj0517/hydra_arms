@@ -24,6 +24,9 @@ async function prepare(context: BrowserContext) {
 
 const loadingSeen = (page: Page) => page.evaluate(() => (window as unknown as { __lsSeen: boolean }).__lsSeen);
 
+/** Dev-only switch in the (main) layout: shows the real test-mode banner. */
+const TEST_MODE = { 'x-ha-shop-fixture': 'test-mode-banner' };
+
 type ApiProduct = { id: number; price: number; product_type: string };
 
 async function standardProduct(request: APIRequestContext): Promise<ApiProduct> {
@@ -169,6 +172,7 @@ test.describe('shop header', () => {
 test.describe('checkout layout', () => {
   for (const width of [390, 1024, 1068, 1280]) {
     test(`${width} px: inside the frame lines, no horizontal scroll, everything can be scrolled clear`, async ({ page, request }) => {
+      await page.setExtraHTTPHeaders(TEST_MODE); // the real banner, so the room is measured with it
       await openCheckout(page, request, width);
       const layout = await page.evaluate(() => {
         const lines = document.querySelector('.lines-grid')!.getBoundingClientRect();
@@ -184,16 +188,9 @@ test.describe('checkout layout', () => {
       expect(layout.outside).toEqual([]);
       expect(layout.overflow).toBeLessThanOrEqual(0);
 
-      // The test-mode banner is off on this server: stand in for it (same box as TestModeBanner).
-      await page.evaluate(() => {
-        if (document.querySelector('[data-testid="test-mode-banner"]')) return;
-        document.body.insertAdjacentHTML('beforeend',
-          `<div data-testid="test-mode-banner" style="position:fixed;left:0;right:0;bottom:0;padding:0 16px 8px;pointer-events:none">
-             <p style="padding:6px 16px;font-size:11px;letter-spacing:.18em;text-align:center">TRYB TESTOWY — PŁATNOŚCI NIE SĄ PRAWDZIWE</p></div>`);
-      });
       // Every piece of text, field and button must have a scroll position where nothing fixed covers it.
       const neverClear = await page.evaluate(async () => {
-        const cart = [...document.querySelectorAll('button')].find(b => /KOSZYK/.test(b.textContent ?? '') && getComputedStyle(b).position === 'fixed')!;
+        const cart = document.querySelector('[data-testid="cart-trigger"]')!;
         const banner = document.querySelector('[data-testid="test-mode-banner"]')!;
         const nav = document.querySelector('nav')!;
         const left = new Set([...document.querySelectorAll('main *, footer *')].filter(el =>
@@ -224,5 +221,73 @@ test.describe('checkout layout', () => {
     const amount = new Intl.NumberFormat('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(price * 2);
     const line = page.getByTestId('checkout-line-name').locator('xpath=ancestor::li');
     await expect(line.locator('> p')).toHaveText(`${amount} PLN`);
+  });
+
+  for (const width of [375, 1280]) {
+    test(`${width} px: line prices end where the totals do, also when a long list scrolls`, async ({ page, request }) => {
+      const json = await (await request.get('/api/shop/products?in_stock=true')).json();
+      const products = (json.products as ApiProduct[]).filter(p => p.product_type === 'standard').slice(0, 10);
+      expect(products.length).toBeGreaterThanOrEqual(4);
+      await page.setViewportSize({ width, height: 400 });
+      await page.goto('/sklep', { waitUntil: 'domcontentloaded' });
+      for (const cart of [products.slice(0, 1), products]) {
+        await page.evaluate(items => localStorage.setItem('hydra-cart', JSON.stringify(items)), cart.map(product => ({ product, quantity: 1 })));
+        await page.goto('/sklep/zamowienie', { waitUntil: 'domcontentloaded' });
+        await expect(page.getByTestId('checkout-line-price')).toHaveCount(cart.length, { timeout: 30_000 });
+        const total = (await page.getByTestId('summary-total').boundingBox())!;
+        for (const price of await page.getByTestId('checkout-line-price').all()) {
+          const box = (await price.boundingBox())!;
+          expect(Math.abs(box.x + box.width - (total.x + total.width))).toBeLessThan(1);
+        }
+      }
+      const scrolled = await page.getByTestId('summary-scroll').evaluate(el => {
+        el.scrollTop = el.scrollHeight;
+        return { top: el.scrollTop, hidden: el.scrollHeight - el.clientHeight };
+      });
+      expect(scrolled.hidden).toBeGreaterThan(0);
+      expect(scrolled.top).toBeGreaterThan(0);
+    });
+  }
+});
+
+test.describe('floating cart button and test-mode banner', () => {
+  const boxes = async (page: Page) => ({
+    cart: (await page.getByTestId('cart-trigger').boundingBox())!,
+    banner: (await page.getByTestId('test-mode-banner').locator('p').boundingBox())!,
+  });
+
+  test('banner on: both fully visible and apart at every width, button clickable at 375 px', async ({ page }) => {
+    await page.setExtraHTTPHeaders(TEST_MODE);
+    await page.setViewportSize({ width: 375, height: 800 });
+    await page.goto('/sklep', { waitUntil: 'domcontentloaded' });
+    await page.getByTestId('cart-trigger').waitFor({ timeout: 20_000 });
+    for (const width of [320, 375, 390, 600, 768, 1023, 1024, 1068, 1440]) {
+      await page.setViewportSize({ width, height: 800 });
+      const { cart, banner } = await boxes(page);
+      const apart = cart.y + cart.height <= banner.y || cart.x >= banner.x + banner.width;
+      expect(apart, `no overlap at ${width}: ${JSON.stringify({ cart, banner })}`).toBe(true);
+      for (const b of [cart, banner]) {
+        expect(b.x, `left at ${width}`).toBeGreaterThanOrEqual(0);
+        expect(b.x + b.width, `right at ${width}`).toBeLessThanOrEqual(width);
+        expect(b.y + b.height, `bottom at ${width}`).toBeLessThanOrEqual(800);
+      }
+    }
+    await page.setViewportSize({ width: 375, height: 800 });
+    expect((await boxes(page)).banner.height, 'the banner wraps at 375').toBeGreaterThan(40);
+    await expect(async () => {
+      await page.getByTestId('cart-trigger').click({ timeout: 2000 });
+      await expect(page.getByText('Koszyk jest pusty').first()).toBeInViewport({ timeout: 1500 });
+    }).toPass({ timeout: 20_000 });
+  });
+
+  test('banner off: the button stays 24 px from the corner', async ({ page }) => {
+    await page.goto('/sklep', { waitUntil: 'domcontentloaded' });
+    await page.getByTestId('cart-trigger').waitFor({ timeout: 20_000 });
+    for (const width of [375, 1068, 1440]) {
+      await page.setViewportSize({ width, height: 800 });
+      const box = (await page.getByTestId('cart-trigger').boundingBox())!;
+      expect(Math.round(width - box.x - box.width)).toBe(24);
+      expect(Math.round(800 - box.y - box.height)).toBe(24);
+    }
   });
 });
