@@ -59,6 +59,8 @@ Klient ogląda sklep na prezentacji 18.12.2026. Ekran ładowania przeszkadza w z
 - 2026-12-17 · stan przed zmianą (kod z main, 1068 px): rząd nagłówka 72 px zamiast 44, logo ściśnięte z 92 do 76 px, kasa 24–1044 px przy liniach 32–1036. Po zmianie (Preview): rząd 44 px i logo 92 px przy każdej szerokości, kasa 53–1015 px
 - 2026-12-17 · zalogowany: sprawdzone na Preview ze sztuczną sesją wpisaną tylko w przeglądarce (bez konta i bez zapisu) — przy 1024–1920 px jedna linia, od 1240 px „[ Konto ]” zamiast dwóch linków
 - 2026-12-17 · numer HA-3.12 jest na GitHubie zajęty przez maile (PR #85), a w zakresie tego zadania oznacza mapę Paczkomatów — do wyjaśnienia numeracja
+- 2026-12-17 tj (Preview 868e5e5; 1068, 1440, 375 px): nagłówek, linie ramki i „PLN” są dobre. Dwie poprawki przed akceptacją wyglądu: (1) przy 375 px dwuliniowy pasek testowy zasłania „Koszyk” — oba mają być w pełni widoczne i klikalne przy każdej szerokości, bez ukrywania i zmiany tekstu; bez paska przycisk zostaje tam, gdzie dziś; (2) cena pozycji ma kończyć się równo z sumami pod nią, długa lista nadal się przewija
+- 2026-12-17 · błąd znaleziony przez CI po pierwszej wersji: przy pełnym wczytaniu strony firmowej ze sklepu ekran ładowania migał ok. 90 ms (styl w elemencie wygrywał z regułą CSS); poprawione w cbd2bf1
 
 ## Decyzje techniczne
 - 2026-12-17 · nagłówek sklepu przełącza się w jednym punkcie 1240 px (`--breakpoint-shopnav`) dla wylogowanych i zalogowanych · wylogowany zestaw potrzebuje ok. 1220 px, zapas na inne czcionki systemowe; jeden punkt = brak przeskoku po wczytaniu sesji · odrzucone: `xl` (1280 — zwijałby okna, w których wszystko się mieści), osobny punkt dla zalogowanych, mierzenie w JS
@@ -67,3 +69,7 @@ Klient ogląda sklep na prezentacji 18.12.2026. Ekran ładowania przeszkadza w z
 - 2026-12-17 · strona firmowa otwarta ze sklepu w nowej karcie (Regulamin w kasie): skrypt przed pierwszym malowaniem czyta `document.referrer`; dwa linki w kasie mają `rel="noopener"` bez `noreferrer` · bez ciasteczek i zapisu w przeglądarce · odrzucone: ciasteczko/sessionStorage (polityka cookies, nowa karta)
 - 2026-12-17 · miejsce na przyklejone elementy: pusty pas 80 px pod stopką, tylko w kasie, w `CartTrigger` · wyżej niż przycisk i dwuliniowy pasek · odrzucone: dopełnienie w `main` (zakryty zostawał dół stopki)
 - 2026-12-17 · lokator panelu mobilnego w `product-detail.spec.ts` zmieniony z `lg:hidden` na `shopnav:hidden` · klasa się zmieniła, asercje bez zmian · odrzucone: —
+- 2026-12-17 · „Koszyk” przy włączonym pasku: poniżej 1024 px stoi na niewidocznej kopii paska, więc zna jego wysokość przy dowolnym zawinięciu; od 1024 px zostaje w rogu (tam się nie stykają) · bez JS i bez przeskoku · odrzucone: stała wysokość, pomiar w JS
+- 2026-12-17 · miejsce pod stopką w kasie z paskiem poniżej 1024 px: 128 px zamiast 80 · przycisk stoi wyżej · odrzucone: —
+- 2026-12-17 · lista w podsumowaniu: pasek przewijania w marginesie po prawej, treść ma szerokość kolumny (`100cqw`) · ceny równo z sumami także przy przewijaniu · odrzucone: samo usunięcie odstępu (pasek przesuwałby ceny)
+- 2026-12-17 · test paska na serwerze CI: nagłówek `x-ha-shop-fixture: test-mode-banner`, tylko `next dev` + `SHOP_TEST_FIXTURES=1` (wzorzec HA-2.44) · CI nie uruchamia serwera w trybie weryfikacji · odrzucone: atrapa paska w teście, zmiana `.github/`
