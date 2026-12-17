@@ -291,3 +291,54 @@ test.describe('floating cart button and test-mode banner', () => {
     }
   });
 });
+
+test.describe('product page is never wider than the phone', () => {
+  // Real phone emulation: a too-wide page then also widens innerWidth and pushes the fixed
+  // header icons off-screen, exactly as on a device.
+  test.use({ viewport: { width: 375, height: 800 }, isMobile: true, hasTouch: true });
+
+  const LONG_NAME = 'Ochrona indywidualna, słuchu, wzroku i balistyka';
+  const LONG_WORD = 'Wysokospecjalistycznewyposażenieochronneibalistyczne';
+
+  for (const [name, path] of [
+    ['product page', '/sklep/312001'],
+    ['variant group page', `/sklep/grupa/${encodeURIComponent('Kurtka Żbik softshell')}`],
+  ] as const) {
+    test(`${name}: long category names wrap, header icons stay on screen and work`, async ({ page }) => {
+      await page.goto(path, { waitUntil: 'domcontentloaded' });
+      const links = page.getByTestId('breadcrumbs').getByRole('link');
+      await links.nth(1).waitFor({ timeout: 20_000 });
+      const burger = page.getByRole('button', { name: 'Menu' });
+      const panel = page.locator('div.fixed.inset-0.shopnav\\:hidden');
+      const toggle = (opacity: string) => expect(async () => {
+        await burger.click({ timeout: 2000 });
+        await expect(panel).toHaveCSS('opacity', opacity, { timeout: 1500 });
+      }).toPass({ timeout: 20_000 });
+      await toggle('1'); // proves hydration is done, so React will not restore the labels below
+      await toggle('0');
+
+      // The seed has only short category names: put production-length ones into the real links.
+      for (const label of [LONG_NAME, LONG_WORD]) {
+        await links.evaluateAll((els, text) => els.slice(1).forEach(el => { el.textContent = text; }), label);
+        for (const width of [320, 768, 375]) {
+          await page.setViewportSize({ width, height: 800 });
+          await expect.poll(
+            () => page.evaluate(() => [window.innerWidth, document.documentElement.scrollWidth]),
+            { message: `${label} at ${width}` },
+          ).toEqual([width, width]);
+        }
+      }
+
+      const search = page.getByRole('button', { name: 'Szukaj', exact: true });
+      for (const icon of [burger, search]) {
+        const box = (await icon.boundingBox())!;
+        expect(box.x).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width).toBeLessThanOrEqual(375);
+      }
+      await toggle('1');
+      await toggle('0');
+      await search.click();
+      await expect(page.getByTestId('header-search-mobile')).toHaveCSS('opacity', '1');
+    });
+  }
+});
