@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
+import { SHOP_PATH_PATTERN, isShopPath } from "@/lib/shop/shopPaths";
 
 const ACCENT = "var(--color-accent)";
 
@@ -12,19 +14,38 @@ const BOOT_LINES = [
   { text: "> SYSTEM GOTOWY", color: "#ffffff" },
 ];
 
+/**
+ * A company page opened from the shop in a new tab (e.g. Regulamin in checkout) is a full page
+ * load, and its server HTML cannot know where the visitor came from. This runs before first
+ * paint and hides the screen via CSS (html[data-skip-loading] .ls) when the referrer is the shop.
+ */
+const SKIP_ATTR = "data-skip-loading";
+const SKIP_SCRIPT = `try{var r=document.referrer&&new URL(document.referrer);if(r&&r.origin===location.origin&&new RegExp(${JSON.stringify(SHOP_PATH_PATTERN)}).test(r.pathname))document.documentElement.setAttribute("${SKIP_ATTR}","1")}catch(e){}`;
+
+/**
+ * Company pages only (HA-3.11). The layout keeps this mounted across client navigation, so the
+ * first path decides: entering through the shop means no loading screen for the whole visit.
+ * Decided at render — the server HTML of a shop page never contains it.
+ */
 export default function LoadingScreen() {
+  const inShop = isShopPath(usePathname());
   const [visibleLines, setVisibleLines] = useState(0);
   const [progress, setProgress] = useState(0);
   const [phase, setPhase] = useState<"loading" | "glitching" | "done">("loading");
-  const [removed, setRemoved] = useState(false);
-  const skip = useRef(false);
+  const [removed, setRemoved] = useState(inShop);
+  const skip = useRef(inShop);
 
   useEffect(() => {
-    // Skip on mobile or slow connections — immediately hand off to page
+    if (skip.current) {
+      window.dispatchEvent(new Event("loadingDone"));
+      return;
+    }
+    // Skip on mobile, slow connections or arrival from the shop — immediately hand off to page
     const isMobile = window.innerWidth < 768;
     const conn = (navigator as { connection?: { effectiveType?: string } }).connection;
     const isSlow = conn && ["slow-2g", "2g", "3g"].includes(conn.effectiveType ?? "");
-    if (isMobile || isSlow) {
+    const fromShop = document.documentElement.hasAttribute(SKIP_ATTR);
+    if (isMobile || isSlow || fromShop) {
       skip.current = true;
       // eslint-disable-next-line react-hooks/set-state-in-effect -- pre-existing, fixed in HA-1.10
       setRemoved(true);
@@ -78,11 +99,13 @@ export default function LoadingScreen() {
     return () => clearTimeout(t);
   }, []);
 
-  if (removed) return null;
+  if (removed || inShop) return null;
 
   const filled = Math.round(progress / 5);
 
   return (
+    <>
+    <script dangerouslySetInnerHTML={{ __html: SKIP_SCRIPT }} />
     <div
       className={`ls ${phase === "glitching" ? "ls--glitch" : ""}`}
       style={{
@@ -127,5 +150,6 @@ export default function LoadingScreen() {
         </div>
       </div>
     </div>
+    </>
   );
 }
