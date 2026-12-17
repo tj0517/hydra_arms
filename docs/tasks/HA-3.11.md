@@ -61,6 +61,8 @@ Klient ogląda sklep na prezentacji 18.12.2026. Ekran ładowania przeszkadza w z
 - 2026-12-17 · numer HA-3.12 jest na GitHubie zajęty przez maile (PR #85), a w zakresie tego zadania oznacza mapę Paczkomatów — do wyjaśnienia numeracja
 - 2026-12-17 tj (Preview 868e5e5; 1068, 1440, 375 px): nagłówek, linie ramki i „PLN” są dobre. Dwie poprawki przed akceptacją wyglądu: (1) przy 375 px dwuliniowy pasek testowy zasłania „Koszyk” — oba mają być w pełni widoczne i klikalne przy każdej szerokości, bez ukrywania i zmiany tekstu; bez paska przycisk zostaje tam, gdzie dziś; (2) cena pozycji ma kończyć się równo z sumami pod nią, długa lista nadal się przewija
 - 2026-12-17 · błąd znaleziony przez CI po pierwszej wersji: przy pełnym wczytaniu strony firmowej ze sklepu ekran ładowania migał ok. 90 ms (styl w elemencie wygrywał z regułą CSS); poprawione w cbd2bf1
+- 2026-12-17 tj: wygląd zaakceptowany (be9fa0c sprawdzone przez tj). Jeszcze jedna poprawka w tym zadaniu: strona produktu na telefonie szersza niż ekran (375 px, /sklep/710608273: 475 px) — długie nazwy w okruszkach mają się zawijać, bez ukrywania przez overflow-x; potem merge do `demo` bez ponownego podglądu
+- 2026-12-17 · skan przed poprawką (9 stron produktów i 3 działy, 320/375/768 px): stronę poszerzały wyłącznie linki okruszków, do 477 px; 768 px i działy w porządku. Na produkcji nie ma jeszcze grup wariantów, więc ich stronę sprawdza test w CI
 
 ## Decyzje techniczne
 - 2026-12-17 · nagłówek sklepu przełącza się w jednym punkcie 1240 px (`--breakpoint-shopnav`) dla wylogowanych i zalogowanych · wylogowany zestaw potrzebuje ok. 1220 px, zapas na inne czcionki systemowe; jeden punkt = brak przeskoku po wczytaniu sesji · odrzucone: `xl` (1280 — zwijałby okna, w których wszystko się mieści), osobny punkt dla zalogowanych, mierzenie w JS
@@ -73,3 +75,4 @@ Klient ogląda sklep na prezentacji 18.12.2026. Ekran ładowania przeszkadza w z
 - 2026-12-17 · miejsce pod stopką w kasie z paskiem poniżej 1024 px: 128 px zamiast 80 · przycisk stoi wyżej · odrzucone: —
 - 2026-12-17 · lista w podsumowaniu: pasek przewijania w marginesie po prawej, treść ma szerokość kolumny (`100cqw`) · ceny równo z sumami także przy przewijaniu · odrzucone: samo usunięcie odstępu (pasek przesuwałby ceny)
 - 2026-12-17 · test paska na serwerze CI: nagłówek `x-ha-shop-fixture: test-mode-banner`, tylko `next dev` + `SHOP_TEST_FIXTURES=1` (wzorzec HA-2.44) · CI nie uruchamia serwera w trybie weryfikacji · odrzucone: atrapa paska w teście, zmiana `.github/`
+- 2026-12-17 · długa nazwa w teście okruszków wpisywana do prawdziwych linków strony · seed ma tylko krótkie nazwy, a zmiana nazwy w bazie psułaby testy równoległe · odrzucone: zmiana seeda
