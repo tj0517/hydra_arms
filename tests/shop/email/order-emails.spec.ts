@@ -376,7 +376,7 @@ test.describe('mock email HTML file', () => {
 
     const html = fs.readFileSync(filePath, 'utf8')
     expect(html).toContain(orderId.slice(0, 8).toUpperCase())
-    expect(html).toContain('Czeka na płatność')
-    expect(html).toContain(`${total.toFixed(2).replace('.', ',')} PLN`)
+    expect(html).toContain('CZEKA NA PŁATNOŚĆ')
+    expect(html).toContain(`${total.toFixed(2).replace('.', ',')}&nbsp;PLN`)
   })
 })
