@@ -1,7 +1,7 @@
 ---
 id: HA-3.09
 title: Sekcje 01/02 zawsze „tylko odbiór osobisty” — karta, koszyk i listing zgodne z checkoutem
-status: in_progress
+status: review
 difficulty: M
 model: claude-opus-5-5
 model_approved: null
@@ -61,6 +61,7 @@ Uzgodnione z tj 2026-12-17 — budować dokładnie to.
 ## Notatki z realizacji
 - 2026-12-17 tj: przed prezentacją sklepu 18.12; tor B
 - 2026-12-17 tj: tor B dostaje własny stack 593xx (`project_id` `ha_b`, tylko lokalnie przez skip-worktree), DCS tor A działa dalej; zgoda na zmianę `scripts/lib/prodGuard.ts` (port z `supabase/config.toml`) jako osobny commit
+- 2026-12-17 tj (review PR #84): kod i migracja 022 w porządku, jeszcze nie odebrane; gałąź wmergowana do `demo` na polecenie tj (a4adedf), /sklep/710962974 na Preview pokazuje obie informacje
 
 ## Decyzje techniczne
 - 2026-12-17 · reguła w jednej funkcji SQL `product_pickup_only()`, wołanej przez triggery i backfill · jedno miejsce do zmiany · odrzucone: powtórzenie warunku w każdym triggerze
