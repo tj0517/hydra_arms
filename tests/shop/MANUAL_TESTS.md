@@ -42,7 +42,11 @@ URLs: `/sklep/619344685`, `/sklep/619343664`, `/sklep/619344639` etc.
 
 ### 🔒 Restricted / Pickup-Only
 
-> **None exist yet in DB** — all products are `standard`. To test TC-11 and TC-12, manually set a test product:
+> A product is pickup-only when any flag says so (type, permit, 18+, no delivery) **or** its category is in Hydra section 01/02 (HA-3.09). The tile, the delivery filter, the product page notice, the cart and checkout must all say the same.
+>
+> Local seed: `/sklep/312001` (section 01, no flags → pickup notice only), `/sklep/315005` (18+ and permit → age notice, then pickup notice), `/sklep/301001` (no notice).
+>
+> To test TC-11 and TC-12 on another product, manually set a test product:
 >
 > ```sql
 > -- In Supabase SQL Editor — set Pistolet ALP as age_restricted
@@ -190,7 +194,7 @@ update shop_products set product_type = 'age_restricted' where id = 619342679;
 **Use:** `/sklep/619342679` (Pistolet ALP — set to `age_restricted`)
 
 1. Add Pistolet ALP to cart, go to `/sklep/zamowienie`
-2. **Expected:** blue "ODBIÓR W SIEDZIBIE HYDRA ARMS" banner
+2. **Expected:** blue "ODBIÓR W SIEDZIBIE HYDRA ARMS" banner (HA-3.09: also for a cart saved before the product became pickup-only)
 3. **Expected:** NO street/city/zip fields — only Imię, Nazwisko, Email, Telefon
 4. **Expected (HA-2.06):** a checkbox "Rozumiem, że wiek oraz uprawnienia … zostaną sprawdzone przy odbiorze osobistym"
 5. Fill contact data, leave the checkbox **unchecked**, submit

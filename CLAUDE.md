@@ -10,7 +10,7 @@ To deliberately run a blocked command against prod, start the session with `HA_A
 
 A session started in the parent `hydra_arms/` folder (outside this repo) is covered by a local, untracked `../.claude/settings.json` that points at this same hook.
 
-Every writing script also contains an in-script guard (`scripts/lib/prodGuard.ts`, HA-1.05): `assertNotProd()` in Supabase writers (passes only when `NEXT_PUBLIC_SUPABASE_URL` host is `localhost`/`127.0.0.1`) and `assertExternalProd()` in BaseLinker/Sanity writers (always requires `HA_ALLOW_PROD=1`). `playwright.config.ts` calls `assertNotProd()` at load time so no test starts against prod. To run deliberately: `HA_ALLOW_PROD=1 npx tsx scripts/<name>.ts`. Never set `HA_ALLOW_PROD` permanently.
+Every writing script also contains an in-script guard (`scripts/lib/prodGuard.ts`, HA-1.05): `assertNotProd()` in Supabase writers (passes only when `NEXT_PUBLIC_SUPABASE_URL` host is `localhost`/`127.0.0.1` and the port is `[api] port` from this checkout's `supabase/config.toml`; no readable port → refused) and `assertExternalProd()` in BaseLinker/Sanity writers (always requires `HA_ALLOW_PROD=1`). `playwright.config.ts` calls `assertNotProd()` at load time so no test starts against prod. To run deliberately: `HA_ALLOW_PROD=1 npx tsx scripts/<name>.ts`. Never set `HA_ALLOW_PROD` permanently.
 
 `SUPABASE_TARGET=local` unlocks both the test-runner check and `psql`/DDL-DML commands that target an explicit local host (`127.0.0.1` or `localhost` — not subdomains). Any command that includes a prod marker (`supabase.co`, the prod project ref, or `--linked`) is still blocked even with the variable set. Until HA-1.06 lands, the local stack does not exist yet, so don't set it.
 
@@ -35,6 +35,9 @@ npm run db:start     # Start local Supabase stack (slimmed — no Studio/imgprox
 npm run db:reset     # Drop + re-apply all migrations + seed.sql
                      # Local stack ports are 55321 (API) / 55322 (DB) / 553xx (HA-2.29) so it can run beside
                      # another project's Supabase stack on Supabase default ports. Local psql: 127.0.0.1:55322.
+                     # A worktree may run its own stack: change project_id and the ports in its
+                     # supabase/config.toml (git update-index --skip-worktree, never commit) — prodGuard.ts
+                     # reads the allowed API port from that file (HA-3.09).
 npm run test:shop:local  # Shop E2E tests against the local stack (requires db:start)
 ```
 
@@ -69,6 +72,7 @@ All content pages follow this pattern: server component fetches from Sanity (via
 - **Cart**: Client-side `useReducer` in `src/components/shop/CartProvider.tsx`, persisted to `localStorage` as `hydra-cart`.
 - **Checkout**: `POST /api/shop/checkout` — validates items/restrictions, then calls the `checkout_create_order` Postgres RPC (migration 006): stock decrement + order + items in one transaction. Pushes to BaseLinker after (non-fatal, `blockedRetries: 0`; orphans retried by `/api/shop/orders/sync`). Rate-limited per IP (`src/lib/rateLimit.ts`). **No payment gateway yet** — orders are created as `paid` (P24 planned, env vars templated).
 - **Pickup enforcement (HA-2.06)**: a product with `requires_license`, `age_min >= 18`, `!delivery_allowed`, a non-standard `product_type`, or in Hydra section 01/02 (`hydra_section(category_id)` — root name prefix `NN.`) is pickup-only. The checkout route refuses first; `checkout_create_order` refuses again (`PICKUP_ONLY`). A pickup order needs an explicit `pickup_confirmed: true`, stored as `orders.pickup_confirmed_at`.
+- **`pickup_only` (HA-3.09, migration 022)**: the same rule as a column — `product_pickup_only()` = any flag rule or `hydra_section()` 01/02. Kept by triggers on `shop_products` and `shop_categories` (a renamed or moved category corrects its descendants); never write it from the app. `mustPickup()` (`src/lib/shop/cartAnalysis.ts`) reads it plus the flags and drives the card, the filter, the product page notices and the cart. Display only: the checkout route and the RPC still refuse on their own.
 - **Public product data**: always select `PUBLIC_PRODUCT_COLUMNS` (`src/lib/shop/fetchProducts.ts`) — never `select('*')` on `shop_products` in anything that reaches the client (hides `price_purchase`, `notes_internal`, connector fields).
 - **Product descriptions** (supplier HTML via BaseLinker, untrusted): render only through `sanitizeDescription` (`src/lib/shop/sanitizeDescription.ts`, HA-2.46) — own allowlist cleaner, no DOM. Never add a sanitizer that loads `jsdom` on the server (`isomorphic-dompurify` made every `/sklep/<id>` 500 on Vercel). Prod-build check: `npm run test:pdp-prod`.
 - **Fulfillment routing**: `src/lib/shop/cartAnalysis.ts` — determines `own`, `sourced`, or `pickup` (`FulfillmentRoute`) based on `source_warehouse` and `product_type`.
@@ -81,7 +85,7 @@ All content pages follow this pattern: server component fetches from Sanity (via
 - Public client (no auth needed): `src/lib/supabase/public.ts`
 - Types: `src/lib/supabase/types.ts` — manually maintained; each table requires `Relationships: []` to satisfy the `GenericTable` constraint
 - Auth middleware: `src/middleware.ts` — redirects `/konto/*` to login if unauthenticated
-- Migrations: `supabase/migrations/` — apply in order (001→009)
+- Migrations: `supabase/migrations/` — apply in order (001→022)
 
 ### Animation / UI Infrastructure
 - GSAP + ScrollTrigger registered in `src/lib/gsap.ts` — import from here, not directly from `gsap`

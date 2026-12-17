@@ -46,4 +46,6 @@ export const PUBLIC_PRODUCT_COLUMNS = [
   // HA-3.04: variant group key and label (BL extra fields) — the group page and the cart line name
   'variant_group',
   'variant_label',
+  // HA-3.09: personal pickup only, by flags or section 01/02 (migration 022) — read by mustPickup()
+  'pickup_only',
 ].join(', ')

@@ -19,6 +19,7 @@ export interface FreshProductData {
   price: number | null
   stock: number
   is_active: boolean
+  pickup_only: boolean
 }
 
 type CartAction =
@@ -66,7 +67,7 @@ function cartReducer(state: CartState, action: CartAction): CartState {
           return {
             ...item,
             quantity: cappedQty,
-            product: { ...item.product, price: fresh.price, stock: fresh.stock },
+            product: { ...item.product, price: fresh.price, stock: fresh.stock, pickup_only: fresh.pickup_only },
           };
         })
         .filter((item): item is CartEntry => item !== null);
