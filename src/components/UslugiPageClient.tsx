@@ -8,6 +8,7 @@ import ClientSegmentsGrid, { USLUGI_SEGMENTS } from "@/components/sections/Clien
 import TabPanel from "@/components/sections/TabPanel";
 import TagBullets from "@/components/sections/TagBullets";
 import TitleLeadSection from "@/components/sections/TitleLeadSection";
+import { DEFAULT_USLUGI_INTRO_TEXT } from "@/lib/siteDefaults";
 
 
 /* ──────────── DATA ──────────── */
@@ -60,7 +61,6 @@ const DEFAULT_COMPETENCIES = [
   },
 ];
 
-const DEFAULT_INTRO_TEXT = "W HYDRA ARMS proces twórczy zaczyna się od precyzyjnej definicji potrzeb operacyjnych. Nasz zespół inżynierski, wspierany przez praktyków z sektora obronnego, projektuje systemy uzbrojenia i komponenty zorientowane na ekstremalną trwałość i niezawodność.";
 
 interface UslugiPageClientProps {
   introText?: string
@@ -70,7 +70,7 @@ interface UslugiPageClientProps {
 /* ──────────── PAGE ──────────── */
 
 export default function UslugiPageClient({
-  introText = DEFAULT_INTRO_TEXT,
+  introText = DEFAULT_USLUGI_INTRO_TEXT,
   competencies = DEFAULT_COMPETENCIES,
 }: UslugiPageClientProps = {}) {
   const aerialRef = useRef<HTMLDivElement>(null);

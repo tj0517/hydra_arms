@@ -13,6 +13,7 @@ import IntroBlock from "@/components/sections/IntroBlock";
 import ClientSegmentsGrid, { CLIENT_SEGMENTS } from "@/components/sections/ClientSegmentsGrid";
 import TwoColSection from "@/components/sections/TwoColSection";
 import TitleLeadSection from "@/components/sections/TitleLeadSection";
+import { DEFAULT_O_NAS_INTRO_TEXT } from "@/lib/siteDefaults";
 
 
 /* ──────────── DEFAULTS ──────────── */
@@ -68,7 +69,6 @@ const FUNDAMENTY_IMAGES = [
   "/img/service-03.jpg",
 ];
 
-const DEFAULT_INTRO_TEXT = "Powstaliśmy z połączenia ekspertów zaawansowanej inżynierii i sektora strzelecko-obronnego. Ta synergia pozwala nam wytwarzać uzbrojenie, które odpowiada na realne potrzeby użytkownika.";
 
 const DEFAULT_MISSION_TITLE = "Nasza misja, Innowacja i rzetelność";
 const DEFAULT_MISSION_DESC = "Działamy w oparciu o własną infrastrukturę technologiczną w Krakowie, co pozwala na sprawne zarządzanie kluczowymi procesami produkcyjnymi oraz logistyką obrotu specjalnego.";
@@ -85,7 +85,7 @@ interface ONasPageClientProps {
 /* ──────────── PAGE ──────────── */
 
 export default function ONasPageClient({
-  introText = DEFAULT_INTRO_TEXT,
+  introText = DEFAULT_O_NAS_INTRO_TEXT,
   missionTitle = DEFAULT_MISSION_TITLE,
   missionDesc = DEFAULT_MISSION_DESC,
   missionItems = DEFAULT_MISSION_ITEMS,
