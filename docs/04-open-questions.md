@@ -36,7 +36,8 @@ Pytania klienta O-04–O-13 przeniesione 2026-09-22 z Notion („Lista pytań �
   - 2026-12-08 tj: marże zostają w BL — 30% domyślnie (env per hurtownia) + pole „Marża %” per produkt (HA-2.22). Bez reguł per hurtownia/kategoria w kodzie. Z HA-2.05 zostaje tylko bezpiecznik ceny, połączony z alarmem w HA-3.01.
 - **O-08** · rozstrzygnięte · klient — Plan BaseLinkera.
   - 2026-09-22 tj: plan zostanie dobrany tak, żeby pomieścić produkty.
-- **O-09** · otwarte · klient · dotyczy HA-2.08, test na sandboxie: HA-2.23 (→ HA-3.05) — P24: dane (merchant ID, POS ID, CRC, klucz API; najpierw sandbox), numer telefonu na stronę.
+- **O-09** · rozstrzygnięte · klient · dotyczy HA-2.08, test na sandboxie: HA-2.23 (→ HA-3.05) — P24: dane (merchant ID, POS ID, CRC, klucz API; najpierw sandbox), numer telefonu na stronę.
+  - 2026-12-16 klient: konto sandbox 407398 (login jak w P24); dane produkcyjne (ID, API, CRC w dwóch częściach) 2026-12-09. Numer telefonu — nadal O-35 (b).
   - 2026-09-22 tj: konto P24 w trakcie zakładania (O-15).
 - **O-10** · otwarte · klient · dotyczy HA-2.02 — Kurierzy (InPost/DPD/inne), metody i cennik dostawy, darmowa dostawa od kwoty.
   - 2026-10-06 klient: przewoźnicy „najpewniej” DHL, DPD, InPost; cen nie ma („na dniach”). Budujemy na cenach wstępnych (HA-2.02).
