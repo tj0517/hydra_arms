@@ -1,7 +1,7 @@
 ---
 id: HA-3.11
 title: Wygląd sklepu — ekran ładowania, nagłówek, układ kasy
-status: review
+status: done
 difficulty: M
 model: claude-opus-5-5
 effort: medium
@@ -42,7 +42,7 @@ Klient ogląda sklep na prezentacji 18.12.2026. Ekran ładowania przeszkadza w z
 
 ## Poza zakresem
 - teksty i ekrany płatności, dostęp do zamówienia → HA-3.05 (też zmienia `CheckoutClient.tsx`: pole płatności nietykane)
-- mapa Paczkomatów → HA-3.12
+- mapa Paczkomatów → HA-3.14
 - oznaczenia „tylko odbiór” → HA-3.09; porządki lint → HA-3.08
 - jakikolwiek inny restyling
 
@@ -58,12 +58,13 @@ Klient ogląda sklep na prezentacji 18.12.2026. Ekran ładowania przeszkadza w z
 ## Notatki z realizacji
 - 2026-12-17 · stan przed zmianą (kod z main, 1068 px): rząd nagłówka 72 px zamiast 44, logo ściśnięte z 92 do 76 px, kasa 24–1044 px przy liniach 32–1036. Po zmianie (Preview): rząd 44 px i logo 92 px przy każdej szerokości, kasa 53–1015 px
 - 2026-12-17 · zalogowany: sprawdzone na Preview ze sztuczną sesją wpisaną tylko w przeglądarce (bez konta i bez zapisu) — przy 1024–1920 px jedna linia, od 1240 px „[ Konto ]” zamiast dwóch linków
-- 2026-12-17 · numer HA-3.12 jest na GitHubie zajęty przez maile (PR #85), a w zakresie tego zadania oznacza mapę Paczkomatów — do wyjaśnienia numeracja
+- 2026-12-17 tj: numeracja wyjaśniona — HA-3.12 zostaje przy mailach (PR #85); mapa Paczkomatów to HA-3.14, zablokowana do decyzji klienta i tokenu InPost; HA-3.13 zarezerwowane na audyt końcowy
 - 2026-12-17 tj (Preview 868e5e5; 1068, 1440, 375 px): nagłówek, linie ramki i „PLN” są dobre. Dwie poprawki przed akceptacją wyglądu: (1) przy 375 px dwuliniowy pasek testowy zasłania „Koszyk” — oba mają być w pełni widoczne i klikalne przy każdej szerokości, bez ukrywania i zmiany tekstu; bez paska przycisk zostaje tam, gdzie dziś; (2) cena pozycji ma kończyć się równo z sumami pod nią, długa lista nadal się przewija
 - 2026-12-17 · błąd znaleziony przez CI po pierwszej wersji: przy pełnym wczytaniu strony firmowej ze sklepu ekran ładowania migał ok. 90 ms (styl w elemencie wygrywał z regułą CSS); poprawione w cbd2bf1
 - 2026-12-17 tj: wygląd zaakceptowany (be9fa0c sprawdzone przez tj). Jeszcze jedna poprawka w tym zadaniu: strona produktu na telefonie szersza niż ekran (375 px, /sklep/710608273: 475 px) — długie nazwy w okruszkach mają się zawijać, bez ukrywania przez overflow-x; potem merge do `demo` bez ponownego podglądu
 - 2026-12-17 · skan przed poprawką (9 stron produktów i 3 działy, 320/375/768 px): stronę poszerzały wyłącznie linki okruszków, do 477 px; 768 px i działy w porządku. Na produkcji nie ma jeszcze grup wariantów, więc ich stronę sprawdza test w CI
 - 2026-12-17 · red proof: 74a11c1 (same testy) — padło wszystkie 10 pierwszych testów `shop-layout.spec.ts`; 7948540 — padły oba testy okruszków (477 zamiast 320 px). Po poprawkach 196d987: `ci` i `shop-tests` zielone, 390 testów. Scalone do `demo` (b684814)
+- 2026-12-17 tj: odebrane, PR #86. Merge do `main` robi tj po prezentacji 18.12.2026
 
 ## Decyzje techniczne
 - 2026-12-17 · nagłówek sklepu przełącza się w jednym punkcie 1240 px (`--breakpoint-shopnav`) dla wylogowanych i zalogowanych · wylogowany zestaw potrzebuje ok. 1220 px, zapas na inne czcionki systemowe; jeden punkt = brak przeskoku po wczytaniu sesji · odrzucone: `xl` (1280 — zwijałby okna, w których wszystko się mieści), osobny punkt dla zalogowanych, mierzenie w JS
