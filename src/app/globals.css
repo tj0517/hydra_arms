@@ -20,6 +20,9 @@ html[data-cookies-ok] .cookies-banner {
 }
 
 @theme inline {
+  /* 1240px — the shop header (links, search, login + register) fits in one line from here up;
+     below it collapses to the burger and the search icon (HA-3.11). rem, like Tailwind's own. */
+  --breakpoint-shopnav: 77.5rem;
   --color-bg: #0A0A0B;
   --color-bg-light: #0A0A0A;
   --color-bg-card: #0F0F0F;
@@ -408,6 +411,11 @@ body:not(:has([data-studio])) input[type="submit"] {
 
 html.loading-active {
   overflow: hidden;
+}
+
+/* Set before first paint when the visitor comes from the shop (LoadingScreen, HA-3.11) */
+html[data-skip-loading] .ls {
+  display: none !important; /* beats the inline display:flex */
 }
 
 /* content is painted beneath the solid-black .ls overlay — no visibility:hidden so LCP can be measured */
