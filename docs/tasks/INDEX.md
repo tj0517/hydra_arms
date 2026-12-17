@@ -72,6 +72,6 @@ Etap 3: domknięcie importu, warianty, płatności i start sprzedaży
 | HA-3.06 | Start sprzedaży — przełączenie na produkcję | todo | M | HA-3.01, HA-3.05 | O-37 | — |
 | HA-3.07 | Gałęzie ASG, łucznictwo i myślistwo w drzewie kategorii | todo | S | HA-2.17, HA-2.18 | O-20 | — |
 | HA-3.08 | Poprawki React — 10 wyłączonych reguł lint (efekty, czystość renderu, komponenty w renderze) | todo | M | HA-1.06, HA-1.07 | — | — |
-| HA-3.09 | Sekcje 01/02 zawsze „tylko odbiór osobisty” — karta, koszyk i listing zgodne z checkoutem | in_progress | M | — | — | fix/ha-3.09-pickup-sections, PR #84 |
+| HA-3.09 | Sekcje 01/02 zawsze „tylko odbiór osobisty” — karta, koszyk i listing zgodne z checkoutem | done | M | — | — | fix/ha-3.09-pickup-sections, PR #84 |
 | HA-3.10 | llms.txt z treści strony + link w stopce | done | S | — | — | feat/ha-3.10-llms-txt, PR #82 |
 | HA-3.12 | Czytelne e-maile o zamówieniu | review | M | — | — | feat/ha-3.12-readable-emails, PR #85 |
