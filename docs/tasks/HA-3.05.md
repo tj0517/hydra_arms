@@ -12,7 +12,7 @@ depends_on: [HA-2.08, HA-2.20]
 blocked_by_questions: []
 touches_db: false
 touches_prod: true
-pr: null
+pr: https://github.com/tj0517/hydra_arms/pull/83
 ---
 
 ## Cel
@@ -60,6 +60,12 @@ Uzgodnione z tj 2026-12-17. Kto: tj i klient na prezentacji 18.12. Ścieżka: sk
 - `src/lib/p24/`, `docs/tasks/HA-2.03.md`, `HA-2.08.md`
 
 ## Notatki z realizacji
+- 2026-12-17 tj: zgoda na 2 zamówienia testowe (maks. 3) na Earmor M01 przez Preview `demo`; `listing.spec.ts:545` nie blokuje PR-a; anulowanie zamówień testowych dopiero po podglądzie tj i jego zgodzie.
+- 2026-12-17 · dokumentacja P24 (`yaml/en_documentation_1.0.yaml`): odczyt po `sessionId` zwraca `status` 0 brak płatności, 1 przedpłata, 2 wpłacone, 3 zwrócone; nie odróżnia odmowy banku od rezygnacji klienta. Notify przychodzi tylko po udanej płatności.
+- 2026-12-17 · sandbox, próba 1 (zamówienie 348D159D): BLIK → bank testowy P24 → „Zapłać” → „Płatność potwierdzona” po ok. 3 s; baza: `paid`, próba `verified`, `is_test = true`, `baselinker_order_id` NULL.
+- 2026-12-17 · sandbox, próba 2 (zamówienie BCF571B1): „Błąd płatności” → „Sprawdzamy płatność…” → po ok. 4 s ekran 4; „Zapłać ponownie” otwiera nową płatność P24; baza: `pending_payment`, `verified_at` NULL.
+- 2026-12-17 · notify spoza listy IP na Preview → 403, log Vercela 09:03:22 UTC, wdrożenie `dpl_58QvXmC6MjRrKFExFNhWUq6NZiyw`, `reason=ip_not_allowed`.
+- 2026-12-17 · red proof: CI na commicie `c8e0403` (same testy) — stara strona pokazuje „Zamówienie złożone” dla nieopłaconego zamówienia z `?status=success`.
 - 2026-12-17 tj: dane sandboxa od klienta 16.12 (O-09). Stary panel sandbox.przelewy24.pl: merchant ID = POS ID = 407398, `P24_CRC_KEY` = „Klucz do CRC”, `P24_API_KEY` = „Klucz do raportów”; „Klucz do zamówień” nieużywany; IP w panelu = `%` (dowolne). Cel: działająca płatność sandbox na prezentacji 18.12, środowisko: Vercel Preview (zamówienia `is_test`, nie idą do BL). Tor A.
 - 2026-12-17 (Claude przez Vercel MCP, zgoda tj): env **Preview** ustawione: `P24_MODE=sandbox`, `P24_MERCHANT_ID`, `P24_POS_ID`, `P24_CRC_KEY`, `P24_API_KEY` (sensitive), `P24_NOTIFY_ALLOWED_IPS` (lista z dokumentacji P24 + DC1 91.216.191.181–185), `SHOP_MODE=verification` (zamówienia `is_test`, bez pushu do BL), `SITE_URL=https://hydra-arms-git-demo-tymon-jezionek.vercel.app` (alias gałęzi `demo`), `SHIPPING_PRICE_*` + `FREE_SHIPPING_THRESHOLD` (wartości wstępne O-10). `SUPABASE_SERVICE_ROLE_KEY` dla Preview ustawia tj. `SHOP_DISABLED` w Preview ma nieznaną wartość — agent sprawdza, czy /sklep jest widoczny na preview.
 - 2026-12-08 tj: dawniej HA-2.23
