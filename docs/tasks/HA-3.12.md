@@ -61,6 +61,12 @@ Znikają: udawany log systemowy, linie z kresek, komendy `$ hydra --status-zamow
 - `tests/shop/email/`, `tests/shop/p24/p24-no-baseurl.spec.ts`, `tests/shop/order-link/`
 
 ## Decyzje techniczne
+- 2026-12-17 · testy szablonów renderują HTML w podprocesie (`--conditions=react-server`) i mierzą go w przeglądarce, bez bazy i serwera · `templates.ts` importuje `server-only`, a CI uruchamia tylko `tests/shop` · odrzucone: trasa podglądu (zakazana), testy jednostkowe (nie biegną w CI)
+- 2026-12-17 · przycisk w Outlooku jako prostokąt VML, w pozostałych programach zwykły link w tabeli · Outlook ignoruje odstępy w linkach · odrzucone: sam link z paddingiem
+- 2026-12-17 · pełne kolory zamiast przezroczystości · programy pocztowe różnie traktują `rgba` · odrzucone: dotychczasowe `rgba`
+- 2026-12-17 · „Razem” w osobnej tabeli · szeroka kwota zwężała kolumnę z nazwami na telefonie · odrzucone: jedna tabela, stałe szerokości kolumn
+- 2026-12-17 · po ukrytym tekście podglądu stoi niewidoczny wypełniacz · bez niego skrzynka dokleja do podglądu pasek terminala · odrzucone: sam tekst
+- 2026-12-17 · `escapeHtml` zamienia też cudzysłów · ta sama funkcja zabezpiecza adresy w atrybutach · odrzucone: osobna funkcja do atrybutów
 
 ## Notatki z realizacji
 - 2026-12-17 tj: wygląd z sekcji „Jak to ma wyglądać” uzgodniony; tor E (bez bazy)
