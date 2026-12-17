@@ -33,6 +33,6 @@ export async function getOrderPaymentState(orderId: string, orderStatus: string)
   return pendingOrderState(await Promise.all(attempts.map(async a => ({
     status: a.status,
     lookup: a.status !== 'registered' ? undefined
-      : mayAsk ? await lookupTransaction(a.p24_session_id) : 'unknown' as const,
+      : mayAsk ? (await lookupTransaction(a.p24_session_id)).result : 'unknown' as const,
   }))))
 }
