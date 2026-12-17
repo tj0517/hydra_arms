@@ -7,6 +7,7 @@ import type { ShopProduct, ShopCategory } from '@/lib/supabase/types';
 import { useCart } from './CartProvider';
 import CartDrawer from './CartDrawer';
 import { categoryDisplayName } from '@/lib/shop/categoryLabel';
+import { isAdultOnly, mustPickup } from '@/lib/shop/cartAnalysis';
 import { productBreadcrumbs } from '@/lib/shop/breadcrumbs';
 import { sanitizeDescription } from '@/lib/shop/sanitizeDescription';
 import Breadcrumbs from './Breadcrumbs';
@@ -301,15 +302,15 @@ export default function ProductDetailClient({ product, categories, related, base
               </p>
             )}
 
-            {/* Type warnings */}
-            {product.product_type === 'age_restricted' && (
+            {/* Age and pickup notices (HA-3.09) — same rule as the card, the cart and checkout */}
+            {isAdultOnly(product) && (
               <div className="border border-accent/30 bg-accent/5 px-4 py-3">
                 <p className="font-[var(--font-mono)] text-xs text-accent tracking-widest">
                   ⚠ PRODUKT PRZEZNACZONY DLA OSÓB PEŁNOLETNICH (18+)
                 </p>
               </div>
             )}
-            {product.product_type === 'pickup_only' && (
+            {mustPickup(product) && (
               <div className="border border-white/15 bg-white/3 px-4 py-3">
                 <p className="font-[var(--font-mono)] text-xs text-text-dim tracking-widest">
                   ⚠ PRODUKT DOSTĘPNY WYŁĄCZNIE DO ODBIORU OSOBISTEGO
