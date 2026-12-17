@@ -1,17 +1,71 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { createClient } from '@/lib/supabase/server'
+import { getOrderAccess } from '@/lib/shop/orderAccess'
 import { getOrderPaymentState } from '@/lib/shop/orderPaymentState'
-import { ORDER_SESSION_COOKIE, parseOrderSessions, getSiblingSessionId } from '@/lib/shop/orderSession'
+import { getSiblingSessionId } from '@/lib/shop/orderSession'
 
 // The early confirmation runs after the response; see src/lib/shop/earlyConfirm.ts for why 25 s.
 export const maxDuration = 25
+
+const PRIVATE = { 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' }
+
+/** What a visitor with only the signed token gets. Personal and locker columns are never read. */
+async function tokenView(supabase: ReturnType<typeof createAdminClient>, id: string) {
+  const { data: order, error } = await supabase
+    .from('orders')
+    .select('id, status, total, fulfillment_route, shipping_method, shipping_cost')
+    .eq('id', id)
+    .single()
+  if (error || !order) throw new Error('order read failed')
+
+  const { data: items } = await supabase
+    .from('order_items')
+    .select('quantity, unit_price, product_snapshot')
+    .eq('order_id', id)
+
+  return {
+    id: order.id,
+    status: order.status,
+    total: order.total,
+    fulfillment_route: order.fulfillment_route,
+    shipping_method: order.shipping_method,
+    shipping_cost: order.shipping_cost,
+    items: (items ?? []).map(item => {
+      const snapshot = item.product_snapshot as Record<string, unknown> | null
+      return {
+        quantity: item.quantity,
+        unit_price: item.unit_price,
+        product_snapshot: { name: snapshot?.name ?? null, images: snapshot?.images ?? null },
+      }
+    }),
+    payment_state: await getOrderPaymentState(order.id, order.status),
+  }
+}
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
 
   try {
     const supabase = createAdminClient()
+
+    const { data: ownership, error: ownershipError } = await supabase
+      .from('orders')
+      .select('id, session_id, user_id')
+      .eq('id', id)
+      .single()
+
+    if (ownershipError || !ownership) {
+      return NextResponse.json({ error: 'Zamówienie nie znalezione' }, { status: 404 })
+    }
+
+    // The order session (or the account), or a signed token — the token shows no personal data.
+    const access = await getOrderAccess(req, ownership)
+    if (access.kind === 'refused') {
+      return NextResponse.json({ error: access.error }, { status: access.status })
+    }
+    if (access.kind === 'token') {
+      return NextResponse.json(await tokenView(supabase, ownership.id), { headers: PRIVATE })
+    }
 
     const { data: order, error: orderError } = await supabase
       .from('orders')
@@ -21,21 +75,6 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
 
     if (orderError || !order) {
       return NextResponse.json({ error: 'Zamówienie nie znalezione' }, { status: 404 })
-    }
-
-    // Accept access via auth session (logged-in user) or order_session cookie (guest)
-    const serverClient = await createClient()
-    const { data: { user } } = await serverClient.auth.getUser()
-
-    if (user) {
-      if (order.user_id !== user.id) {
-        return NextResponse.json({ error: 'Brak dostępu do tego zamówienia' }, { status: 403 })
-      }
-    } else {
-      const tokens = parseOrderSessions(req.cookies.get(ORDER_SESSION_COOKIE)?.value)
-      if (!order.session_id || !tokens.includes(order.session_id)) {
-        return NextResponse.json({ error: 'Brak autoryzacji' }, { status: 401 })
-      }
     }
 
     const { data: items } = await supabase
@@ -64,7 +103,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     const payment_state = await getOrderPaymentState(order.id, order.status)
 
     const { session_id: _, user_id: __, ...safeOrder } = order
-    return NextResponse.json({ ...safeOrder, items: items ?? [], related_order, payment_state })
+    return NextResponse.json({ ...safeOrder, items: items ?? [], related_order, payment_state }, { headers: PRIVATE })
   } catch {
     return NextResponse.json({ error: 'Wewnętrzny błąd serwera' }, { status: 500 })
   }
