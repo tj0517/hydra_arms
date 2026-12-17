@@ -34,6 +34,9 @@ const PICKUP_ONLY_SEEDED = 302001 // product_type pickup_only (UI walk-through)
 const T_LICENSE = 399001     // standard + requires_license
 const T_ADULT = 399002       // standard + age_min 18, no licence flag
 const T_SECTION_02 = 399003  // standard, no flags, under root "02. AMUNICJA"
+const T_VAR_CLEAN = 399004   // HA-3.09: variant group, shippable variant
+const T_VAR_ADULT = 399005   // HA-3.09: same group, 18+ variant
+const T_GROUP = 'HA-3.09 grupa testowa'
 const T_ROOT_02 = 399101
 const T_CHILD_02 = 399102
 
@@ -99,7 +102,7 @@ const baseProduct = {
 
 /** Remove the throw-away rows (and any order that references them). Idempotent. */
 async function cleanup() {
-  const ids = `${T_LICENSE},${T_ADULT},${T_SECTION_02}`
+  const ids = [T_LICENSE, T_ADULT, T_SECTION_02, T_VAR_CLEAN, T_VAR_ADULT].join(',')
   const items: { order_id: string }[] = await (await rest(`order_items?product_id=in.(${ids})&select=order_id`)).json()
   const orderIds = [...new Set(items.map(i => i.order_id))]
   if (orderIds.length) {
@@ -130,6 +133,15 @@ test.beforeAll(async () => {
     ],
   })
   expect(prods.status).toBe(201)
+  // The sync never groups such a pair (mixed-group safeguard) — the page must still follow the choice.
+  const variants = await rest('shop_products', {
+    method: 'POST',
+    json: [
+      { ...baseProduct, id: T_VAR_CLEAN, sku: 'HA309-A', name: 'HA-3.09 test — A', variant_group: T_GROUP, variant_label: 'A' },
+      { ...baseProduct, id: T_VAR_ADULT, sku: 'HA309-B', name: 'HA-3.09 test — B', variant_group: T_GROUP, variant_label: 'B', age_min: 18 },
+    ],
+  })
+  expect(variants.status).toBe(201)
 })
 
 test.afterAll(async () => {
@@ -375,5 +387,113 @@ test.describe('checkout UI — pickup confirmation', () => {
     expect(checkoutCalls).toBe(1)
     await page.waitForTimeout(2_000)
     await page.screenshot({ path: '.playwright-mcp/ha-2.06-pickup-success.png' })
+  })
+})
+
+/** HA-3.09 — the shop says the same as checkout for a section 01 product without any flag. */
+test.describe('pickup by section: cart, saved cart, variant page (HA-3.09)', () => {
+  const SHOT_DIR = '.playwright-mcp'
+
+  /** Public product data as the browser keeps it in the saved cart. */
+  async function publicProduct(request: import('@playwright/test').APIRequestContext, id: number, category: number) {
+    const res = await request.get(`/api/shop/products?category=${category}`)
+    const { products } = await res.json()
+    const product = products.find((p: { id: number }) => p.id === id)
+    expect(product, `product ${id} in category ${category}`).toBeTruthy()
+    return product as Record<string, unknown>
+  }
+
+  /** Puts items into localStorage once per tab, before the app reads it. */
+  async function saveCart(page: import('@playwright/test').Page, products: Record<string, unknown>[]) {
+    await dismissCookies(page)
+    await page.addInitScript(cart => {
+      if (sessionStorage.getItem('ha309-cart')) return
+      localStorage.setItem('hydra-cart', cart)
+      sessionStorage.setItem('ha309-cart', '1')
+    }, JSON.stringify(products.map(product => ({ product, quantity: 1 }))))
+  }
+
+  test('cart/validate returns pickup_only', async ({ request }) => {
+    const res = await request.post('/api/shop/cart/validate', { data: { ids: [SECTION_01_PRODUCT, CLEAN_PRODUCT] } })
+    const { products } = await res.json()
+    const byId = new Map(products.map((p: { id: number; pickup_only: boolean }) => [p.id, p.pickup_only]))
+    expect(byId.get(SECTION_01_PRODUCT)).toBe(true)
+    expect(byId.get(CLEAN_PRODUCT)).toBe(false)
+  })
+
+  test('cart drawer: pickup label alone and with an ordinary product', async ({ page }) => {
+    await page.addInitScript(() => {
+      if (!sessionStorage.getItem('ha309-reset')) { localStorage.removeItem('hydra-cart'); sessionStorage.setItem('ha309-reset', '1') }
+    })
+    await dismissCookies(page)
+    const add = async (id: number) => {
+      await page.goto(`/sklep/${id}`, { waitUntil: 'domcontentloaded' })
+      await hideBanner(page)
+      await page.waitForTimeout(500)
+      await page.getByTestId('pdp-add').click()
+    }
+    await add(SECTION_01_PRODUCT)
+    await expect(page.getByText('Odbiór osobisty w Hydra Arms', { exact: true })).toBeVisible({ timeout: 10_000 })
+    await page.waitForTimeout(2_000)
+    await page.screenshot({ path: `${SHOT_DIR}/ha-3.09-cart-pickup.png` })
+    await add(CLEAN_PRODUCT)
+    await expect(page.getByText('Część produktów wymaga odbioru osobistego w Hydra Arms', { exact: true })).toBeVisible({ timeout: 10_000 })
+    await page.waitForTimeout(2_000)
+    await page.screenshot({ path: `${SHOT_DIR}/ha-3.09-cart-mixed.png` })
+  })
+
+  test('a cart saved before HA-3.09 (no pickup_only) turns to pickup at checkout and the order goes through', async ({ page, request }) => {
+    const saved = await publicProduct(request, SECTION_01_PRODUCT, 12002)
+    delete saved.pickup_only
+    await saveCart(page, [saved])
+    await page.setExtraHTTPHeaders(ip())
+    await page.goto('/sklep/zamowienie', { waitUntil: 'domcontentloaded' })
+    await hideBanner(page)
+
+    const confirmation = page.getByTestId('pickup-confirmation')
+    await expect(confirmation).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByText('ODBIÓR W SIEDZIBIE HYDRA ARMS')).toBeVisible()
+    await expect(page.getByTestId('shipping-methods')).toHaveCount(0)
+    await confirmation.scrollIntoViewIfNeeded()
+    await page.waitForTimeout(2_000)
+    await page.screenshot({ path: `${SHOT_DIR}/ha-3.09-checkout-saved-cart.png` })
+
+    const form = page.locator('#checkout-form')
+    await form.getByLabel(/Imię/).fill('Test')
+    await form.getByLabel(/Nazwisko/).fill('User')
+    await form.getByLabel(/Email/).fill('test@example.com')
+    await confirmation.getByRole('checkbox').check()
+    await page.getByTestId('terms-acceptance').getByRole('checkbox').check()
+    const [response] = await Promise.all([
+      page.waitForResponse(r => r.url().includes('/api/shop/checkout')),
+      page.getByTestId('place-order').click(),
+    ])
+    expect(response.status()).toBe(200)
+    const { order_id } = await response.json()
+    const [order] = await (await rest(`orders?id=eq.${order_id}&select=fulfillment_route,pickup_confirmed_at`)).json()
+    expect(order.fulfillment_route).toBe('pickup')
+    expect(order.pickup_confirmed_at).not.toBeNull()
+  })
+
+  test('variant group page: the notices follow the selected variant', async ({ page }) => {
+    await dismissCookies(page)
+    await page.goto(`/sklep/grupa/${encodeURIComponent(T_GROUP)}?wariant=${T_VAR_CLEAN}`, { waitUntil: 'domcontentloaded' })
+    await hideBanner(page)
+    const notices = page.getByText(/^⚠ PRODUKT/)
+    const variant = (id: number) => page.locator(`[data-testid="variant-option"][data-variant-id="${id}"]`)
+    await expect(variant(T_VAR_CLEAN)).toHaveAttribute('aria-current', 'true', { timeout: 20_000 })
+    await expect(notices).toHaveCount(0)
+    await variant(T_VAR_ADULT).click()
+    await expect(variant(T_VAR_ADULT)).toHaveAttribute('aria-current', 'true', { timeout: 20_000 })
+    await expect(notices).toHaveText([
+      '⚠ PRODUKT PRZEZNACZONY DLA OSÓB PEŁNOLETNICH (18+)',
+      '⚠ PRODUKT DOSTĘPNY WYŁĄCZNIE DO ODBIORU OSOBISTEGO',
+    ])
+    await page.getByTestId('pdp-add').evaluate(el => el.scrollIntoView({ block: 'center' }))
+    await page.waitForTimeout(2_000)
+    await page.screenshot({ path: `${SHOT_DIR}/ha-3.09-variant-18.png` })
+    await variant(T_VAR_CLEAN).click()
+    await expect(variant(T_VAR_CLEAN)).toHaveAttribute('aria-current', 'true', { timeout: 20_000 })
+    await expect(notices).toHaveCount(0)
   })
 })

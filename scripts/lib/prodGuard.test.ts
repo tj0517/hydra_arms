@@ -5,12 +5,18 @@
 
 import { test, describe, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { assertNotProd, assertExternalProd } from './prodGuard.js';
 
 const PROD_URL = 'https://breqmmlcaxsvxcqlcmqc.supabase.co';
 const OTHER_REMOTE_URL = 'https://other-project.supabase.co';
-const LOCALHOST_URL = 'http://localhost:55321';
-const LOOPBACK_URL = 'http://127.0.0.1:55321';
+// The port of this checkout's own stack, whatever it is (55321 on main, e.g. 59321 on a lane).
+const CONFIG = readFileSync(join(__dirname, '..', '..', 'supabase', 'config.toml'), 'utf8');
+const LOCAL_PORT = /^\[api\]$[^[]*?^port = (\d+)$/m.exec(CONFIG)?.[1] ?? 'missing';
+const LOCALHOST_URL = `http://localhost:${LOCAL_PORT}`;
+const LOOPBACK_URL = `http://127.0.0.1:${LOCAL_PORT}`;
 // Supabase default ports — another project's local stack on the same machine (HA-2.29).
 const FOREIGN_API_URL = 'http://127.0.0.1:54321';
 const FOREIGN_DB_PORT_URL = 'http://localhost:54322';
@@ -88,6 +94,63 @@ describe('assertNotProd', () => {
     cleanEnv();
     assert.throws(() => assertNotProd(), /NEXT_PUBLIC_SUPABASE_URL is not set/);
   });
+});
+
+/**
+ * The port comes from the config of the checkout the guard file belongs to: a copy of the
+ * guard in a throw-away checkout must follow that checkout's config, not this one's.
+ */
+describe('assertNotProd — port from supabase/config.toml', () => {
+  beforeEach(cleanEnv);
+
+  /** Runs `fn` with the guard loaded from a temporary checkout holding this config (null = no file). */
+  async function inCheckout(config: string | null, fn: (guard: () => void) => void) {
+    const root = mkdtempSync(join(tmpdir(), 'prod-guard-'));
+    try {
+      mkdirSync(join(root, 'scripts', 'lib'), { recursive: true });
+      const file = join(root, 'scripts', 'lib', 'prodGuard.ts');
+      cpSync(join(__dirname, 'prodGuard.ts'), file);
+      if (config !== null) {
+        mkdirSync(join(root, 'supabase'));
+        writeFileSync(join(root, 'supabase', 'config.toml'), config);
+      }
+      const mod = await import(file);
+      fn((mod.assertNotProd ?? mod.default.assertNotProd) as () => void);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  }
+
+  const LANE = '[api]\nenabled = true\n# port = 1\nport = 59321 # lane\n\n[db]\nport = 59322\n';
+
+  test('lane config 59321: 59321 passes; 55321, 54321, the db port and prod are refused', async () => {
+    await inCheckout(LANE, (guard) => {
+      setEnv({ NEXT_PUBLIC_SUPABASE_URL: 'http://127.0.0.1:59321' });
+      assert.doesNotThrow(guard);
+      for (const port of ['55321', '54321', '59322']) {
+        setEnv({ NEXT_PUBLIC_SUPABASE_URL: `http://127.0.0.1:${port}` });
+        assert.throws(guard, /another project's local stack\?/, port);
+      }
+      setEnv({ NEXT_PUBLIC_SUPABASE_URL: PROD_URL });
+      assert.throws(guard, /not a local database/);
+    });
+  });
+
+  for (const [name, config] of [
+    ['no config file', null],
+    ['no port in [api] (the [db] port does not count)', '[api]\nenabled = true\n\n[db]\nport = 59321\n'],
+    ['port is not a number', '[api]\nport = "59321"\n'],
+    ['empty config', ''],
+  ] as const) {
+    test(`${name} → every target refused, prod override included`, async () => {
+      await inCheckout(config, (guard) => {
+        for (const url of ['http://127.0.0.1:59321', 'http://127.0.0.1:55321', PROD_URL]) {
+          setEnv({ NEXT_PUBLIC_SUPABASE_URL: url, HA_ALLOW_PROD: '1' });
+          assert.throws(guard, /local API port is unknown/, url);
+        }
+      });
+    });
+  }
 });
 
 describe('assertExternalProd', () => {

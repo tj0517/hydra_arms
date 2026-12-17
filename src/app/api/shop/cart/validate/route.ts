@@ -20,7 +20,7 @@ export async function POST(req: NextRequest) {
 
     const { data, error } = await sb
       .from('shop_products')
-      .select('id, name, price, stock, is_active')
+      .select('id, name, price, stock, is_active, pickup_only')
       .in('id', numericIds)
 
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
