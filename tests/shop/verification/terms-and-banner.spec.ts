@@ -115,6 +115,10 @@ test.describe('checkout UI — terms checkbox', () => {
     const terms = page.getByTestId('terms-acceptance')
     await expect(terms.getByRole('link', { name: /Regulamin/ })).toHaveAttribute('href', '/regulamin')
     await expect(terms.getByRole('link', { name: /Polityk/ })).toHaveAttribute('href', '/polityka-prywatnosci')
+    // HA-3.05: the payment box says what happens next, no simulation text
+    await expect(page.getByTestId('checkout-payment-info')).toHaveText(
+      'Po złożeniu zamówienia przejdziesz do Przelewy24, gdzie zapłacisz BLIKIEM, kartą lub przelewem.')
+    await expect(page.getByText(/symulacj/i)).toHaveCount(0)
     await expect(page.getByTestId('place-order')).toBeDisabled()
     await terms.getByRole('checkbox').check()
     await expect(page.getByTestId('place-order')).toBeEnabled()
