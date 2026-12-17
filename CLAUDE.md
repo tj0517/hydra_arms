@@ -10,7 +10,7 @@ To deliberately run a blocked command against prod, start the session with `HA_A
 
 A session started in the parent `hydra_arms/` folder (outside this repo) is covered by a local, untracked `../.claude/settings.json` that points at this same hook.
 
-Every writing script also contains an in-script guard (`scripts/lib/prodGuard.ts`, HA-1.05): `assertNotProd()` in Supabase writers (passes only when `NEXT_PUBLIC_SUPABASE_URL` host is `localhost`/`127.0.0.1`) and `assertExternalProd()` in BaseLinker/Sanity writers (always requires `HA_ALLOW_PROD=1`). `playwright.config.ts` calls `assertNotProd()` at load time so no test starts against prod. To run deliberately: `HA_ALLOW_PROD=1 npx tsx scripts/<name>.ts`. Never set `HA_ALLOW_PROD` permanently.
+Every writing script also contains an in-script guard (`scripts/lib/prodGuard.ts`, HA-1.05): `assertNotProd()` in Supabase writers (passes only when `NEXT_PUBLIC_SUPABASE_URL` host is `localhost`/`127.0.0.1` and the port is `[api] port` from this checkout's `supabase/config.toml`; no readable port → refused) and `assertExternalProd()` in BaseLinker/Sanity writers (always requires `HA_ALLOW_PROD=1`). `playwright.config.ts` calls `assertNotProd()` at load time so no test starts against prod. To run deliberately: `HA_ALLOW_PROD=1 npx tsx scripts/<name>.ts`. Never set `HA_ALLOW_PROD` permanently.
 
 `SUPABASE_TARGET=local` unlocks both the test-runner check and `psql`/DDL-DML commands that target an explicit local host (`127.0.0.1` or `localhost` — not subdomains). Any command that includes a prod marker (`supabase.co`, the prod project ref, or `--linked`) is still blocked even with the variable set. Until HA-1.06 lands, the local stack does not exist yet, so don't set it.
 
@@ -35,6 +35,9 @@ npm run db:start     # Start local Supabase stack (slimmed — no Studio/imgprox
 npm run db:reset     # Drop + re-apply all migrations + seed.sql
                      # Local stack ports are 55321 (API) / 55322 (DB) / 553xx (HA-2.29) so it can run beside
                      # another project's Supabase stack on Supabase default ports. Local psql: 127.0.0.1:55322.
+                     # A worktree may run its own stack: change project_id and the ports in its
+                     # supabase/config.toml (git update-index --skip-worktree, never commit) — prodGuard.ts
+                     # reads the allowed API port from that file (HA-3.09).
 npm run test:shop:local  # Shop E2E tests against the local stack (requires db:start)
 ```
 
