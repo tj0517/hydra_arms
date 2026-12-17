@@ -6,6 +6,8 @@ import { useCart } from './CartProvider';
 /**
  * Floating cart button — always visible on shop pages, elsewhere only when cart has items.
  * Always bottom-6: the listing's "Filtry · Sortuj" bar moved to the top (HA-2.44).
+ * On checkout it also leaves empty room below the footer, so the last lines of the page can be
+ * scrolled clear of this button and of TestModeBanner (HA-3.11).
  */
 export default function CartTrigger() {
   const { itemCount, openCart } = useCart();
@@ -15,6 +17,8 @@ export default function CartTrigger() {
   if (!isShop && itemCount === 0) return null;
 
   return (
+    <>
+    {pathname === '/sklep/zamowienie' && <div aria-hidden data-testid="checkout-bottom-room" className="h-20" />}
     <button
       onClick={openCart}
       className={`group fixed bottom-6 right-6 z-[500] flex items-center gap-3 bg-bg border border-accent/50 px-4 py-3 font-[var(--font-mono)] text-xs text-accent tracking-widest hover:bg-accent hover:text-black hover:border-accent transition-all duration-200 shadow-[0_0_20px_rgba(19,255,21,0.08)]`}
@@ -29,5 +33,6 @@ export default function CartTrigger() {
         {itemCount}
       </span>
     </button>
+    </>
   );
 }

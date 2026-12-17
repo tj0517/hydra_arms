@@ -307,7 +307,7 @@ export default function CheckoutClient({
   }
 
   return (
-    <main className="min-h-screen pt-32 pb-20 px-6">
+    <main className="min-h-screen pt-32 pb-20 px-6 lg:px-[clamp(32px,5vw,64px)]">
       <div className="max-w-5xl mx-auto">
         {/* Header */}
         <div className="mb-12">
@@ -658,11 +658,11 @@ export default function CheckoutClient({
               />
               <span className="text-xs text-text-dim leading-relaxed">
                 Zapoznałem(-am) się z{' '}
-                <a href="/regulamin" target="_blank" rel="noopener noreferrer" className="text-accent underline underline-offset-2 hover:text-white">
+                <a href="/regulamin" target="_blank" rel="noopener" className="text-accent underline underline-offset-2 hover:text-white">
                   Regulaminem sklepu
                 </a>{' '}
                 oraz{' '}
-                <a href="/polityka-prywatnosci" target="_blank" rel="noopener noreferrer" className="text-accent underline underline-offset-2 hover:text-white">
+                <a href="/polityka-prywatnosci" target="_blank" rel="noopener" className="text-accent underline underline-offset-2 hover:text-white">
                   Polityką prywatności
                 </a>{' '}
                 i akceptuję ich treść.
@@ -704,8 +704,8 @@ function SummaryItem({ product, quantity }: { product: import('@/lib/supabase/ty
           {quantity} × {fmt(product.price ?? 0)} PLN
         </p>
       </div>
-      <p className="font-[var(--font-mono)] text-xs text-accent whitespace-nowrap">
-        {fmt((product.price ?? 0) * quantity)}
+      <p className="font-[var(--font-mono)] text-xs text-accent whitespace-nowrap" data-testid="checkout-line-price">
+        {fmt((product.price ?? 0) * quantity)} PLN
       </p>
     </li>
   )

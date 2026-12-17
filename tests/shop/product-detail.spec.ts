@@ -156,7 +156,7 @@ test.describe('/sklep/[id] — breadcrumbs (HA-2.32)', () => {
 /** HA-2.32 — shop header on the PDP: permanent „Sklep" link and the header search. */
 test.describe('/sklep/[id] — shop header (HA-2.32)', () => {
   const SHOT_DIR = '.playwright-mcp';
-  const mobileMenu = (page: Page) => page.locator('div.fixed.inset-0.lg\\:hidden');
+  const mobileMenu = (page: Page) => page.locator('div.fixed.inset-0.shopnav\\:hidden');
 
   async function openPdp(page: Page, width: number, url = '/sklep/312001') {
     await dismissCookies(page);
