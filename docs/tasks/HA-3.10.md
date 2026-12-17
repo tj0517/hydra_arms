@@ -1,7 +1,7 @@
 ---
 id: HA-3.10
 title: llms.txt z treści strony + link w stopce
-status: review
+status: done
 difficulty: S
 model: claude-opus-5-5
 model_approved: null
@@ -75,6 +75,7 @@ Stopka każdej strony ma jedną pozycję więcej na końcu rzędu linków prawny
 - 2026-12-17 tj: e-mail w pliku zostaje z Sanity (`siteEmails(...).biuro`); czy klient czyta tę skrzynkę — pytanie do klienta, nie blokuje (O-38)
 - 2026-12-17 tj: testy jednostkowe uruchomione poza sesją agenta na b8dffd7: `llmsTxt.test.ts` 14/14; red proof: z `hasNews`/`hasBlog` wymuszonymi na true padają 4 testy (1, 2, 5, 6)
 - 2026-12-17 tj: poprawka testu listingu a7a7894 z HA-3.09 (PR #84) wzięta do tego PR
+- 2026-12-17 tj: odebrane, PR #82. Plik i stopka obejrzane na Preview, wszystkie linki 200, testy 14/14 + red proof.
 
 ## Decyzje techniczne
 - 2026-12-17 · teksty domyślne (nazwa firmy, adresy, cztery wstępy) w `src/lib/siteDefaults.ts` · moduł już współdzielony przez stopkę i /kontakt · odrzucone: nowy osobny moduł
