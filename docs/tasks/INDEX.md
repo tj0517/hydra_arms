@@ -74,3 +74,4 @@ Etap 3: domknięcie importu, warianty, płatności i start sprzedaży
 | HA-3.08 | Poprawki React — 10 wyłączonych reguł lint (efekty, czystość renderu, komponenty w renderze) | todo | M | HA-1.06, HA-1.07 | — | — |
 | HA-3.09 | Sekcje 01/02 zawsze „tylko odbiór osobisty” — karta, koszyk i listing zgodne z checkoutem | todo | S | — | — | — |
 | HA-3.10 | llms.txt z treści strony + link w stopce | todo | S | — | — | — |
+| HA-3.12 | Czytelne e-maile o zamówieniu | in_progress | M | — | — | — |
