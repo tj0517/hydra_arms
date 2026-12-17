@@ -552,6 +552,7 @@ test.describe('/sklep — listing page', () => {
     expect(shopWide).toContain('Test');
     expect(shopWide).toContain('Seed Bulk A');
 
+    await openCategories(page); // collapsed by default
     await aside.getByRole('button', { name: /^seed-bulk/i }).click();
     await expect(page).toHaveURL(new RegExp(`[?&]cat=${BULK_CAT}(&|$)`));
     await expect(brandRows).toHaveText(['Seed Bulk A', 'Seed Bulk B']);
