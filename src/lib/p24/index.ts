@@ -163,8 +163,7 @@ export async function registerTransaction(params: RegisterParams): Promise<strin
   })
 
   if (!res.ok) {
-    // The message is logged; P24 may quote the return URL, which carries the order token.
-    const text = (await res.text().catch(() => '')).replace(/\d+\.[0-9a-f]{64}/g, '[token]')
+    const text = await res.text().catch(() => '')
     throw new Error(`P24 register failed: ${res.status} ${text}`)
   }
 

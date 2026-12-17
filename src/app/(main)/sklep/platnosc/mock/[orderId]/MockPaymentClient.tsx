@@ -8,8 +8,6 @@ const fmt = (n: number) =>
 
 interface Props {
   orderId: string
-  /** Where P24 would send the customer back */
-  returnPath: string
   p24SessionId: string
   amountGrosze: number
   currency: string
@@ -18,7 +16,7 @@ interface Props {
 }
 
 export default function MockPaymentClient({
-  orderId, returnPath, p24SessionId, amountGrosze, currency, attemptStatus, orderStatus,
+  orderId, p24SessionId, amountGrosze, currency, attemptStatus, orderStatus,
 }: Props) {
   const router = useRouter()
   const [state, setState] = useState<'idle' | 'paying' | 'done' | 'error'>('idle')
@@ -41,7 +39,7 @@ export default function MockPaymentClient({
         throw new Error(data.error ?? `HTTP ${res.status}`)
       }
       setState('done')
-      router.push(returnPath)
+      router.push(`/sklep/zamowienie/${orderId}`)
     } catch (err) {
       setState('error')
       setErrorMsg(err instanceof Error ? err.message : 'Nieznany błąd')
@@ -49,7 +47,7 @@ export default function MockPaymentClient({
   }
 
   function handleReject() {
-    router.push(returnPath)
+    router.push(`/sklep/zamowienie/${orderId}`)
   }
 
   return (
@@ -82,7 +80,7 @@ export default function MockPaymentClient({
           <div className="border border-green-500/30 bg-green-500/5 px-6 py-5 text-center space-y-3">
             <p className="font-[var(--font-mono)] text-xs text-green-400 tracking-widest">Zamówienie już opłacone</p>
             <button
-              onClick={() => router.push(returnPath)}
+              onClick={() => router.push(`/sklep/zamowienie/${orderId}`)}
               className="border border-white/15 px-6 py-3 font-[var(--font-mono)] text-xs text-white/70 hover:border-accent hover:text-accent transition-colors tracking-widest"
             >
               SZCZEGÓŁY ZAMÓWIENIA

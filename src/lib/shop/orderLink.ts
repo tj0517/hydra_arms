@@ -73,23 +73,3 @@ export function buildOrderStatusUrl(orderId: string, nowMs: number = Date.now())
   if (!token) return null
   return `${base}/sklep/status/${orderId.toLowerCase()}?t=${token}`
 }
-
-/** Header the order page sends the token in — not the query string, so API request logs stay free of it. */
-export const ORDER_TOKEN_HEADER = 'x-order-token'
-
-/** P24's documented limit for urlReturn. */
-const P24_URL_MAX = 250
-
-/**
- * Where P24 sends the customer back (HA-3.05): the order page, with the signed token so it also
- * opens on a device without the order session (e.g. from the link in P24's e-mail).
- * Without ORDER_LINK_SECRET, or if the URL got too long for P24, the plain URL: paying must not
- * depend on the token.
- */
-export function buildPaymentReturnUrl(baseUrl: string, orderId: string, nowMs: number = Date.now()): string {
-  const plain = `${baseUrl}/sklep/zamowienie/${orderId}`
-  const token = createOrderLinkToken(orderId, nowMs)
-  if (!token) return plain
-  const withToken = `${plain}?t=${token}`
-  return withToken.length <= P24_URL_MAX ? withToken : plain
-}

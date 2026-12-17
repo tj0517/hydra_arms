@@ -1,7 +1,6 @@
 import 'server-only'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { registerTransaction, p24PaymentUrl, getP24Mode } from '@/lib/p24'
-import { buildPaymentReturnUrl } from '@/lib/shop/orderLink'
 import { getCheckoutGate } from '@/lib/shop/shopMode'
 
 /**
@@ -26,7 +25,7 @@ export async function registerPayment(
   const supabase = createAdminClient()
 
   const p24SessionId = crypto.randomUUID()
-  const urlReturn = buildPaymentReturnUrl(baseUrl, orderId)
+  const urlReturn = `${baseUrl}/sklep/zamowienie/${orderId}`
   const urlStatus = `${baseUrl}/api/shop/payments/p24/notify`
 
   // Atomically: lock order row FOR UPDATE, check pending_payment, insert attempt
@@ -57,11 +56,9 @@ export async function registerPayment(
     urlStatus,
   })
 
-  // The mock page stands in for P24, so it gets the token of the return URL as well.
-  const orderToken = new URL(urlReturn).searchParams.get('t')
   const mode = getP24Mode()
   const paymentUrl = mode === 'mock'
-    ? `${baseUrl}/sklep/platnosc/mock/${orderId}?sid=${p24SessionId}${orderToken ? `&t=${orderToken}` : ''}`
+    ? `${baseUrl}/sklep/platnosc/mock/${orderId}?sid=${p24SessionId}`
     : p24PaymentUrl(token)
 
   return { paymentUrl, p24SessionId }

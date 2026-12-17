@@ -9,12 +9,12 @@ export default async function MockPaymentPage({
   searchParams,
 }: {
   params: Promise<{ orderId: string }>
-  searchParams: Promise<{ sid?: string; t?: string }>
+  searchParams: Promise<{ sid?: string }>
 }) {
   if (getP24Mode() !== 'mock') notFound()
 
   const { orderId } = await params
-  const { sid: p24SessionId, t: orderToken } = await searchParams
+  const { sid: p24SessionId } = await searchParams
 
   if (!p24SessionId) notFound()
 
@@ -40,7 +40,6 @@ export default async function MockPaymentPage({
   return (
     <MockPaymentClient
       orderId={orderId}
-      returnPath={`/sklep/zamowienie/${orderId}${orderToken ? `?t=${encodeURIComponent(orderToken)}` : ''}`}
       p24SessionId={p24SessionId}
       amountGrosze={attempt.amount_grosz}
       currency={attempt.currency}

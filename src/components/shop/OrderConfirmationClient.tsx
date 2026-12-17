@@ -11,23 +11,22 @@ interface OrderData {
   id: string
   status: string
   total: number | null
-  /** Absent (like the locker and related order) when the order was opened with the link token only */
-  shipping_address?: Record<string, string> | null
+  shipping_address: Record<string, string> | null
   fulfillment_route: string | null
   shipping_method: string | null
   shipping_cost: number | null
-  delivery_point_id?: string | null
-  delivery_point_name?: string | null
-  delivery_point_address?: string | null
-  delivery_point_postcode?: string | null
-  delivery_point_city?: string | null
-  created_at?: string
+  delivery_point_id: string | null
+  delivery_point_name: string | null
+  delivery_point_address: string | null
+  delivery_point_postcode: string | null
+  delivery_point_city: string | null
+  created_at: string
   items: {
     quantity: number
     unit_price: number
     product_snapshot: { name?: string; sku?: string; images?: Record<string, string> } | null
   }[]
-  related_order?: { id: string; fulfillment_route: string | null } | null
+  related_order: { id: string; fulfillment_route: string | null } | null
   /** Decided by the server (HA-3.05); null = display does not depend on the payment */
   payment_state: PaymentState | null
 }
@@ -40,13 +39,10 @@ const STOP_AFTER_MS = 300_000
 // P24 may register a payment a moment after the customer is back, so one "not paid" is not enough.
 const UNPAID_READS = 2
 
-/** Must match ORDER_TOKEN_HEADER in src/lib/shop/orderLink.ts (server-only). */
-const tokenHeader = (token: string | null): Record<string, string> => (token ? { 'x-order-token': token } : {})
-
 const fmt = (n: number) =>
   new Intl.NumberFormat('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n)
 
-export default function OrderConfirmationClient({ orderId, token }: { orderId: string; token: string | null }) {
+export default function OrderConfirmationClient({ orderId }: { orderId: string }) {
   const router = useRouter()
   const [order, setOrder] = useState<OrderData | null>(null)
   const [loading, setLoading] = useState(true)
@@ -66,7 +62,7 @@ export default function OrderConfirmationClient({ orderId, token }: { orderId: s
     const read = async () => {
       let state: PaymentState | null | undefined
       try {
-        const res = await fetch(`/api/shop/orders/${orderId}`, { cache: 'no-store', headers: tokenHeader(token) })
+        const res = await fetch(`/api/shop/orders/${orderId}`, { cache: 'no-store' })
         if (!res.ok) throw new Error()
         const data: OrderData = await res.json()
         if (stopped) return
@@ -97,7 +93,7 @@ export default function OrderConfirmationClient({ orderId, token }: { orderId: s
       stopped = true
       clearTimeout(timer)
     }
-  }, [orderId, token])
+  }, [orderId])
 
   useEffect(() => {
     createClient().auth.getUser().then(({ data }) => setIsLoggedIn(!!data.user))
@@ -146,8 +142,8 @@ export default function OrderConfirmationClient({ orderId, token }: { orderId: s
     try {
       const res = await fetch('/api/shop/payments/p24/register', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...tokenHeader(token) },
-        body: JSON.stringify({ orderId }),
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ orderId, email: order.shipping_address?.email ?? '' }),
       })
       const data = await res.json()
       if (!res.ok) throw new Error(data.error ?? 'Błąd rejestracji')
