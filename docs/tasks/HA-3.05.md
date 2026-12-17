@@ -12,7 +12,7 @@ depends_on: [HA-2.08, HA-2.20]
 blocked_by_questions: []
 touches_db: false
 touches_prod: true
-pr: null
+pr: https://github.com/tj0517/hydra_arms/pull/83
 ---
 
 ## Cel
@@ -60,13 +60,28 @@ Uzgodnione z tj 2026-12-17. Kto: tj i klient na prezentacji 18.12. Ścieżka: sk
 - `src/lib/p24/`, `docs/tasks/HA-2.03.md`, `HA-2.08.md`
 
 ## Notatki z realizacji
+- 2026-12-17 tj: zgoda na 2 zamówienia testowe (maks. 3) na Earmor M01 przez Preview `demo`; `listing.spec.ts:545` nie blokuje PR-a; anulowanie zamówień testowych dopiero po podglądzie tj i jego zgodzie.
+- 2026-12-17 · dokumentacja P24 (`yaml/en_documentation_1.0.yaml`): odczyt po `sessionId` zwraca `status` 0 brak płatności, 1 przedpłata, 2 wpłacone, 3 zwrócone; nie odróżnia odmowy banku od rezygnacji klienta. Notify przychodzi tylko po udanej płatności.
+- 2026-12-17 · sandbox, próba 1 (zamówienie 348D159D): BLIK → bank testowy P24 → „Zapłać” → „Płatność potwierdzona” po ok. 3 s; baza: `paid`, próba `verified`, `is_test = true`, `baselinker_order_id` NULL.
+- 2026-12-17 · sandbox, próba 2 (zamówienie BCF571B1): „Błąd płatności” → „Sprawdzamy płatność…” → po ok. 4 s ekran 4; „Zapłać ponownie” otwiera nową płatność P24; baza: `pending_payment`, `verified_at` NULL. Stan o 11:50 UTC; o 12:04:48 tj opłacił to zamówienie z linku w mailu P24 → `paid`, pierwsza próba `verified`, druga `registered`.
+- 2026-12-17 tj (podgląd): zamówienie B8FC37A7 złożone 12:01:17, notify dopiero 12:04:28 UTC — klient ok. 3 min na „Sprawdzamy płatność…” / „Czekamy na potwierdzenie z banku”. Nie przyjęte; tj chce potwierdzania także bez notify, jeśli dokumentacja P24 na to pozwala.
+- 2026-12-17 · dokumentacja P24: kolejne notify po 3, 5, 15, 30, 60, 150 i 450 min (± 5 min), „chyba że wcześniej nastąpi prawidłowa weryfikacja”. Weryfikacja jest opisana jako krok po odebraniu powiadomienia; wprost nie ma ani zgody, ani zakazu wywołania jej wcześniej.
+- 2026-12-17 tj: notify zostaje drogą główną, wcześniejsza weryfikacja jest rezerwą — najpierw próba na sandboxie, budowa tylko jeśli P24 ją przyjmie.
+- 2026-12-17 · próba na sandboxie (zamówienie 152210EF, `is_test`): odczyt P24 → `status` 1, kwota i waluta zgodne; `transaction/verify` z numerem transakcji z odczytu, zanim nasze notify zostało przetworzone → HTTP 200, `success`. Pierwsze notify dotarło 3,5 s przed weryfikacją i zostało celowo wstrzymane (503) przez tymczasowy kod, który był tylko na `demo`. Po weryfikacji P24 nie przysłało kolejnego notify (logi do 12:31 UTC, ponad 15 min; pierwsza powtórka wypada po 3 ± 5 min).
+- 2026-12-17 · notify spoza listy IP na Preview → 403, log Vercela 09:03:22 UTC, wdrożenie `dpl_58QvXmC6MjRrKFExFNhWUq6NZiyw`, `reason=ip_not_allowed`.
+- 2026-12-17 · red proof: CI na commicie `c8e0403` (same testy) — stara strona pokazuje „Zamówienie złożone” dla nieopłaconego zamówienia z `?status=success`.
 - 2026-12-17 tj: dane sandboxa od klienta 16.12 (O-09). Stary panel sandbox.przelewy24.pl: merchant ID = POS ID = 407398, `P24_CRC_KEY` = „Klucz do CRC”, `P24_API_KEY` = „Klucz do raportów”; „Klucz do zamówień” nieużywany; IP w panelu = `%` (dowolne). Cel: działająca płatność sandbox na prezentacji 18.12, środowisko: Vercel Preview (zamówienia `is_test`, nie idą do BL). Tor A.
 - 2026-12-17 (Claude przez Vercel MCP, zgoda tj): env **Preview** ustawione: `P24_MODE=sandbox`, `P24_MERCHANT_ID`, `P24_POS_ID`, `P24_CRC_KEY`, `P24_API_KEY` (sensitive), `P24_NOTIFY_ALLOWED_IPS` (lista z dokumentacji P24 + DC1 91.216.191.181–185), `SHOP_MODE=verification` (zamówienia `is_test`, bez pushu do BL), `SITE_URL=https://hydra-arms-git-demo-tymon-jezionek.vercel.app` (alias gałęzi `demo`), `SHIPPING_PRICE_*` + `FREE_SHIPPING_THRESHOLD` (wartości wstępne O-10). `SUPABASE_SERVICE_ROLE_KEY` dla Preview ustawia tj. `SHOP_DISABLED` w Preview ma nieznaną wartość — agent sprawdza, czy /sklep jest widoczny na preview.
 - 2026-12-08 tj: dawniej HA-2.23
 
 ## Decyzje techniczne
 - 2026-12-17 · stan płatności liczy serwer w `GET /api/shop/orders/[id]` (`payment_state`) · tam jest już kontrola dostępu i strona i tak czyta ten adres · odrzucone: osobny endpoint statusu, parametr w adresie powrotu
-- 2026-12-17 · odczyt P24 `transaction/by/sessionId` tylko wybiera ekran, nigdy nie zapisuje `paid` · jedyną drogą do `paid` zostaje zweryfikowane notify · odrzucone: potwierdzanie zamówienia z odczytu
+- 2026-12-17 · ~~odczyt P24 tylko wybiera ekran, jedyną drogą do `paid` jest notify~~ — zastąpione decyzją tj z 2026-12-17 (niżej)
+- 2026-12-17 · decyzja tj: gdy odczyt P24 mówi „opłacone”, a po ok. 5 s żadne notify nie zostało przetworzone, serwer sam potwierdza zamówienie tą samą ścieżką co notify (kwota i waluta → claim → verify → `markOrderPaid`, `confirmPayment.ts`) · notify potrafi przyjść po 3 minutach · `paid` zapisuje tylko udana weryfikacja w P24, nigdy sam odczyt
+- 2026-12-17 · decyzja tj: bez `waitForResult` · odrzucone, bo trzyma klienta na stronie P24 do potwierdzenia wpłaty, ale nie gwarantuje, że nasze notify już dotarło
+- 2026-12-17 · rezerwa działa po wysłaniu odpowiedzi (`after`), a nie w trakcie · klient od razu widzi „Sprawdzamy płatność…”, a potwierdzenie dokończy się także po zamknięciu karty · odrzucone: 5 s czekania w odpowiedzi, cron
+- 2026-12-17 · limit weryfikacji na próbę płatności: najwyżej raz na minutę (według `claimed_at` w bazie, wspólne dla wszystkich instancji) i 3 na godzinę (w pamięci instancji) · bez migracji · odrzucone: licznik w nowej kolumnie
+- 2026-12-17 · próba `verified` przy zamówieniu wciąż `pending_payment` → odczyt strony dokańcza `markOrderPaid` · po udanej weryfikacji P24 nie wysyła kolejnych notify, więc nikt inny by tego nie naprawił · odrzucone: zostawienie tego ścieżce notify
 - 2026-12-17 · błąd, limit czasu lub nieznana odpowiedź P24 = „sprawdzamy”, nie „nie doszła do skutku” · chroni przed zapłaceniem dwa razy · odrzucone: przycisk płatności przy niepewnym stanie
 - 2026-12-17 · sprawdzanych jest do 5 ostatnich prób płatności, nie tylko najnowsza · klient mógł zapłacić pierwszą próbą i otworzyć drugą · odrzucone: tylko ostatnia próba
 - 2026-12-17 · ekran 4 dopiero po dwóch kolejnych odczytach „brak płatności” (ok. 3 s) · P24 może odnotować wpłatę chwilę po powrocie klienta · odrzucone: natychmiastowy ekran 4

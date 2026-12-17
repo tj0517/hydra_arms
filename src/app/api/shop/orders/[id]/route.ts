@@ -4,6 +4,9 @@ import { createClient } from '@/lib/supabase/server'
 import { getOrderPaymentState } from '@/lib/shop/orderPaymentState'
 import { ORDER_SESSION_COOKIE, parseOrderSessions, getSiblingSessionId } from '@/lib/shop/orderSession'
 
+// The early confirmation runs after the response; see src/lib/shop/earlyConfirm.ts for why 25 s.
+export const maxDuration = 25
+
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
 

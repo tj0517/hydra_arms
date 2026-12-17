@@ -1,8 +1,8 @@
 // Pure rules for what the order page says about a payment (HA-3.05) — no server-only
 // imports, no side effects, so they can be unit-tested directly.
 //
-// These rules choose a screen. They never mark an order paid: only the verified P24
-// notification does that (src/app/api/shop/payments/p24/notify/route.ts).
+// These rules choose a screen and say when the server may try to confirm a payment itself. They
+// never mark an order paid: only a successful P24 verify does (src/lib/shop/confirmPayment.ts).
 
 /** What the customer is told: confirmed / confirmation on its way / not paid. */
 export type PaymentState = 'paid' | 'checking' | 'unpaid'
@@ -27,6 +27,34 @@ export function interpretLookup(httpStatus: number, body: unknown): LookupResult
   }
 }
 
+/** The parts of P24's answer that verify needs. */
+export interface LookupPayment {
+  orderId: number
+  amount: number
+  currency: string
+}
+
+export interface Lookup {
+  result: LookupResult
+  /** Set only when the result is 'paid' and P24 named the transaction completely. */
+  payment: LookupPayment | null
+}
+
+/** interpretLookup + the transaction itself. Anything incomplete or about another session → no payment. */
+export function readLookup(httpStatus: number, body: unknown, sessionId: string): Lookup {
+  const result = interpretLookup(httpStatus, body)
+  if (result !== 'paid') return { result, payment: null }
+  const d = (body as { data: Record<string, unknown> }).data
+  const { orderId, amount, currency } = d
+  if (
+    d.sessionId !== sessionId ||
+    typeof orderId !== 'number' || !Number.isSafeInteger(orderId) || orderId <= 0 ||
+    typeof amount !== 'number' || !Number.isSafeInteger(amount) || amount <= 0 ||
+    typeof currency !== 'string' || !currency
+  ) return { result, payment: null }
+  return { result, payment: { orderId, amount, currency } }
+}
+
 export interface AttemptState {
   /** order_payments.status */
   status: string
@@ -43,4 +71,18 @@ export function pendingOrderState(attempts: AttemptState[]): 'checking' | 'unpai
     a.status === 'registered' ? a.lookup !== 'not_paid' : a.status === 'claiming' || a.status === 'verified',
   )
   return onItsWay ? 'checking' : 'unpaid'
+}
+
+/** Pause between two verify calls the server makes on its own for one attempt. */
+const EARLY_CONFIRM_COOLDOWN_MS = 60_000
+
+/**
+ * May the server call verify for this attempt without a notification? `claimed_at` is the time of
+ * the last verify (it survives a released claim), so the limit holds across server instances.
+ * A 'claiming' attempt that old belongs to a handler that died (the database calls it stale after 20 s).
+ */
+export function mayConfirmEarly(a: { status: string; claimed_at: string | null }, now: number): boolean {
+  if (a.status !== 'registered' && a.status !== 'claiming') return false
+  if (a.claimed_at === null) return true
+  return now - Date.parse(a.claimed_at) >= EARLY_CONFIRM_COOLDOWN_MS
 }

@@ -46,7 +46,9 @@ async function patchAttempt(id: string, data: Record<string, unknown>) {
   await rest(`order_payments?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify(data) })
 }
 
-let ip = 1
+// Random, not a counter: a failed test restarts the worker, and a counter would then reuse
+// addresses and run into the per-IP checkout limit (429).
+const octet = () => Math.floor(Math.random() * 254) + 1
 async function checkout(request: APIRequestContext): Promise<string> {
   const { products } = await (await request.get('/api/shop/products?in_stock=true')).json()
   const product = (products as { id: number; product_type: string }[]).find(p => p.product_type === 'standard')
@@ -63,7 +65,7 @@ async function checkout(request: APIRequestContext): Promise<string> {
       fulfillment_route: 'own',
       shipping_method: 'dhl',
     },
-    headers: { 'x-forwarded-for': `10.35.0.${ip++}` },
+    headers: { 'x-forwarded-for': `10.35.${octet()}.${octet()}` },
   })
   expect(res.status(), await res.text()).toBe(200)
   return (await res.json()).order_id
