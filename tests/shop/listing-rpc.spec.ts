@@ -34,6 +34,7 @@ const LUNETA = 314001
 const DALMIERZ_A = 314002
 const DALMIERZ_B = 314003
 const CWIEK = 314004
+const SECTION_01 = 312001 // HA-3.09: no flags, category under root "01. …"
 const PROCH = 314005
 const RESERVING_ORDER = '00000000-0000-4000-8000-000000002034'
 
@@ -221,6 +222,101 @@ test.describe('shop_listing / shop_tree (migration 019)', () => {
     for (const p of ship.items) expect(mustPickup(p), String(p.id)).toBe(false)
     for (const p of pick.items) expect(mustPickup(p), String(p.id)).toBe(true)
     expect(pick.items.map(p => p.id)).toContain(PROCH)
+    // HA-3.09: pickup by section alone, and the card itself carries the value
+    expect(pick.items.map(p => p.id)).toContain(SECTION_01)
+    expect(ship.items.map(p => p.id)).not.toContain(SECTION_01)
+    for (const p of [...ship.items, ...pick.items]) expect(typeof p.pickup_only, String(p.id)).toBe('boolean')
+  })
+
+  // HA-3.09 (migration 022): the database keeps pickup_only right by itself. Inactive throw-away
+  // product, so no listing or counter in a parallel spec ever sees it.
+  test('pickup_only follows the category tree and the flags with no app involvement', async () => {
+    const ROOT = 399201, MID = 399202, LEAF = 399203, PRODUCT = 399210
+    const inv = { inventory_id: 35743 }
+    const root = { id: ROOT, name: '90. TEST HA-3.09', parent_id: null, ...inv }
+    const mid = { id: MID, name: 'Test HA-3.09 poziom 2', parent_id: ROOT, ...inv }
+    const leaf = { id: LEAF, name: 'Test HA-3.09 poziom 3', parent_id: MID, ...inv }
+    const cleanup = async () => {
+      await sb.from('shop_products').delete().eq('id', PRODUCT)
+      await sb.from('shop_categories').delete().in('id', [LEAF, MID, ROOT])
+    }
+    const ok = (r: { error: unknown }) => expect(r.error).toBeNull()
+    const expectPickup = async (expected: boolean, step: string) => {
+      const { data } = await sb.from('shop_products').select('pickup_only').eq('id', PRODUCT).single()
+      console.log(`[pickup_only] ${step}:`, data?.pickup_only)
+      expect(data?.pickup_only, step).toBe(expected)
+    }
+    const cat = (id: number, v: { name?: string; parent_id?: number | null }) =>
+      sb.from('shop_categories').update(v).eq('id', id)
+    const prod = (v: Database['public']['Tables']['shop_products']['Update']) =>
+      sb.from('shop_products').update(v).eq('id', PRODUCT)
+
+    await cleanup()
+    try {
+      ok(await sb.from('shop_categories').insert([root, mid, leaf]))
+      ok(await sb.from('shop_products').insert({
+        id: PRODUCT, name: 'HA-3.09 test', sku: 'HA309', category_id: LEAF, is_active: false, stock: 1, price: 1, ...inv,
+      }))
+      await expectPickup(false, 'insert under "90."')
+
+      ok(await cat(ROOT, { name: '01. TEST HA-3.09' }))
+      await expectPickup(true, 'root renamed to "01."')
+      ok(await cat(ROOT, { name: root.name }))
+      await expectPickup(false, 'root renamed back')
+
+      ok(await cat(MID, { parent_id: 12001 }))
+      await expectPickup(true, 'middle level moved under the seed root "01. BROŃ PALNA"')
+      ok(await cat(MID, { parent_id: ROOT }))
+      await expectPickup(false, 'middle level moved back')
+
+      // the nightly sync path: INSERT … ON CONFLICT DO UPDATE of every category
+      ok(await sb.from('shop_categories').upsert([{ ...root, name: '02. TEST HA-3.09' }, mid, leaf], { onConflict: 'id' }))
+      await expectPickup(true, 'upsert renames the root to "02."')
+
+      ok(await sb.from('shop_categories').delete().eq('id', MID))
+      await expectPickup(false, 'middle level removed (broken chain)')
+      ok(await sb.from('shop_categories').upsert([root, mid, leaf], { onConflict: 'id' }))
+      await expectPickup(false, 'middle level back, root "90."')
+      ok(await sb.from('shop_categories').delete().eq('id', ROOT))
+      ok(await sb.from('shop_categories').insert({ ...root, name: '01. TEST HA-3.09' }))
+      await expectPickup(true, 'root added after its children')
+
+      ok(await prod({ category_id: null }))
+      await expectPickup(false, 'product without a category')
+      ok(await prod({ category_id: LEAF }))
+      await expectPickup(true, 'product moved into the section')
+      ok(await sb.from('shop_products').update({ pickup_only: false } as never).eq('id', PRODUCT))
+      await expectPickup(true, 'a direct write of false is overruled')
+      ok(await cat(ROOT, { name: root.name }))
+
+      for (const [set, unset] of [
+        [{ age_min: 18 }, { age_min: 0 }],
+        [{ requires_license: true }, { requires_license: false }],
+        [{ delivery_allowed: false }, { delivery_allowed: true }],
+        [{ product_type: 'age_restricted' }, { product_type: 'standard' }],
+      ] as const) {
+        ok(await prod(set))
+        await expectPickup(true, JSON.stringify(set))
+        ok(await prod(unset))
+        await expectPickup(false, JSON.stringify(unset))
+      }
+    } finally {
+      await cleanup()
+    }
+  })
+
+  test('the 022 functions are not executable by anon/authenticated (read from privileges)', async () => {
+    for (const sig of [
+      'public.product_pickup_only(product_type,boolean,boolean,integer,bigint)',
+      'public.shop_products_set_pickup_only()',
+      'public.shop_categories_refresh_pickup_only()',
+    ]) {
+      for (const role of ['anon', 'authenticated']) {
+        const { data, error } = await sb.rpc('test_fn_privilege' as never, { role_name: role, func_sig: sig } as never)
+        expect(error, sig).toBeNull()
+        expect(data as unknown, `${role} on ${sig}`).toBe(false)
+      }
+    }
   })
 
   test('pickup_only equals mustPickup() for every seed product; flips with product_type, no sync', async () => {

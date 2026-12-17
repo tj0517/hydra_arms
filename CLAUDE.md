@@ -72,6 +72,7 @@ All content pages follow this pattern: server component fetches from Sanity (via
 - **Cart**: Client-side `useReducer` in `src/components/shop/CartProvider.tsx`, persisted to `localStorage` as `hydra-cart`.
 - **Checkout**: `POST /api/shop/checkout` — validates items/restrictions, then calls the `checkout_create_order` Postgres RPC (migration 006): stock decrement + order + items in one transaction. Pushes to BaseLinker after (non-fatal, `blockedRetries: 0`; orphans retried by `/api/shop/orders/sync`). Rate-limited per IP (`src/lib/rateLimit.ts`). **No payment gateway yet** — orders are created as `paid` (P24 planned, env vars templated).
 - **Pickup enforcement (HA-2.06)**: a product with `requires_license`, `age_min >= 18`, `!delivery_allowed`, a non-standard `product_type`, or in Hydra section 01/02 (`hydra_section(category_id)` — root name prefix `NN.`) is pickup-only. The checkout route refuses first; `checkout_create_order` refuses again (`PICKUP_ONLY`). A pickup order needs an explicit `pickup_confirmed: true`, stored as `orders.pickup_confirmed_at`.
+- **`pickup_only` (HA-3.09, migration 022)**: the same rule as a column — `product_pickup_only()` = any flag rule or `hydra_section()` 01/02. Kept by triggers on `shop_products` and `shop_categories` (a renamed or moved category corrects its descendants); never write it from the app. `mustPickup()` (`src/lib/shop/cartAnalysis.ts`) reads it plus the flags and drives the card, the filter, the product page notices and the cart. Display only: the checkout route and the RPC still refuse on their own.
 - **Public product data**: always select `PUBLIC_PRODUCT_COLUMNS` (`src/lib/shop/fetchProducts.ts`) — never `select('*')` on `shop_products` in anything that reaches the client (hides `price_purchase`, `notes_internal`, connector fields).
 - **Product descriptions** (supplier HTML via BaseLinker, untrusted): render only through `sanitizeDescription` (`src/lib/shop/sanitizeDescription.ts`, HA-2.46) — own allowlist cleaner, no DOM. Never add a sanitizer that loads `jsdom` on the server (`isomorphic-dompurify` made every `/sklep/<id>` 500 on Vercel). Prod-build check: `npm run test:pdp-prod`.
 - **Fulfillment routing**: `src/lib/shop/cartAnalysis.ts` — determines `own`, `sourced`, or `pickup` (`FulfillmentRoute`) based on `source_warehouse` and `product_type`.
@@ -84,7 +85,7 @@ All content pages follow this pattern: server component fetches from Sanity (via
 - Public client (no auth needed): `src/lib/supabase/public.ts`
 - Types: `src/lib/supabase/types.ts` — manually maintained; each table requires `Relationships: []` to satisfy the `GenericTable` constraint
 - Auth middleware: `src/middleware.ts` — redirects `/konto/*` to login if unauthenticated
-- Migrations: `supabase/migrations/` — apply in order (001→009)
+- Migrations: `supabase/migrations/` — apply in order (001→022)
 
 ### Animation / UI Infrastructure
 - GSAP + ScrollTrigger registered in `src/lib/gsap.ts` — import from here, not directly from `gsap`

@@ -61,3 +61,11 @@ Uzgodnione z tj 2026-12-17 — budować dokładnie to.
 ## Notatki z realizacji
 - 2026-12-17 tj: przed prezentacją sklepu 18.12; tor B
 - 2026-12-17 tj: tor B dostaje własny stack 593xx (`project_id` `ha_b`, tylko lokalnie przez skip-worktree), DCS tor A działa dalej; zgoda na zmianę `scripts/lib/prodGuard.ts` (port z `supabase/config.toml`) jako osobny commit
+
+## Decyzje techniczne
+- 2026-12-17 · reguła w jednej funkcji SQL `product_pickup_only()`, wołanej przez triggery i backfill · jedno miejsce do zmiany · odrzucone: powtórzenie warunku w każdym triggerze
+- 2026-12-17 · kolumna `pickup_only` zamieniona w miejscu (`DROP EXPRESSION`) + triggery · zostaje kolumna, wartości i indeks · odrzucone: nowa kolumna, widok, liczenie sekcji przy każdym odczycie listy
+- 2026-12-17 · trigger kategorii działa raz na polecenie i liczy tylko poddrzewa kategorii ze zmienioną nazwą lub rodzicem · nocny sync bez zmian nie dotyka produktów · odrzucone: trigger na każdy wiersz kategorii
+- 2026-12-17 · blokada doradcza (produkt współdzielona, zmiana kategorii wyłączna), brana przed blokadami wierszy · bez niej produkt zapisany w trakcie zmiany nazwy kategorii zostałby ze starą wartością · odrzucone: pominięcie wyścigu
+- 2026-12-17 · ręczny zapis `pickup_only` jest nadpisywany regułą · kolumna nie może się rozjechać · odrzucone: błąd przy zapisie
+- 2026-12-17 · guard odmawia każdego celu (także prod z odblokowaniem), gdy nie da się odczytać portu z configu · wariant ostrzejszy · odrzucone: odmowa tylko dla adresów lokalnych
