@@ -1,7 +1,7 @@
 ---
 id: HA-3.05
 title: Test płatności na prawdziwym sandboxie P24
-status: review
+status: done
 difficulty: M
 model: claude-opus-5-5
 model_approved: null
@@ -73,6 +73,10 @@ Uzgodnione z tj 2026-12-17. Kto: tj i klient na prezentacji 18.12. Ścieżka: sk
 - 2026-12-17 · drugie zamówienie na wdrożonym kodzie (02243C4B, `is_test`): powrót do sklepu → „Płatność potwierdzona” po 0,6 s; potwierdziło je notify (`verified_at` 12:33:47.440, powrót 12:33:48.179 UTC), więc rezerwa nie musiała zadziałać. Na prawdziwym P24 rezerwę sprawdził tylko tymczasowy kod z zamówienia 152210EF (powrót → potwierdzenie 5,8 s, bez celowego czekania 5 s); docelowy kod sprawdzają testy w CI na mocku.
 - 2026-12-17 · ostatnie zamówienie (27FB749D, `is_test`), zapłacone w czystym profilu przeglądarki: adres powrotu z P24 ma token (185 znaków) → „Płatność potwierdzona” po 2,2 s; ten sam adres w drugim czystym profilu pokazuje zamówienie bez danych osobowych (API: tylko pola płatności, produktów i dostawy); token ze zmienionym znakiem → „Nie znaleziono zamówienia”, API 401. Baza: `paid`, próba `verified`, `baselinker_order_id` NULL.
 - 2026-12-17 · red proof tokenu: CI na `ff71493` (testy bez implementacji) — 6 czerwonych, m.in. obcy rozpoczyna płatność cudzego zamówienia samym numerem (200 zamiast 401); na `706e89d` (pełny kod, po scaleniu `main` z HA-3.09) `shop-tests` zielone: 423 przeszły, 0 czerwonych, `listing.spec.ts:545` też przechodzi.
+- 2026-12-17 tj: **przyjęte.** Próbny zakup na `demo` udany: zamówienie FE9E92B1 opłacone, potwierdzenie ok. 10 s po powrocie z P24, oba maile wysłane, link z `?t=` otwarty w drugiej przeglądarce bez danych osobowych.
+- 2026-12-17 · FE9E92B1 potwierdziła rezerwa, nie notify: log Vercela 13:21:46 UTC, wdrożenie `dpl_CuuGaPQrigojJWDdp7cPVyW7n8Ak`, `[early-confirm] outcome=paid`; baza: `paid`, `is_test`, próba `verified` 13:21:43.992 UTC, `baselinker_order_id` NULL. To pierwszy dowód docelowego kodu rezerwy na prawdziwym sandboxie P24.
+- 2026-12-17 · `npm run test:unit` uruchamia tj przed scaleniem (CI go nie uruchamia). Dwa testy `xml-integration/__tests__/prod-guard.test.ts` (`assertExternalProd`) padają już na czystym `main` — `docs/deferred-tasks.md`, wpisy z 2026-10-12, 2026-11-30 i 2026-12-09 — i nie pochodzą z tego zadania.
+- 2026-12-17 tj: PR #83 scala tj po prezentacji 18.12. Zamówienia testowe (7, razem z FE9E92B1) zostają w bazie; SQL sprzątający uruchamia tj po prezentacji.
 - 2026-12-17 · notify spoza listy IP na Preview → 403, log Vercela 09:03:22 UTC, wdrożenie `dpl_58QvXmC6MjRrKFExFNhWUq6NZiyw`, `reason=ip_not_allowed`.
 - 2026-12-17 · red proof: CI na commicie `c8e0403` (same testy) — stara strona pokazuje „Zamówienie złożone” dla nieopłaconego zamówienia z `?status=success`.
 - 2026-12-17 tj: dane sandboxa od klienta 16.12 (O-09). Stary panel sandbox.przelewy24.pl: merchant ID = POS ID = 407398, `P24_CRC_KEY` = „Klucz do CRC”, `P24_API_KEY` = „Klucz do raportów”; „Klucz do zamówień” nieużywany; IP w panelu = `%` (dowolne). Cel: działająca płatność sandbox na prezentacji 18.12, środowisko: Vercel Preview (zamówienia `is_test`, nie idą do BL). Tor A.
