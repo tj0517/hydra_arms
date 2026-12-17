@@ -31,6 +31,7 @@ Uzgodnione z tj 2026-12-17. Kto: tj i klient na prezentacji 18.12. Ścieżka: sk
 ### Zmienione kryteria (tj, 2026-12-17)
 - Zły podpis, niezgodna kwota i duplikat notify: dowodem są istniejące testy w `tests/shop/p24/p24.spec.ts` (licznik BL mock = 1), nie próby na Preview — tam filtr IP odrzuca podrobione wywołania wcześniej, a zamówienia testowe nie trafiają do BL.
 - Nowe: nieopłacone zamówienie nigdy nie pokazuje potwierdzenia, także z `?status=success` (test); spóźnione notify zmienia stronę bez ręcznego odświeżenia (test); odrzucona płatność sandbox → ekran 4 i `pending_payment` (zrzut + SELECT).
+- CI (tj, 2026-12-17): `ci` zielone, a w ostatnim przebiegu `shop-tests` na ostatnim commicie jedynym czerwonym testem jest `listing.spec.ts:545` (znana awaria na `main`, `docs/deferred-tasks.md`, wpisy z 2026-11-30 i 2026-12-08). Testy niestabilne wymienione z nazwy, żaden z `tests/shop/p24`.
 - Testy Playwright tylko w CI (`shop-tests`); zrzuty z Preview gałęzi `demo`.
 
 ## Zakres

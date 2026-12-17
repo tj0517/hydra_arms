@@ -13,6 +13,7 @@
  */
 import { test, expect, type APIRequestContext, type Page } from '@playwright/test'
 import { createHash } from 'crypto'
+import { dismissCookies } from '../fixtures'
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? 'http://127.0.0.1:55321'
 const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY ?? ''
@@ -160,6 +161,7 @@ test.describe('order page — payment result', () => {
   })
 
   test('„Zapłać ponownie” opens the payment page with a new attempt', async ({ page }) => {
+    await dismissCookies(page) // the first-visit cookie banner covers the button
     const orderId = await checkout(page.request)
     await page.goto(`/sklep/zamowienie/${orderId}`)
     await page.getByRole('button', { name: 'Zapłać ponownie' }).click({ timeout: 20_000 })
