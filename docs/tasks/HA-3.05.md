@@ -1,12 +1,12 @@
 ---
 id: HA-3.05
 title: Test płatności na prawdziwym sandboxie P24
-status: todo
-difficulty: S
-model: null
+status: in_progress
+difficulty: M
+model: claude-opus-5-5
 model_approved: null
 effort: null
-branch: null
+branch: feat/ha-3.05-p24-sandbox
 due: 2026-12-18
 depends_on: [HA-2.08, HA-2.20]
 blocked_by_questions: []
@@ -17,6 +17,21 @@ pr: null
 
 ## Cel
 Adapter P24 był testowany tylko na mocku. Przed startem sprzedaży musi przejść pełną ścieżkę na sandboxie P24 z prawdziwymi danymi dostępu. Sukces: zamówienie przechodzi rejestrację, płatność, notify i weryfikację, a błędne podpisy są odrzucane.
+
+## Jak to ma wyglądać
+Uzgodnione z tj 2026-12-17. Kto: tj i klient na prezentacji 18.12. Ścieżka: sklep → koszyk → dane i dostawa → zamówienie → strona P24 (sandbox) → płatność → powrót na stronę zamówienia.
+
+1. Kasa, sekcja „Płatność” — zamiast „TRYB SYMULACJI”: „Po złożeniu zamówienia przejdziesz do Przelewy24, gdzie zapłacisz BLIKIEM, kartą lub przelewem.”
+2. Powrót, płatność potwierdzona: nagłówek „Płatność potwierdzona”, numer zamówienia, produkty, kwota, dostawa. Bez przycisku płatności.
+3. Powrót, potwierdzenie w drodze: „Sprawdzamy płatność…”, strona odświeża się sama. Gdy trwa dłużej: „Czekamy na potwierdzenie z banku. Wyślemy je mailem.” Bez przycisku płatności.
+4. Płatność odrzucona albo porzucona: „Płatność nie doszła do skutku. Zamówienie czeka na opłacenie.” i przycisk „Zapłać ponownie”. Ten klient nigdy nie widzi „Płatność potwierdzona” ani „Zamówienie złożone”.
+
+Żółty baner „Tryb testowy — płatności nie są prawdziwe” zostaje. Zamówienia wysłane, dostarczone i anulowane wyglądają jak dotąd.
+
+### Zmienione kryteria (tj, 2026-12-17)
+- Zły podpis, niezgodna kwota i duplikat notify: dowodem są istniejące testy w `tests/shop/p24/p24.spec.ts` (licznik BL mock = 1), nie próby na Preview — tam filtr IP odrzuca podrobione wywołania wcześniej, a zamówienia testowe nie trafiają do BL.
+- Nowe: nieopłacone zamówienie nigdy nie pokazuje potwierdzenia, także z `?status=success` (test); spóźnione notify zmienia stronę bez ręcznego odświeżenia (test); odrzucona płatność sandbox → ekran 4 i `pending_payment` (zrzut + SELECT).
+- Testy Playwright tylko w CI (`shop-tests`); zrzuty z Preview gałęzi `demo`.
 
 ## Zakres
 - [ ] odczyt stanu bieżącego: wartości sandbox w rejestrze inputów (status `confirmed`), `P24_MODE=sandbox`
@@ -47,3 +62,11 @@ Adapter P24 był testowany tylko na mocku. Przed startem sprzedaży musi przejś
 - 2026-12-17 tj: dane sandboxa od klienta 16.12 (O-09). Stary panel sandbox.przelewy24.pl: merchant ID = POS ID = 407398, `P24_CRC_KEY` = „Klucz do CRC”, `P24_API_KEY` = „Klucz do raportów”; „Klucz do zamówień” nieużywany; IP w panelu = `%` (dowolne). Cel: działająca płatność sandbox na prezentacji 18.12, środowisko: Vercel Preview (zamówienia `is_test`, nie idą do BL). Tor A.
 - 2026-12-17 (Claude przez Vercel MCP, zgoda tj): env **Preview** ustawione: `P24_MODE=sandbox`, `P24_MERCHANT_ID`, `P24_POS_ID`, `P24_CRC_KEY`, `P24_API_KEY` (sensitive), `P24_NOTIFY_ALLOWED_IPS` (lista z dokumentacji P24 + DC1 91.216.191.181–185), `SHOP_MODE=verification` (zamówienia `is_test`, bez pushu do BL), `SITE_URL=https://hydra-arms-git-demo-tymon-jezionek.vercel.app` (alias gałęzi `demo`), `SHIPPING_PRICE_*` + `FREE_SHIPPING_THRESHOLD` (wartości wstępne O-10). `SUPABASE_SERVICE_ROLE_KEY` dla Preview ustawia tj. `SHOP_DISABLED` w Preview ma nieznaną wartość — agent sprawdza, czy /sklep jest widoczny na preview.
 - 2026-12-08 tj: dawniej HA-2.23
+
+## Decyzje techniczne
+- 2026-12-17 · stan płatności liczy serwer w `GET /api/shop/orders/[id]` (`payment_state`) · tam jest już kontrola dostępu i strona i tak czyta ten adres · odrzucone: osobny endpoint statusu, parametr w adresie powrotu
+- 2026-12-17 · odczyt P24 `transaction/by/sessionId` tylko wybiera ekran, nigdy nie zapisuje `paid` · jedyną drogą do `paid` zostaje zweryfikowane notify · odrzucone: potwierdzanie zamówienia z odczytu
+- 2026-12-17 · błąd, limit czasu lub nieznana odpowiedź P24 = „sprawdzamy”, nie „nie doszła do skutku” · chroni przed zapłaceniem dwa razy · odrzucone: przycisk płatności przy niepewnym stanie
+- 2026-12-17 · sprawdzanych jest do 5 ostatnich prób płatności, nie tylko najnowsza · klient mógł zapłacić pierwszą próbą i otworzyć drugą · odrzucone: tylko ostatnia próba
+- 2026-12-17 · ekran 4 dopiero po dwóch kolejnych odczytach „brak płatności” (ok. 3 s) · P24 może odnotować wpłatę chwilę po powrocie klienta · odrzucone: natychmiastowy ekran 4
+- 2026-12-17 · odświeżanie co 3 s przez 30 s, potem co 10 s, koniec po 5 min · ograniczona liczba zapytań do P24 · odrzucone: odświeżanie bez końca
