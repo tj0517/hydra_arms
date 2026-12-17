@@ -1,7 +1,7 @@
 ---
 id: HA-3.12
 title: Czytelne e-maile o zamówieniu
-status: review
+status: done
 difficulty: M
 model: claude-opus-5-5
 model_approved: null
@@ -33,10 +33,10 @@ Uzgodnione z tj — budujemy dokładnie to. Oba e-maile mają jeden wspólny uk�
 Znikają: udawany log systemowy, linie z kresek, komendy `$ hydra --status-zamowienia` i `$ cat …`, dolny pasek. Tematy wiadomości bez zmian.
 
 ## Zakres
-- [ ] oba szablony na jednym wspólnym układzie (`src/lib/email/templates.ts`)
-- [ ] dzisiejsze przypadki brzegowe zostają: brak linku do statusu → bez przycisku i bez zdania „Przycisk działa…”; brak adresu strony → zdanie o koncie bez linku; stare zamówienia bez metody lub kosztu → tylko suma; odbiór osobisty; brak imienia i nazwiska
-- [ ] bezpieczne w programach pocztowych: tabele i style inline, bez zewnętrznych CSS, czcionek, obrazków i skryptów; tło także przez `bgcolor`; meta tagi ciemnego motywu; przycisk działający w Outlooku; ukryty tekst podglądu równy zdaniu z punktu 4
-- [ ] testy oparte na starym HTML zaktualizowane, bez osłabiania tego, co sprawdzają
+- [x] oba szablony na jednym wspólnym układzie (`src/lib/email/templates.ts`)
+- [x] dzisiejsze przypadki brzegowe zostają: brak linku do statusu → bez przycisku i bez zdania „Przycisk działa…”; brak adresu strony → zdanie o koncie bez linku; stare zamówienia bez metody lub kosztu → tylko suma; odbiór osobisty; brak imienia i nazwiska
+- [x] bezpieczne w programach pocztowych: tabele i style inline, bez zewnętrznych CSS, czcionek, obrazków i skryptów; tło także przez `bgcolor`; meta tagi ciemnego motywu; przycisk działający w Outlooku; ukryty tekst podglądu równy zdaniu z punktu 4
+- [x] testy oparte na starym HTML zaktualizowane, bez osłabiania tego, co sprawdzają
 
 ## Gotowe, gdy
 - żaden tekst nie ma mniej niż 12 px, a każda para tekst–tło ma kontrast co najmniej 4,5:1 — **jak sprawdzić:** test na wyrenderowanym HTML; pada na starych szablonach
@@ -70,3 +70,5 @@ Znikają: udawany log systemowy, linie z kresek, komendy `$ hydra --status-zamow
 
 ## Notatki z realizacji
 - 2026-12-17 tj: wygląd z sekcji „Jak to ma wyglądać” uzgodniony; tor E (bez bazy)
+- 2026-12-17 tj: wygląd zaakceptowany po obejrzeniu obu e-maili wyrenderowanych z gałęzi; merge do `demo` (ebccc16)
+- 2026-12-17 tj: zaakceptowane — oba e-maile wysłane dla próbnego zamówienia FE9E92B1 i sprawdzone w skrzynce; PR #85 merguje tj po prezentacji 2026-12-18
