@@ -95,3 +95,6 @@ Uzgodnione z tj 2026-12-21. Wygląd należy do tj: każda zmiana na podglądzie.
 - 2026-12-21 tj: Blog/Aktualności bez wpisów → strona główna; wszystkie adresy w domenie @hydra-arms.com; powiększyć drobny tekst i poprawić formularz kontaktowy; zdjęcie stopki ze znakiem wodnym odłożone
 - 2026-12-21 tj (decyzje przed startem): linia stopki „[ REALIZACJA … ]” zostaje bez zmian, z nawiasami (jak w HA-3.10); ramka-zaślepka znaków płatności P24 („[ metody płatności ]”) zostaje w trybie weryfikacji / demo (HA-2.08) i nie renderuje się na buildzie produkcyjnym; minimalny rozmiar tekstu 12 px; start dopiero po scaleniu PR #82 i #86 (oba MERGED w chwili startu)
 - 2026-12-21 tj: minimum 12 px obowiązuje wszędzie, także w sklepie, szufladzie koszyka, kasie i na stronach zamówień (odpowiedź na pytanie o zakres)
+- 2026-12-21 tj (review, runda 1): „widziałem” — podgląd obejrzany, wygląd zaakceptowany; od tej chwili bez zmian wizualnych
+- 2026-12-21 tj (review, runda 1): przywrócić `docs/screenshots/ha-2.44/*.png` z `origin/main` (nadpisane przez przebieg testów sklepu) — zrobione; specy HA-2.44 zapisują zrzuty z przebiegu do `.playwright-mcp/ha-2.44/`
+- 2026-12-21 tj (review, runda 1): zgoda na `npm run db:reset` w lane B (lokalnie) przed ostatnim przebiegiem `test:shop:local`
