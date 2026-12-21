@@ -1,7 +1,7 @@
 ---
 id: HA-3.19
 title: Konto klienta — rejestracja, logowanie, reset hasła, zamówienia i maile konta w stylu sklepu
-status: review
+status: done
 difficulty: L
 model: claude-opus-5-5
 model_approved: null
@@ -86,3 +86,4 @@ Uzgodnione z tj 2026-12-21. Wygląd: istniejące ekrany konta, podgląd u tj.
 - 2026-12-21 tj: treść maili jak w propozycji — POTWIERDZENIE: temat „[ HYDRA ARMS ] Potwierdź adres e-mail”, tag „> AKTYWACJA KONTA”, nagłówek „Potwierdź adres e-mail”, tekst „Kliknij przycisk, aby aktywować konto w sklepie Hydra Arms. Link jest jednorazowy i ważny przez godzinę.”, przycisk „Aktywuj konto”, dopisek „Jeśli to nie Ty zakładasz konto, zignoruj tę wiadomość.”; RESET: temat „[ HYDRA ARMS ] Ustaw nowe hasło”, tag „> RESET HASŁA”, nagłówek „Ustaw nowe hasło”, tekst „Otrzymaliśmy prośbę o nowe hasło do konta w sklepie Hydra Arms. Link jest jednorazowy i ważny przez godzinę.”, przycisk „Ustaw nowe hasło”, dopisek „Jeśli to nie Ty, zignoruj tę wiadomość — hasło się nie zmieni.”
 - 2026-12-21 tj: ekran po rejestracji bez zmian („Wysłaliśmy link aktywacyjny na adres X”), także dla adresu z istniejącym kontem; reset: „Wysłaliśmy link do ustawienia nowego hasła na adres X” dla każdego adresu
 - 2026-12-21 tj: po ustawieniu nowego hasła klient zostaje zalogowany i trafia na `/konto` z komunikatem „Hasło zostało zmienione”
+- 2026-12-21 tj: odebrane (PR #91) — 26 testów konta na torze C i w CI, red proofy: cudze zamówienie (API i strona), open redirect, zużyty/podrobiony link; podgląd obejrzany bez uwag; merge przed przełączeniem SMTP — do czasu Resend maile konta docierają tylko do zespołu (decyzja tj)
