@@ -113,3 +113,4 @@ pr: null
 - 2026-12-21 tj: `cli-latest` + `skip-worktree` — OK, wpis w deferred
 - 2026-12-21 tj: parametry hurtowni w filtrach listy (prod: `SKU Kolba` jako filtr w 40 kategoriach, `SKU Spechurt` 23, `SKU Sharg` 15, `Źródło opisu` 19) — ukryć w HA-3.15, w migracji 023
 - 2026-12-21 tj: menu sortowania przy aktywnej frazie — nowa pierwsza opcja „Trafność”, domyślnie wybrana; wybrane „Nazwa A–Z” naprawdę sortuje A–Z; bez frazy menu jak dziś
+- 2026-12-21 tj: podgląd obejrzany i przyjęty
