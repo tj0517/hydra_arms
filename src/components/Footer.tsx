@@ -3,7 +3,7 @@
 import { useRef, useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { DEFAULT_TELEFON, siteEmails } from "@/lib/siteDefaults";
+import { DEFAULT_ADRES_SIEDZIBY, DEFAULT_ADRES_SKLEP, DEFAULT_COMPANY_NAME, DEFAULT_TELEFON, siteEmails } from "@/lib/siteDefaults";
 import type { PaymentMarks } from "@/lib/shop/paymentMarks";
 
 const DEFAULT_NAV_LINKS = [
@@ -49,7 +49,7 @@ export default function Footer({
   paymentMarks?: PaymentMarks;
 } = {}) {
   const links = DEFAULT_NAV_LINKS;
-  const company = siteSettings?.companyName ?? "HYDRA ARMS SP. Z O.O.";
+  const company = siteSettings?.companyName ?? DEFAULT_COMPANY_NAME;
   const nip = siteSettings?.nip ?? "6793302181";
   const regon = siteSettings?.regon ?? "528976880";
   const koncesja = siteSettings?.koncesja ?? "B-117/2025";
@@ -58,8 +58,8 @@ export default function Footer({
   const duns = siteSettings?.duns ?? "665007622";
   const bdo = siteSettings?.bdo ?? "000654184";
   const uei = siteSettings?.uei ?? "YUXMMDP8MNP4";
-  const adresSiedziby = siteSettings?.adresSiedziby ?? "ul. Cechowa 44B\n30-614 Kraków";
-  const adresSklep = siteSettings?.adresSklep ?? "ul. Gdańska 22\n31-411 Kraków";
+  const adresSiedziby = siteSettings?.adresSiedziby ?? DEFAULT_ADRES_SIEDZIBY;
+  const adresSklep = siteSettings?.adresSklep ?? DEFAULT_ADRES_SKLEP;
   const emails = siteEmails(siteSettings);
   const logoUrl = siteSettings?.logo ?? "/logo-footer.png";
   const telefon = siteSettings?.telefon || DEFAULT_TELEFON;
@@ -239,6 +239,10 @@ export default function Footer({
                 [ {label} ]
               </Link>
             ))}
+            {/* Plain <a>: /llms.txt is a text file, not a page route (HA-3.10). */}
+            <a href="/llms.txt" className="font-[var(--font-mono)] text-xs text-text-dim hover:text-accent transition-colors duration-300 uppercase tracking-[0.15em]">
+              [ llms.txt ]
+            </a>
           </div>
           {/* HA-2.08: slot for the official P24 payment-method marks. The real file (public/payment-marks/
               p24-marks.*, registered in config/inputs.ts, owner: tj) is shown in every mode; the neutral

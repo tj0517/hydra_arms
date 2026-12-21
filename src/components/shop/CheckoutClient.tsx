@@ -307,7 +307,7 @@ export default function CheckoutClient({
   }
 
   return (
-    <main className="min-h-screen pt-32 pb-20 px-6">
+    <main className="min-h-screen pt-32 pb-20 px-6 lg:px-[clamp(32px,5vw,64px)]">
       <div className="max-w-5xl mx-auto">
         {/* Header */}
         <div className="mb-12">
@@ -592,7 +592,8 @@ export default function CheckoutClient({
             </h2>
 
             {analysis.isMixed && deliveryMode === 'split' ? (
-              <div className="space-y-4 max-h-[45vh] overflow-y-auto pr-2">
+              <SummaryScroll>
+              <div className="space-y-4">
                 <div>
                   <p className="font-[var(--font-mono)] text-[9px] text-green-400 tracking-wider uppercase mb-2">Wysyłka kurierska</p>
                   <ul className="space-y-3">
@@ -610,12 +611,15 @@ export default function CheckoutClient({
                   </ul>
                 </div>
               </div>
+              </SummaryScroll>
             ) : (
-              <ul className="space-y-3 max-h-[45vh] overflow-y-auto pr-2">
+              <SummaryScroll>
+              <ul className="space-y-3">
                 {items.map(({ product, quantity }) => (
                   <SummaryItem key={product.id} product={product} quantity={quantity} />
                 ))}
               </ul>
+              </SummaryScroll>
             )}
 
             <div className="border-t border-white/10 pt-4 space-y-3">
@@ -658,11 +662,11 @@ export default function CheckoutClient({
               />
               <span className="text-xs text-text-dim leading-relaxed">
                 Zapoznałem(-am) się z{' '}
-                <a href="/regulamin" target="_blank" rel="noopener noreferrer" className="text-accent underline underline-offset-2 hover:text-white">
+                <a href="/regulamin" target="_blank" rel="noopener" className="text-accent underline underline-offset-2 hover:text-white">
                   Regulaminem sklepu
                 </a>{' '}
                 oraz{' '}
-                <a href="/polityka-prywatnosci" target="_blank" rel="noopener noreferrer" className="text-accent underline underline-offset-2 hover:text-white">
+                <a href="/polityka-prywatnosci" target="_blank" rel="noopener" className="text-accent underline underline-offset-2 hover:text-white">
                   Polityką prywatności
                 </a>{' '}
                 i akceptuję ich treść.
@@ -687,6 +691,21 @@ export default function CheckoutClient({
   )
 }
 
+/**
+ * Scroll area for the product list. The scrollbar sits in the margin to the right and the content
+ * keeps the full column width (100cqw ignores the scrollbar), so line prices end exactly where the
+ * totals below do, scrolling or not (HA-3.11).
+ */
+function SummaryScroll({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="[container-type:inline-size]">
+      <div data-testid="summary-scroll" className="max-h-[45vh] overflow-y-auto overflow-x-hidden -mr-2 lg:-mr-4">
+        <div className="w-[100cqw]">{children}</div>
+      </div>
+    </div>
+  )
+}
+
 function SummaryItem({ product, quantity }: { product: import('@/lib/supabase/types').ShopProduct; quantity: number }) {
   const imgUrl = product.images ? Object.values(product.images)[0] : null
   return (
@@ -704,8 +723,8 @@ function SummaryItem({ product, quantity }: { product: import('@/lib/supabase/ty
           {quantity} × {fmt(product.price ?? 0)} PLN
         </p>
       </div>
-      <p className="font-[var(--font-mono)] text-xs text-accent whitespace-nowrap">
-        {fmt((product.price ?? 0) * quantity)}
+      <p className="font-[var(--font-mono)] text-xs text-accent whitespace-nowrap" data-testid="checkout-line-price">
+        {fmt((product.price ?? 0) * quantity)} PLN
       </p>
     </li>
   )
