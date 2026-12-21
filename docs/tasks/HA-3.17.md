@@ -1,12 +1,12 @@
 ---
 id: HA-3.17
 title: Płatność i zamówienie — powrót z P24, przelew w drodze, rezerwacja towaru koncesjonowanego
-status: todo
+status: in_progress
 difficulty: L
-model: null
+model: claude-opus-5-6
 model_approved: null
-effort: null
-branch: null
+effort: high
+branch: feat/ha-3.17-payment-reservation
 due: null
 depends_on: [HA-3.16]
 blocked_by_questions: []
@@ -21,17 +21,25 @@ pr: null
 Audyt HA-3.13 pokazał dwa miejsca, w których klient po płatności nie wie, co się dzieje (nr 13 i 14), a nr 14 grozi podwójną wpłatą. Decyzja tj z 2026-12-17 mówi, że towar koncesjonowany (Regulamin § 3.3) to bezpłatna rezerwacja z umową i zapłatą w sklepie, a dziś każde zamówienie z odbiorem idzie do P24. Do tego zamówienie opłacone bez powrotu do sklepu czeka tylko na powiadomienie P24. Sukces: każdy stan zamówienia ma jasny ekran, a zamówienie broni lub amunicji nie przechodzi przez P24.
 
 ## Jak to ma wyglądać
-Uzgodnione z tj 2026-12-21. Wygląd: istniejące ekrany zamówienia (HA-3.05), podgląd u tj.
-- **„Wstecz” z P24 (audyt 13):** klient trafia na stronę swojego zamówienia: „Zamówienie czeka na płatność” i przycisk „Zapłać”. Koszyk jest pusty, bo zamówienie już powstało.
-- **Przelew w drodze (audyt 14):** ekran „Płatność w toku — potwierdzimy mailem”, **bez** przycisku „Zapłać ponownie”. Nie przechodzi sam w „Płatność nie doszła do skutku”, dopóki P24 nie zgłosi odrzucenia.
-- **Opłacone bez powrotu:** zamówienie, za które klient zapłacił i nie wrócił do sklepu, zmienia się na opłacone także bez otwarcia jego strony (okresowe sprawdzanie zamówień „czeka na płatność”).
-- **Oś statusu (deferred 2026-09-23):** strona zamówienia pokazuje na osi także stan „czeka na płatność”.
-- **Towar koncesjonowany (decyzja tj 2026-12-17):** zamówienie zawierające towar z § 3.3 kończy się ekranem „Rezerwacja przyjęta — umowa i zapłata w sklepie w Krakowie”, bez P24. Przy koszyku podzielonym część wysyłkowa jest opłacana przez P24, a część koncesjonowana jest rezerwacją; klient widzi oba wyniki.
-- **Pozostałe zamówienia z odbiorem osobistym:** bez zmian, płatność tylko przez P24 (tj 2026-12-21). Rozbieżność z Regulaminem § 5 zgłoszona klientowi (O-39), tekstu Regulaminu nie zmieniamy.
+Uzgodnione z tj 2026-12-21 (druga tura, zastępuje pierwszą). Wygląd: istniejące ekrany zamówienia (HA-3.05), podgląd u tj. Teksty w cudzysłowach są dokładne.
+- **„Wstecz” z P24 (audyt 13):** strona zamówienia: „Zamówienie czeka na płatność” i przycisk „Zapłać”. Koszyk jest pusty, bo zamówienie już istnieje.
+- **Powrót linkiem P24 bez potwierdzonej płatności (audyt 14):** „Płatność w toku — potwierdzimy mailem”, bez przycisku płatności. Pod spodem „Płatność się nie udała? Skontaktuj się z nami” z linkiem do kontaktu. Nie zmienia się samo w „Płatność nie doszła do skutku”, także po odświeżeniu. Po potwierdzeniu: „Płatność potwierdzona”.
+- **To samo nieopłacone zamówienie otwarte później** z konta albo z linku w mailu sklepu: „Zapłać”.
+- **Przed każdą kolejną płatnością** sklep pyta P24 o wszystkie wcześniejsze próby zamówienia. Jeśli pieniądze dotarły, klient widzi potwierdzanie zamiast drugiej płatności.
+- **Metody w P24:** bez przelewu tradycyjnego. BLIK, karty, portfele i przelewy bankowe zostają.
+- **Opłacone bez powrotu:** zamówienie staje się opłacone także bez otwarcia strony, przez istniejący `orders/sync` (co 4 godziny).
+- **Oś statusu w koncie:** pokazuje też „Czeka na płatność”.
+- **Towar koncesjonowany:** zamówienie z co najmniej jednym produktem `requires_license` kończy się „Rezerwacja przyjęta — umowa i zapłata w sklepie w Krakowie”, bez P24. Dotyczy całego zamówienia, także zwykłych produktów odbieranych razem.
+- **Koszyk podzielony:** część wysyłkowa przez P24, część z towarem koncesjonowanym to rezerwacja; klient widzi oba wyniki.
+- **Przycisk w kasie:** „Zarezerwuj”, gdy cały koszyk staje się jedną rezerwacją. Przy podzielonym bez zmian.
+- **Ramka „Płatność” w kasie:** rezerwacja: „Umowa i zapłata w sklepie w Krakowie.” Koszyk podzielony z towarem koncesjonowanym: dzisiejsze zdanie o Przelewy24 dla produktów wysyłkowych i „Produkty wymagające pozwolenia rezerwujesz — umowa i zapłata w sklepie w Krakowie.”
+- **Mail rezerwacji:** „Rezerwacja przyjęta”: umowa i zapłata w sklepie w Krakowie, zabierz dokumenty uprawniające do zakupu. Nic o czekaniu na płatność.
+- **Status rezerwacji:** „Rezerwacja” w koncie, na liście zamówień gościa i na stronie statusu. Oś w koncie: „Zarezerwowane → Odebrane”; drugi krok po oznaczeniu odbioru przez obsługę.
+- **Zarezerwowana sztuka:** niedostępna dla innych, dopóki obsługa nie anuluje. Nie wygasa. Blokada działa bez przerwy, także po wysłaniu do BaseLinkera, aż sklep pobierze świeży stan.
+- **Strona produktu i sprawdzenie koszyka** odejmują zajęte sztuki (zarezerwowane i opłacone), tak jak lista.
+- **Pozostałe odbiory osobiste** (np. noże 18+): bez zmian, płatność tylko przez P24.
 
-**Czego nie będzie:** płatności przy odbiorze, przelewu tradycyjnego poza P24, automatycznego anulowania nieopłaconych zamówień, zmian w P24 na produkcji.
-
-**Moje założenia (zatwierdzone razem z planem):** „towar koncesjonowany” = produkty, które dziś wymagają pozwolenia (`requires_license`); zamówienie-rezerwacja trafia do BaseLinkera jak zwykłe, z innym statusem (wartość statusu z env, jak w HA-2.09).
+**Czego nie będzie:** płatności przy odbiorze, przelewu tradycyjnego poza P24, automatycznego anulowania nieopłaconych zamówień i rezerwacji, zmian w P24 na produkcji, zmian w tekście Regulaminu.
 
 ## Zakres
 - [ ] odczyt stanu bieżącego: zachowanie po „Wstecz” i przy statusie „oczekuje” w sandboxie P24 (HA-3.05, zamówienie ED402FB4 z audytu), jak `checkout_create_order` i `cartAnalysis.ts` dzielą koszyk, co dziś wyznacza „wymaga pozwolenia”
@@ -42,11 +50,18 @@ Uzgodnione z tj 2026-12-21. Wygląd: istniejące ekrany zamówienia (HA-3.05), p
 - [ ] rezerwacja bez P24 dla towaru koncesjonowanego, z podziałem koszyka (deferred 2026-12-17 HA-3.05)
 
 ## Gotowe, gdy
-- **Wstecz z P24:** test (mock P24): utworzone zamówienie + powrót bez płatności → strona zamówienia z „Zapłać”, nie pusty koszyk — **jak sprawdzić:** nazwa testu + wynik; red proof na `origin/main`
-- **Przelew w drodze:** test: status „oczekuje” przez 30 s → ekran oczekiwania, brak przycisku ponownej płatności; odrzucenie z P24 → ekran niepowodzenia — **jak sprawdzić:** nazwy testów + wynik
-- **Bez powrotu:** test: zamówienie opłacone w mocku P24 bez otwarcia strony zmienia status na `paid` po przebiegu `orders/sync`; zamówienie nieopłacone zostaje `pending_payment` — **jak sprawdzić:** test + wklejony SELECT z lokalnej bazy; red proof
-- **Rezerwacja:** koszyk z produktem wymagającym pozwolenia → zamówienie bez rejestracji transakcji P24 (licznik wywołań mocka = 0) i z ekranem rezerwacji; koszyk mieszany → jedno opłacone, jedno rezerwacja — **jak sprawdzić:** testy + SELECT zamówień i płatności z lokalnej bazy; red proof
-- **Całość:** `npm run test:shop` i testy P24 zielone, CI zielone, podgląd u tj — **jak sprawdzić:** podsumowanie, link CI, „widziałem” tj
+- **Wstecz z P24:** test (mock): zamówienie utworzone, „wstecz” bez płatności → „Zamówienie czeka na płatność” i „Zapłać”; red proof na `origin/main`
+- **Ekran oczekiwania:** test: P24 odpowiada „brak płatności” przez 30 s po powrocie linkiem → tekst oczekiwania z linkiem do kontaktu, bez przycisku, także po odświeżeniu; potem płatność w mocku → „Płatność potwierdzona”; red proof. (Zastępuje „odrzucenie z P24 → ekran niepowodzenia”: P24 odpowiada tak samo na odmowę, porzucenie i przelew w drodze.)
+- **Otwarte później:** testy: z konta i z linku w mailu „Zapłać” prowadzi do nowej płatności
+- **Bez drugiej płatności:** test: pierwsza próba opłacona w P24, niepotwierdzona w sklepie, klik „Zapłać” → bez nowego wiersza w `order_payments`, zamówienie opłacone; niejasna odpowiedź P24 → bez nowej próby; SELECT; red proof
+- **Metody płatności:** test jednostkowy: rejestracja bez bitów 4, 16, 16384; listę metod w sandboxie sprawdza tj na Preview
+- **Opłacone bez powrotu:** test: po jednym `orders/sync` → `paid`; nieopłacone zostaje `pending_payment`; SELECT; red proof
+- **Rezerwacja:** testy: produkt koncesjonowany → zero wierszy `order_payments`, ekran i mail rezerwacji, bez maila o płatności; koszyk podzielony → jedno opłacone, jedna rezerwacja, obie widoczne; koncesjonowany + zwykły razem → jedna rezerwacja; 18+ bez `requires_license` → P24 jak dotąd; SELECT; red proof
+- **Ochrona rezerwacji:** testy: bezpośrednia rejestracja płatności odrzucona; status lub trasa w treści żądania nie omija rezerwacji
+- **Stan:** test: ostatnia sztuka zarezerwowana → niedostępna na liście i na stronie produktu, kasa odmawia; także po wysłaniu do BaseLinkera; po anulowaniu znów dostępna; SELECT; red proof
+- **BaseLinker (tylko mock):** testy: `paid: 0` i status rezerwacji; brak zmiennej → nie wysłane; nieznana nazwa statusu zostawia rezerwację
+- **Oś statusu:** testy: „Czeka na płatność” na osi, „Zarezerwowane → Odebrane” dla rezerwacji; żaden ekran nie pokazuje surowego kodu; zrzuty
+- **Całość:** pełny zestaw sklepu i P24 zielone, CI zielone, podgląd u tj („widziałem”)
 
 ## Poza zakresem
 - domena nadawcy w Resend i potwierdzenie u wsparcia P24, że `verify` wolno wywołać przed powiadomieniem → odłożone (tj 2026-12-21), przed HA-3.06
@@ -71,3 +86,8 @@ Uzgodnione z tj 2026-12-21. Wygląd: istniejące ekrany zamówienia (HA-3.05), p
 
 ## Notatki z realizacji
 - 2026-12-21 tj: po „Wstecz” z P24 strona zamówienia; przy przelewie w drodze ekran oczekiwania bez „Zapłać ponownie”; odbiór osobisty zwykłych produktów tylko przez P24, Regulaminu nie zmieniamy, rozbieżność do klienta (O-39)
+- 2026-12-21 tj (prompt zadania): decyzje z sekcji „Jak to ma wyglądać” zastępują wcześniejsze ustalenia; rezerwację wyznacza `requires_license`, dotyczy całego zamówienia, nie wygasa, zwalnia ją obsługa
+- 2026-12-21 tj (bramka STOP, trasy fulfillmentu): „Tak, wprowadzaj” — po pokazaniu, że rezerwacja jest w BaseLinkerze nieopłacona, nic nie kosztuje, nie wygasa i bez zmiennej statusu nie jest tam widoczna
+- 2026-12-21 tj: blokada rezerwacji bez przerwy, także po wysłaniu do BaseLinkera, do pobrania świeżego stanu (odrzucone: jak przy opłaconych)
+- 2026-12-21 tj: strona produktu i sprawdzenie koszyka odejmują zajęte sztuki w tym zadaniu (deferred 2026-10-24, 2026-10-25)
+- 2026-12-21 tj: ramka „Płatność” w kasie dostaje nowy tekst przy rezerwacji i przy koszyku podzielonym
