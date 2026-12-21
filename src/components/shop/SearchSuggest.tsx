@@ -252,7 +252,7 @@ export default function SearchSuggest({
             >
               <span>Zobacz wszystkie wyniki</span>
               {suggestions.state === 'ready' && (
-                <span className="font-[var(--font-mono)] text-[12px] text-text-dim tabular-nums">{suggestions.total}</span>
+                <span className="font-mono text-[12px] text-text-dim tabular-nums">{suggestions.total}</span>
               )}
             </button>
           )}

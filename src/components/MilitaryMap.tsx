@@ -49,7 +49,7 @@ function MapFallback() {
         </svg>
       </div>
       {/* Coordinates label */}
-      <div className="absolute bottom-4 left-4 font-[var(--font-mono)] text-[11px] text-accent/50 leading-[1.8] pointer-events-none">
+      <div className="absolute bottom-4 left-4 font-mono text-[12px] text-accent/50 leading-[1.8] pointer-events-none">
         <div>50°04&apos;33&quot;N  019°56&apos;39&quot;E</div>
         <div>{'// KRAKÓW, PL'}</div>
       </div>
@@ -214,13 +214,13 @@ export default function MilitaryMap() {
       <div className="absolute bottom-4 left-4 z-10 flex flex-col">
         <button
           onClick={() => handleZoom("in")}
-          className="w-8 h-8 border border-white/10 bg-bg/70 backdrop-blur-sm text-text-dim hover:text-accent hover:border-accent/30 transition-all duration-300 font-[var(--font-mono)] text-[16px] flex items-center justify-center"
+          className="w-8 h-8 border border-white/10 bg-bg/70 backdrop-blur-sm text-text-dim hover:text-accent hover:border-accent/30 transition-all duration-300 font-mono text-[16px] flex items-center justify-center"
         >
           +
         </button>
         <button
           onClick={() => handleZoom("out")}
-          className="w-8 h-8 border border-white/10 border-t-0 bg-bg/70 backdrop-blur-sm text-text-dim hover:text-accent hover:border-accent/30 transition-all duration-300 font-[var(--font-mono)] text-[16px] flex items-center justify-center"
+          className="w-8 h-8 border border-white/10 border-t-0 bg-bg/70 backdrop-blur-sm text-text-dim hover:text-accent hover:border-accent/30 transition-all duration-300 font-mono text-[16px] flex items-center justify-center"
         >
           −
         </button>

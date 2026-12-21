@@ -13,7 +13,8 @@ const outfit = Outfit({
 
 const jetbrainsMono = JetBrains_Mono({
   variable: "--font-jetbrains-mono",
-  subsets: ["latin"],
+  // latin-ext: Polish letters (ą, ę, ł, ż …) in the mono labels would otherwise fall back per glyph.
+  subsets: ["latin", "latin-ext"],
   weight: ["400", "700"],
 });
 
@@ -71,7 +72,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="pl" suppressHydrationWarning>
+    <html lang="pl" className={`${outfit.variable} ${jetbrainsMono.variable}`} suppressHydrationWarning>
       <head>
         {/* Preload hero poster so it paints before the loading screen finishes — drives LCP */}
         <link rel="preload" as="image" href="/video/hero-poster.jpg" fetchPriority="high" />
@@ -79,7 +80,7 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: `try{if(localStorage.getItem('hydra_cookie_consent'))document.documentElement.setAttribute('data-cookies-ok','1')}catch(e){}` }} />
       </head>
       <body
-        className={`${outfit.variable} ${jetbrainsMono.variable} antialiased`}
+        className="antialiased"
       >
         <script
           type="application/ld+json"

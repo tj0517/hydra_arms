@@ -33,7 +33,7 @@ test.describe('/sklep production build (HA-2.44)', () => {
       return { y: Math.round(window.scrollY), nav: performance.getEntriesByType('navigation')[0]?.name }
     })
 
-    await page.screenshot({ path: 'docs/screenshots/ha-2.44/filter-click-before-1440.png' })
+    await page.screenshot({ path: '.playwright-mcp/ha-2.44/filter-click-before-1440.png' })
     await page.locator('aside').getByText('Tylko dostępne', { exact: true }).click()
     await page.waitForURL(u => u.searchParams.get('stock') === '1', { timeout: 20_000 })
     await page.waitForTimeout(2000) // the smooth scroll to the toolbar
@@ -45,7 +45,7 @@ test.describe('/sklep production build (HA-2.44)', () => {
       nav: performance.getEntriesByType('navigation')[0]?.name,
       toolbarTop: Math.round(document.querySelector('[data-testid="product-count"]')!.getBoundingClientRect().top),
     }))
-    await page.screenshot({ path: 'docs/screenshots/ha-2.44/filter-click-after-1440.png' })
+    await page.screenshot({ path: '.playwright-mcp/ha-2.44/filter-click-after-1440.png' })
     console.log(`[filter-click] before scrollY=${before.y} nav=${before.nav}`)
     console.log(`[filter-click] after  url=${after.url} scrollY=${after.y} marker=${after.marker} nav=${after.nav} toolbarTop=${after.toolbarTop}`)
 

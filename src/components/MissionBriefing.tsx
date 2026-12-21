@@ -63,11 +63,11 @@ export default function MissionBriefing() {
   return (
     <div
       ref={ref}
-      className="font-[var(--font-mono)] select-none max-w-[420px]"
+      className="font-mono select-none max-w-[420px]"
       style={{ opacity: active ? 1 : 0, transition: "opacity 0.5s ease-out" }}
     >
       {/* Terminal header */}
-      <div className="flex items-center gap-2 mb-5 text-[11px] text-text/20 tracking-[0.15em]">
+      <div className="flex items-center gap-2 mb-5 text-[12px] text-text/20 tracking-[0.15em]">
         <span className="w-[6px] h-[6px] border border-accent/30" />
         <span>HYDRA ARMS — MISSION BRIEF</span>
       </div>

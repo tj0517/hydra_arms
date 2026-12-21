@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useCart } from './CartProvider';
 import { analyzeCart } from '@/lib/shop/cartAnalysis';
@@ -18,11 +18,32 @@ export default function CartDrawer() {
     return () => { document.body.style.overflow = ''; };
   }, [isOpen]);
 
+  // Keyboard (HA-3.18, audit 27): the closed panel is `inert` (no focus), the open one takes
+  // focus, keeps Tab inside, and gives focus back to whatever opened it.
+  const panelRef = useRef<HTMLDivElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    const handle = (e: KeyboardEvent) => { if (e.key === 'Escape') closeCart(); };
+    if (!isOpen) return;
+    const opener = document.activeElement as HTMLElement | null;
+    closeRef.current?.focus();
+    const handle = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { closeCart(); return; }
+      if (e.key !== 'Tab' || !panelRef.current) return;
+      const f = [...panelRef.current.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])'
+      )];
+      if (!f.length) return;
+      const first = f[0], last = f[f.length - 1];
+      const inside = panelRef.current.contains(document.activeElement);
+      if (e.shiftKey && (document.activeElement === first || !inside)) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && (document.activeElement === last || !inside)) { e.preventDefault(); first.focus(); }
+    };
     window.addEventListener('keydown', handle);
-    return () => window.removeEventListener('keydown', handle);
-  }, [closeCart]);
+    return () => {
+      window.removeEventListener('keydown', handle);
+      if (opener && document.contains(opener)) opener.focus();
+    };
+  }, [isOpen, closeCart]);
 
   return (
     <>
@@ -36,6 +57,11 @@ export default function CartDrawer() {
 
       {/* Panel */}
       <div
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Koszyk"
+        inert={!isOpen}
         className={`fixed right-0 top-0 h-full w-full max-w-[340px] sm:max-w-[400px] md:max-w-[440px] z-[9999] flex flex-col bg-bg border-l border-white/10 transition-transform duration-300 ease-in-out ${
           isOpen ? 'translate-x-0' : 'translate-x-full'
         }`}
@@ -43,14 +69,17 @@ export default function CartDrawer() {
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-5 border-b border-white/10">
           <div className="flex items-center gap-4">
-            <span className="font-[var(--font-mono)] text-[10px] text-text-dim tracking-[0.25em] uppercase">Koszyk</span>
+            <span className="font-mono text-[12px] text-text-dim tracking-[0.25em] uppercase">Koszyk</span>
             {itemCount > 0 && (
-              <span className="font-[var(--font-mono)] text-xs text-accent">{itemCount} szt.</span>
+              <span className="font-mono text-xs text-accent">{itemCount} szt.</span>
             )}
           </div>
           <button
+            ref={closeRef}
+            type="button"
             onClick={closeCart}
-            className="w-8 h-8 flex items-center justify-center text-text-dim hover:text-accent transition-colors font-[var(--font-mono)] text-xl leading-none"
+            aria-label="Zamknij koszyk"
+            className="w-8 h-8 flex items-center justify-center text-text-dim hover:text-accent transition-colors font-mono text-xl leading-none"
           >
             ×
           </button>
@@ -64,7 +93,7 @@ export default function CartDrawer() {
                 <rect x="1" y="1" width="38" height="38" stroke="currentColor" strokeWidth="1"/>
                 <path d="M12 14h16M14 20h12M16 26h8" stroke="currentColor" strokeWidth="1"/>
               </svg>
-              <p className="font-[var(--font-mono)] text-xs text-text-dim tracking-[0.2em]">KOSZYK JEST PUSTY</p>
+              <p className="font-mono text-xs text-text-dim tracking-[0.2em]">KOSZYK JEST PUSTY</p>
             </div>
           ) : (
             <ul className="divide-y divide-white/5">
@@ -93,31 +122,34 @@ export default function CartDrawer() {
                         <p className="flex-1 min-w-0 text-sm text-white font-medium leading-snug line-clamp-2" data-testid="cart-line-name">{cartLineName(product)}</p>
                         <button
                           onClick={() => removeItem(product.id)}
-                          className="flex-shrink-0 w-5 h-5 flex items-center justify-center text-white/30 hover:text-accent transition-colors font-[var(--font-mono)] text-base leading-none mt-0.5"
+                          className="flex-shrink-0 w-5 h-5 flex items-center justify-center text-white/30 hover:text-accent transition-colors font-mono text-base leading-none mt-0.5"
                           title="Usuń"
+                          aria-label={`Usuń z koszyka: ${cartLineName(product)}`}
                         >×</button>
                       </div>
 
                       {/* Price */}
-                      <p className="font-[var(--font-mono)] text-sm text-accent mb-2">{fmt(product.price ?? 0)} PLN</p>
+                      <p className="font-mono text-sm text-accent mb-2">{fmt(product.price ?? 0)} PLN</p>
 
                       {/* Qty controls + row total */}
                       <div className="flex items-center justify-between">
                         <div className="flex items-center">
                           <button
                             onClick={() => updateQuantity(product.id, quantity - 1)}
-                            className="w-7 h-7 border border-white/15 flex items-center justify-center text-text-dim hover:border-accent hover:text-accent transition-colors font-[var(--font-mono)] text-xs"
+                            aria-label="Zmniejsz ilość"
+                            className="w-7 h-7 border border-white/15 flex items-center justify-center text-text-dim hover:border-accent hover:text-accent transition-colors font-mono text-xs"
                           >−</button>
-                          <span className="w-8 text-center font-[var(--font-mono)] text-xs text-white border-t border-b border-white/15 h-7 flex items-center justify-center">
+                          <span className="w-8 text-center font-mono text-xs text-white border-t border-b border-white/15 h-7 flex items-center justify-center">
                             {quantity}
                           </span>
                           <button
                             onClick={() => updateQuantity(product.id, Math.min(quantity + 1, product.stock))}
                             disabled={quantity >= product.stock}
-                            className="w-7 h-7 border border-white/15 flex items-center justify-center text-text-dim hover:border-accent hover:text-accent transition-colors font-[var(--font-mono)] text-xs disabled:opacity-30 disabled:cursor-not-allowed"
+                            aria-label="Zwiększ ilość"
+                            className="w-7 h-7 border border-white/15 flex items-center justify-center text-text-dim hover:border-accent hover:text-accent transition-colors font-mono text-xs disabled:opacity-30 disabled:cursor-not-allowed"
                           >+</button>
                         </div>
-                        <span className="font-[var(--font-mono)] text-xs text-text-dim tabular-nums">
+                        <span className="font-mono text-xs text-text-dim tabular-nums">
                           {fmt((product.price ?? 0) * quantity)} PLN
                         </span>
                       </div>
@@ -137,16 +169,16 @@ export default function CartDrawer() {
               return (
                 <>
                   {analysis.isMixed && (
-                    <p className="font-[var(--font-mono)] text-[9px] text-text-dim/50 tracking-[0.12em] uppercase">
+                    <p className="font-mono text-[12px] text-text-dim/50 tracking-[0.12em] uppercase">
                       Możliwość podziału zamówienia przy składaniu
                     </p>
                   )}
                   <div className="flex items-center gap-2 pb-3 border-b border-white/8">
                     <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${analysis.fast ? 'bg-green-400' : 'bg-yellow-400'}`} />
-                    <span className="font-[var(--font-mono)] text-[9px] text-text-dim tracking-[0.12em] uppercase flex-1 min-w-0 truncate">
+                    <span className="font-mono text-[12px] text-text-dim tracking-[0.12em] uppercase flex-1 min-w-0 truncate">
                       {analysis.label}
                     </span>
-                    <span className={`font-[var(--font-mono)] text-[9px] tracking-[0.12em] uppercase flex-shrink-0 ${analysis.fast ? 'text-green-400' : 'text-yellow-400'}`}>
+                    <span className={`font-mono text-[12px] tracking-[0.12em] uppercase flex-shrink-0 ${analysis.fast ? 'text-green-400' : 'text-yellow-400'}`}>
                       {analysis.timing}
                     </span>
                   </div>
@@ -155,15 +187,15 @@ export default function CartDrawer() {
             })()}
 
             <div className="flex justify-between items-baseline">
-              <span className="font-[var(--font-mono)] text-[10px] text-text-dim tracking-[0.2em] uppercase">Suma</span>
-              <span className="font-[var(--font-mono)] text-xl text-accent tabular-nums">{fmt(total)} PLN</span>
+              <span className="font-mono text-[12px] text-text-dim tracking-[0.2em] uppercase">Suma</span>
+              <span className="font-mono text-xl text-accent tabular-nums">{fmt(total)} PLN</span>
             </div>
-            <p className="font-[var(--font-mono)] text-[9px] text-text-dim/50 tracking-wider -mt-1">
+            <p className="font-mono text-[12px] text-text-dim/50 tracking-wider -mt-1">
               Ceny brutto · dostawa liczona przy zamówieniu
             </p>
             <button
               onClick={() => { closeCart(); router.push('/sklep/zamowienie'); }}
-              className="w-full py-3.5 bg-accent text-black font-[var(--font-mono)] text-xs tracking-[0.2em] uppercase hover:bg-accent/90 transition-colors"
+              className="w-full py-3.5 bg-accent text-black font-mono text-xs tracking-[0.2em] uppercase hover:bg-accent/90 transition-colors"
             >
               PRZEJDŹ DO KASY
             </button>

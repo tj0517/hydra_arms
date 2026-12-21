@@ -35,7 +35,7 @@ export default function PostBodyRenderer({ body }: { body: any[] }) {
       underline: ({ children }) => <span className="underline">{children}</span>,
       "strike-through": ({ children }) => <span className="line-through">{children}</span>,
       code: ({ children }) => (
-        <code className="rounded bg-white/10 px-1.5 py-0.5 font-[var(--font-mono)] text-sm text-accent">
+        <code className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-sm text-accent">
           {children}
         </code>
       ),
@@ -81,7 +81,7 @@ export default function PostBodyRenderer({ body }: { body: any[] }) {
           <figure className={`my-6 ${layout === "full" || layout === "center" ? "clear-both" : ""}`}>
             {imgEl}
             {value.caption && (
-              <figcaption className="mt-2 text-center font-[var(--font-mono)] text-xs text-text-dim tracking-widest clear-both">
+              <figcaption className="mt-2 text-center font-mono text-xs text-text-dim tracking-widest clear-both">
                 {value.caption}
               </figcaption>
             )}
@@ -113,13 +113,13 @@ export default function PostBodyRenderer({ body }: { body: any[] }) {
         <div className="my-6 overflow-hidden rounded border border-white/10">
           {value?.language && (
             <div className="border-b border-white/10 bg-white/5 px-3 py-1.5">
-              <span className="font-[var(--font-mono)] text-xs text-text-dim uppercase tracking-widest">
+              <span className="font-mono text-xs text-text-dim uppercase tracking-widest">
                 {value.language}
               </span>
             </div>
           )}
           <pre className="overflow-x-auto bg-[#0d0d0d] p-4">
-            <code className="font-[var(--font-mono)] text-sm text-text-dim">{value?.code}</code>
+            <code className="font-mono text-sm text-text-dim">{value?.code}</code>
           </pre>
         </div>
       ),
