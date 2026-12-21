@@ -576,10 +576,9 @@ export default function CheckoutClient({
               <h2 className="font-[var(--font-mono)] text-[10px] text-text-dim tracking-[0.25em] uppercase border-b border-white/10 pb-3">
                 Płatność
               </h2>
-              <div className="border border-accent/20 bg-accent/5 px-5 py-4 space-y-2">
-                <p className="font-[var(--font-mono)] text-xs text-accent tracking-wider">TRYB SYMULACJI</p>
+              <div className="border border-accent/20 bg-accent/5 px-5 py-4" data-testid="checkout-payment-info">
                 <p className="text-sm text-text-dim">
-                  Płatność zostanie automatycznie zaakceptowana. W wersji produkcyjnej zostaniesz przekierowany do bramki płatności.
+                  Po złożeniu zamówienia przejdziesz do Przelewy24, gdzie zapłacisz BLIKIEM, kartą lub przelewem.
                 </p>
               </div>
             </section>
