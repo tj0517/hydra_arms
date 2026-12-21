@@ -80,4 +80,5 @@ Etap 3: domknięcie importu, warianty, płatności i start sprzedaży
 | HA-3.17 | Płatność i zamówienie — powrót z P24, przelew w drodze, rezerwacja towaru koncesjonowanego | todo | L | HA-3.16 | — | — |
 | HA-3.18 | Strony firmowe, wygląd i dostępność — 404, cookies, stopka, fonty, czytelny tekst i formularz | todo | L | — | — | — |
 | HA-3.19 | Konto klienta — rejestracja, logowanie, reset hasła, zamówienia i maile konta w stylu sklepu | todo | L | — | — | — |
+| HA-3.13 | Pełny audyt sklepu na demo przed prezentacją dla klienta | review | L | — | — | docs/ha-3.13-demo-audit, PR #87 |
 
