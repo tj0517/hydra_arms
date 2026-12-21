@@ -1,7 +1,7 @@
 ---
 id: HA-3.17
 title: Płatność i zamówienie — powrót z P24, przelew w drodze, rezerwacja towaru koncesjonowanego
-status: in_progress
+status: review
 difficulty: L
 model: claude-opus-5-6
 model_approved: null
@@ -14,7 +14,7 @@ touches_db: true
 touches_prod: false
 pipe: A
 conflicts_with: [HA-3.16, HA-3.19]
-pr: null
+pr: 94
 ---
 
 ## Cel
