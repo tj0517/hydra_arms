@@ -1,6 +1,20 @@
+import type { Metadata } from 'next'
 import OrderConfirmationClient from '@/components/shop/OrderConfirmationClient'
 
-export default async function OrderConfirmationPage({ params }: { params: Promise<{ id: string }> }) {
+// May be opened with a signed token (?t=, HA-3.05): never indexed, never leaked through Referer.
+export const metadata: Metadata = {
+  robots: { index: false, follow: false },
+  referrer: 'no-referrer',
+}
+
+export default async function OrderConfirmationPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>
+  searchParams: Promise<{ t?: string | string[] }>
+}) {
   const { id } = await params
-  return <OrderConfirmationClient orderId={id} />
+  const { t } = await searchParams
+  return <OrderConfirmationClient orderId={id} token={typeof t === 'string' ? t : null} />
 }

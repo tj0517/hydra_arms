@@ -118,7 +118,7 @@ export default function Nav({ navLinks, logo }: { navLinks?: { href: string; lab
         }`}
       >
         <div className="px-[clamp(32px,5vw,64px)] flex justify-between items-center">
-          <Link href="/" className="z-[101] hover:opacity-80 transition-opacity duration-300">
+          <Link href="/" className={`z-[101] hover:opacity-80 transition-opacity duration-300 ${isShop ? "shrink-0" : ""}`}>
             <Image
               src={logo ?? "/logo-footer.png"}
               alt="Hydra Arms"
@@ -134,7 +134,7 @@ export default function Nav({ navLinks, logo }: { navLinks?: { href: string; lab
           {isShop && <HeaderSearch />}
 
           {/* Desktop links */}
-          <ul className="hidden lg:flex gap-5 lg:gap-9 list-none items-center">
+          <ul className={`hidden list-none items-center ${isShop ? "shopnav:flex gap-9 shrink-0 whitespace-nowrap" : "lg:flex gap-5 lg:gap-9"}`}>
             {links.map((item) => (
               <ScrambleNavLink key={item.href} href={item.href} label={item.label} active={pathname === item.href} />
             ))}
@@ -181,7 +181,7 @@ export default function Nav({ navLinks, logo }: { navLinks?: { href: string; lab
           {/* Mobile burger */}
           <button
             onClick={() => setMenuOpen(!menuOpen)}
-            className="lg:hidden flex flex-col gap-1.5 z-[101]"
+            className={`flex flex-col gap-1.5 z-[101] ${isShop ? "shopnav:hidden" : "lg:hidden"}`}
             aria-label="Menu"
           >
             <span
@@ -200,7 +200,7 @@ export default function Nav({ navLinks, logo }: { navLinks?: { href: string; lab
 
       {/* Mobile menu */}
       <div
-        className={`fixed inset-0 bg-bg z-[999] flex flex-col items-center justify-center gap-8 transition-all duration-500 lg:hidden ${
+        className={`fixed inset-0 bg-bg z-[999] flex flex-col items-center justify-center gap-8 transition-all duration-500 ${isShop ? "shopnav:hidden" : "lg:hidden"} ${
           menuOpen
             ? "opacity-100 pointer-events-auto"
             : "opacity-0 pointer-events-none"

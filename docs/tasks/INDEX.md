@@ -68,14 +68,18 @@ Etap 3: domknięcie importu, warianty, płatności i start sprzedaży
 | HA-3.02 | Warianty C1 — rozmiary Sharga i Spechurta jako osobne rekordy BL z polami „Grupa wariantów” / „Wariant” | done | L | HA-2.38 | — | feat/ha-3.02-variant-records, PR #78 |
 | HA-3.03 | Warianty C3 — kandydaci na grupy wariantów z osobnych produktów: CSV do przeglądu, zapis pól Grupa/Wariant po zatwierdzeniu | done | M | HA-2.37 | — | feat/ha-3.03-variant-candidates, PR #79 |
 | HA-3.04 | Warianty C2 — sklep: jedna karta na grupę wariantów („od X zł”), wybór wariantu na stronie produktu, bezpiecznik dla grup mieszanych | done | L | HA-3.02 | — | feat/ha-3.04-shop-variant-groups, PR #80 |
-| HA-3.05 | Test płatności na prawdziwym sandboxie P24 | todo | S | HA-2.08, HA-2.20 | — | — |
+| HA-3.05 | Test płatności na prawdziwym sandboxie P24 | done | M | HA-2.08, HA-2.20 | — | feat/ha-3.05-p24-sandbox, PR #83 |
 | HA-3.06 | Start sprzedaży — przełączenie na produkcję | todo | M | HA-3.01, HA-3.05 | O-37 | — |
 | HA-3.07 | Gałęzie ASG, łucznictwo i myślistwo w drzewie kategorii | todo | S | HA-2.17, HA-2.18 | O-20 | — |
 | HA-3.08 | Porządki techniczne — 10 wyłączonych reguł lint, hydratacja, wiarygodne testy i CI, bezpieczniki, klucze poza logami | todo | L | HA-1.06, HA-1.07, HA-3.16 | — | — |
 | HA-3.09 | Sekcje 01/02 zawsze „tylko odbiór osobisty” — karta, koszyk i listing zgodne z checkoutem | done | M | — | — | fix/ha-3.09-pickup-sections, PR #84 |
-| HA-3.10 | llms.txt z treści strony + link w stopce | todo | S | — | — | — |
-| HA-3.15 | Luki sklepu po uwagach klientki — bloki Sanity per grupa, kolejność rozmiarów, wyszukiwanie wielu słów, bez nazwy hurtowni na stronie produktu, „Pokaż N wyników” | done | L | HA-3.04 | — | feat/ha-3.15-shop-gaps, PR #89 |
+| HA-3.10 | llms.txt z treści strony + link w stopce | done | S | — | — | feat/ha-3.10-llms-txt, PR #82 |
+| HA-3.11 | Wygląd sklepu — ekran ładowania, nagłówek, układ kasy | done | M | — | — | fix/ha-3.11-shop-layout, PR #86 |
+| HA-3.15 | Luki sklepu po uwagach — bloki Sanity per grupa, kolejność rozmiarów, wyszukiwanie wielu słów, bez nazwy hurtowni na stronie produktu, „Pokaż N wyników” | done | L | HA-3.04 | — | feat/ha-3.15-shop-gaps, PR #89 |
 | HA-3.16 | Sklep i kasa bez potknięć — wyszukiwanie, koszyk wszędzie, widoczne błędy na telefonie, spójne informacje o magazynie | todo | XL | HA-3.15 | — | — |
+| HA-3.12 | Czytelne e-maile o zamówieniu | done | M | — | — | feat/ha-3.12-readable-emails, PR #85 |
 | HA-3.17 | Płatność i zamówienie — powrót z P24, przelew w drodze, rezerwacja towaru koncesjonowanego | todo | L | HA-3.16 | — | — |
 | HA-3.18 | Strony firmowe, wygląd i dostępność — 404, cookies, stopka, fonty, czytelny tekst i formularz | todo | L | — | — | — |
 | HA-3.19 | Konto klienta — rejestracja, logowanie, reset hasła, zamówienia i maile konta w stylu sklepu | todo | L | — | — | — |
+| HA-3.13 | Pełny audyt sklepu na demo przed prezentacją dla klienta | review | L | — | — | docs/ha-3.13-demo-audit, PR #87 |
+

@@ -9,14 +9,28 @@ import { GraphicsCapabilityProvider } from "@/lib/GraphicsCapabilityContext";
 import CartTrigger from "@/components/shop/CartTrigger";
 import TestModeBanner from "@/components/shop/TestModeBanner";
 import { getPaymentMarks, isVerificationMode } from "@/lib/shop/shopMode";
+import { headers } from "next/headers";
 import { sanityFetch } from "@/sanity/client";
 import { siteSettingsQuery, navigationQuery } from "@/sanity/queries";
+
+/**
+ * TEST-ONLY banner (HA-3.11): `next dev` with SHOP_TEST_FIXTURES=1 and the request header
+ * `x-ha-shop-fixture: test-mode-banner`. Looks only — SHOP_MODE and the checkout gate are not
+ * touched. `next build` inlines NODE_ENV='production', so builds drop the branch (as in /sklep).
+ */
+async function showTestModeBanner(): Promise<boolean> {
+  if (process.env.NODE_ENV !== "production" && process.env.SHOP_TEST_FIXTURES === "1") {
+    if ((await headers()).get("x-ha-shop-fixture") === "test-mode-banner") return true;
+  }
+  return isVerificationMode();
+}
 
 export default async function MainLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const testMode = await showTestModeBanner();
   let siteSettings = null;
   let navLinks: { href: string; label: string }[] | undefined = undefined;
 
@@ -48,8 +62,8 @@ export default async function MainLayout({
         {children}
         <NewsletterBarConditional />
         <Footer navLinks={navLinks} siteSettings={siteSettings} paymentMarks={getPaymentMarks()} />
-        <CartTrigger />
-        {isVerificationMode() && <TestModeBanner />}
+        <CartTrigger testMode={testMode} />
+        {testMode && <TestModeBanner />}
       </GraphicsCapabilityProvider>
     </CartProvider>
   );

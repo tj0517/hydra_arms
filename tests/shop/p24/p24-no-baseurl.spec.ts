@@ -124,7 +124,7 @@ test.describe('SITE_URL unset — fail-closed', () => {
     const file = join(process.cwd(), 'test-results', 'mock-emails', `${orderId}-order_received.html`)
     expect(existsSync(file)).toBe(true)
     const html = readFileSync(file, 'utf8')
-    expect(html).toContain('Czeka na płatność')   // the mail itself was sent
+    expect(html).toContain('CZEKA NA PŁATNOŚĆ')   // the mail itself was sent
     expect(html).not.toContain('/sklep/status/')
     expect(html).not.toMatch(/href="\//)          // no relative link of any kind
   })

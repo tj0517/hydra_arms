@@ -1,6 +1,8 @@
 import 'server-only'
 import { timingSafeEqual } from 'crypto'
 import { getP24Mode, assertCrcKeySet } from './mode'
+import { parseMockScenario } from './mockSession'
+import { readLookup, type Lookup } from './paymentState'
 export type { P24Mode } from './mode'
 export { getP24Mode }
 import {
@@ -161,7 +163,8 @@ export async function registerTransaction(params: RegisterParams): Promise<strin
   })
 
   if (!res.ok) {
-    const text = await res.text().catch(() => '')
+    // The message is logged; P24 may quote the return URL, which carries the order token.
+    const text = (await res.text().catch(() => '')).replace(/\d+\.[0-9a-f]{64}/g, '[token]')
     throw new Error(`P24 register failed: ${res.status} ${text}`)
   }
 
@@ -180,13 +183,18 @@ export function p24PaymentUrl(token: string): string {
   return `${base}/trnRequest/${token}`
 }
 
-/** Verify a transaction with P24. Returns true on success. */
+/** Verify a transaction with P24. Returns true on success; throws on timeout when one is given. */
 export async function verifyTransaction(
-  sessionId: string, orderId: number, amount: number, currency: string,
+  sessionId: string, orderId: number, amount: number, currency: string, timeoutMs?: number,
 ): Promise<boolean> {
   const mode = getP24Mode()
   if (mode === 'disabled') throw new Error('Payments not configured')
-  if (mode === 'mock') return true
+  if (mode === 'mock') {
+    const verify = parseMockScenario(sessionId)?.verify
+    if (verify === 'timeout') throw new Error('mock verify timeout')
+    if (verify === 'slow') await new Promise(r => setTimeout(r, 2000))
+    return verify !== 'refuse'
+  }
 
   const merchantId = parseInt(process.env.P24_MERCHANT_ID || '0', 10)
   const posId = parseInt(process.env.P24_POS_ID || '0', 10)
@@ -208,7 +216,41 @@ export async function verifyTransaction(
       'Authorization': p24BasicAuth(),
     },
     body: JSON.stringify(body),
+    ...(timeoutMs ? { signal: AbortSignal.timeout(timeoutMs) } : {}),
   })
 
   return res.ok
+}
+
+/**
+ * Ask P24 whether a payment was made for this sessionId (HA-3.05). Read-only: it picks the screen
+ * the customer sees and may start the early confirmation, but by itself never marks an order paid —
+ * that takes a successful P24 verify (confirmPayment.ts).
+ * Never throws — anything that is not a clear answer is 'unknown'.
+ */
+export async function lookupTransaction(sessionId: string): Promise<Lookup> {
+  const mode = getP24Mode()
+  // Disabled: there is no gateway the customer could have paid through.
+  if (mode === 'disabled') return { result: 'not_paid', payment: null }
+  if (mode === 'mock') {
+    // Paying in mock mode calls notify synchronously, so an attempt still 'registered' was not
+    // paid — unless a test says otherwise.
+    const scenario = parseMockScenario(sessionId)
+    return readLookup(200, { data: scenario ? { ...scenario, sessionId, status: 1 } : { status: 0 } }, sessionId)
+  }
+
+  try {
+    const res = await fetch(`${p24BaseUrl()}/transaction/by/sessionId/${encodeURIComponent(sessionId)}`, {
+      headers: { 'Authorization': p24BasicAuth() },
+      cache: 'no-store',
+      signal: AbortSignal.timeout(4000),
+    })
+    // The body holds the payer's personal data — never log it or pass on the rest of it.
+    const lookup = readLookup(res.status, await res.json().catch(() => null), sessionId)
+    if (lookup.result === 'unknown') console.warn(`[p24/lookup] no clear answer: http=${res.status}`)
+    return lookup
+  } catch (err) {
+    console.warn(`[p24/lookup] request failed: ${err instanceof Error ? err.name : 'unknown error'}`)
+    return { result: 'unknown', payment: null }
+  }
 }
