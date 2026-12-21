@@ -1,28 +1,15 @@
 import { createClient } from '@/lib/supabase/server'
 import { redirect, notFound } from 'next/navigation'
 import Link from 'next/link'
+import { ORDER_STATUS_COLORS, orderStatusLabel } from '@/lib/shop/orderStatus'
 import { getSiblingSessionId } from '@/lib/shop/orderSession'
 
 const fmt = (n: number) =>
   new Intl.NumberFormat('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n)
 
-const STATUS_LABELS: Record<string, string> = {
-  pending_payment: 'Oczekuje na płatność',
-  pending: 'Oczekuje',
-  paid: 'Opłacone',
-  shipped: 'Wysłane',
-  delivered: 'Dostarczone',
-  cancelled: 'Anulowane',
-}
 
-const STATUS_COLORS: Record<string, string> = {
-  pending_payment: 'bg-yellow-400',
-  pending: 'bg-yellow-500',
-  paid: 'bg-accent',
-  shipped: 'bg-blue-400',
-  delivered: 'bg-green-400',
-  cancelled: 'bg-red-400',
-}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 export default async function OrderDetailPage({
   params,
@@ -35,11 +22,15 @@ export default async function OrderDetailPage({
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/konto/login')
 
+  // HA-3.19: ownership is checked here on the server, not only by RLS ("own orders" policy is
+  // the last line): someone else's order id gives the same 404 as one that does not exist.
+  if (!UUID.test(id)) notFound()
   const { data: order } = await supabase
     .from('orders')
     .select('id, status, total, shipping_address, fulfillment_route, tracking_number, shipping_carrier, bl_status_id, created_at, user_id, session_id')
     .eq('id', id)
-    .single()
+    .eq('user_id', user.id)
+    .maybeSingle()
 
   if (!order) notFound()
 
@@ -52,7 +43,7 @@ export default async function OrderDetailPage({
   // RLS-scoped client, so this can never resolve to another user's order.
   const siblingSessionId = order.session_id ? getSiblingSessionId(order.session_id) : null
   const { data: relatedOrder } = siblingSessionId
-    ? await supabase.from('orders').select('id, fulfillment_route').eq('session_id', siblingSessionId).single()
+    ? await supabase.from('orders').select('id, fulfillment_route').eq('session_id', siblingSessionId).eq('user_id', user.id).maybeSingle()
     : { data: null }
 
   const addr = order.shipping_address as Record<string, string> | null
@@ -107,8 +98,8 @@ export default async function OrderDetailPage({
           <div className="bg-bg-card px-5 py-4">
             <p className="font-mono text-[12px] text-text-dim tracking-[0.2em] uppercase mb-1">Status</p>
             <div className="flex items-center gap-2">
-              <span className={`w-2 h-2 rounded-full ${STATUS_COLORS[order.status] ?? 'bg-white/30'}`} />
-              <span className="text-sm text-white">{STATUS_LABELS[order.status] ?? order.status}</span>
+              <span className={`w-2 h-2 rounded-full ${ORDER_STATUS_COLORS[order.status] ?? 'bg-white/30'}`} />
+              <span className="text-sm text-white">{orderStatusLabel(order.status)}</span>
             </div>
           </div>
           <div className="bg-bg-card px-5 py-4">

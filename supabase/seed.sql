@@ -327,6 +327,57 @@ VALUES ('00000000-0000-4000-8000-000000002034', 'paid', TRUE, NULL);
 INSERT INTO order_items (order_id, product_id, quantity, unit_price)
 VALUES ('00000000-0000-4000-8000-000000002034', 314004, 1, 9.00);
 
+-- ── Test accounts (HA-3.19) ──────────────────────────────────────────────────
+-- Two fictional customers, confirmed, e-mail + password. Password is the test-only
+-- value in tests/shop/account/helpers.ts (SEED_PASSWORD) — local stack only.
+-- A has one order in every status the orders_status_check allows (status labels);
+-- B has one order, for cross-account tests. Every order is is_test = TRUE, and the
+-- 'paid' ones carry a baselinker_order_id, so none of them reserves stock (listing).
+-- String token columns are '' (not NULL): GoTrue fails to scan NULL there.
+INSERT INTO auth.users (
+  instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+  raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+  confirmation_token, recovery_token, email_change_token_new, email_change,
+  email_change_token_current, phone_change, phone_change_token, reauthentication_token,
+  is_sso_user, is_anonymous
+) VALUES
+  ('00000000-0000-0000-0000-000000000000', '00000000-0000-4000-8000-00000000a001',
+   'authenticated', 'authenticated', 'konto-a@example.com',
+   extensions.crypt('Hydra-Seed-Konto-1', extensions.gen_salt('bf')), now(),
+   '{"provider":"email","providers":["email"]}', '{"first_name":"Anna","last_name":"Testowa"}',
+   now(), now(), '', '', '', '', '', '', '', '', FALSE, FALSE),
+  ('00000000-0000-0000-0000-000000000000', '00000000-0000-4000-8000-00000000b001',
+   'authenticated', 'authenticated', 'konto-b@example.com',
+   extensions.crypt('Hydra-Seed-Konto-1', extensions.gen_salt('bf')), now(),
+   '{"provider":"email","providers":["email"]}', '{"first_name":"Bartek","last_name":"Próbny"}',
+   now(), now(), '', '', '', '', '', '', '', '', FALSE, FALSE);
+
+INSERT INTO auth.identities (id, provider_id, user_id, identity_data, provider, last_sign_in_at, created_at, updated_at)
+SELECT gen_random_uuid(), u.id::text, u.id,
+       jsonb_build_object('sub', u.id::text, 'email', u.email, 'email_verified', true),
+       'email', now(), now(), now()
+FROM auth.users u WHERE u.email IN ('konto-a@example.com', 'konto-b@example.com');
+
+INSERT INTO orders (id, user_id, status, is_test, baselinker_order_id, total, shipping_address,
+                    fulfillment_route, shipping_method, shipping_cost, created_at)
+VALUES
+  ('a3191001-0000-4000-8000-000000000001', '00000000-0000-4000-8000-00000000a001', 'pending_payment', TRUE, NULL,
+   11.00, '{"first_name":"Anna","last_name":"Testowa","email":"konto-a@example.com"}', 'own', 'dhl', 0, now() - interval '1 day'),
+  ('a3191002-0000-4000-8000-000000000002', '00000000-0000-4000-8000-00000000a001', 'paid', TRUE, 9319201,
+   12.00, '{"first_name":"Anna","last_name":"Testowa","email":"konto-a@example.com"}', 'own', 'dhl', 0, now() - interval '2 days'),
+  ('a3191003-0000-4000-8000-000000000003', '00000000-0000-4000-8000-00000000a001', 'shipped', TRUE, 9319202,
+   13.00, '{"first_name":"Anna","last_name":"Testowa","email":"konto-a@example.com"}', 'own', 'dhl', 0, now() - interval '3 days'),
+  ('a3191004-0000-4000-8000-000000000004', '00000000-0000-4000-8000-00000000a001', 'delivered', TRUE, 9319203,
+   11.00, '{"first_name":"Anna","last_name":"Testowa","email":"konto-a@example.com"}', 'own', 'dhl', 0, now() - interval '4 days'),
+  ('a3191005-0000-4000-8000-000000000005', '00000000-0000-4000-8000-00000000a001', 'cancelled', TRUE, 9319204,
+   12.00, '{"first_name":"Anna","last_name":"Testowa","email":"konto-a@example.com"}', 'own', 'dhl', 0, now() - interval '5 days'),
+  ('b3191001-0000-4000-8000-000000000001', '00000000-0000-4000-8000-00000000b001', 'paid', TRUE, 9319205,
+   13.00, '{"first_name":"Bartek","last_name":"Próbny","email":"konto-b@example.com"}', 'own', 'dhl', 0, now() - interval '1 day');
+
+INSERT INTO order_items (order_id, product_id, quantity, unit_price)
+SELECT o.id, 200001, 1, o.total FROM orders o
+WHERE o.user_id IN ('00000000-0000-4000-8000-00000000a001', '00000000-0000-4000-8000-00000000b001');
+
 -- ── Test helper ───────────────────────────────────────────────────────────────
 -- Wraps has_function_privilege so permission tests can verify REVOKE without
 -- calling the revoked function directly (PG17.6.1.111 Docker crashes with SIGSEGV
