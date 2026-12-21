@@ -629,6 +629,8 @@ html[data-skip-loading] .ls {
 }
 
 /* ── Shop description HTML ── */
+/* Supplier HTML glues words with &nbsp; into runs wider than a 320 px phone (HA-3.18, audit 23). */
+.shop-description { overflow-wrap: anywhere; }
 .shop-description h1, .shop-description h2, .shop-description h3 {
   color: var(--color-text);
   font-family: var(--font-main);
