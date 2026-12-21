@@ -76,7 +76,7 @@ Etap 3: domknięcie importu, warianty, płatności i start sprzedaży
 | HA-3.10 | llms.txt z treści strony + link w stopce | done | S | — | — | feat/ha-3.10-llms-txt, PR #82 |
 | HA-3.11 | Wygląd sklepu — ekran ładowania, nagłówek, układ kasy | done | M | — | — | fix/ha-3.11-shop-layout, PR #86 |
 | HA-3.15 | Luki sklepu po uwagach — bloki Sanity per grupa, kolejność rozmiarów, wyszukiwanie wielu słów, bez nazwy hurtowni na stronie produktu, „Pokaż N wyników” | done | L | HA-3.04 | — | feat/ha-3.15-shop-gaps, PR #89 |
-| HA-3.16 | Sklep i kasa bez potknięć — wyszukiwanie, koszyk wszędzie, widoczne błędy na telefonie, spójne informacje o magazynie | review | XL | HA-3.15 | — | feat/ha-3.16-shop-checkout-flow, PR #93 |
+| HA-3.16 | Sklep i kasa bez potknięć — wyszukiwanie, koszyk wszędzie, widoczne błędy na telefonie, spójne informacje o magazynie | done | XL | HA-3.15 | — | feat/ha-3.16-shop-checkout-flow, PR #93 |
 | HA-3.12 | Czytelne e-maile o zamówieniu | done | M | — | — | feat/ha-3.12-readable-emails, PR #85 |
 | HA-3.17 | Płatność i zamówienie — powrót z P24, przelew w drodze, rezerwacja towaru koncesjonowanego | todo | L | HA-3.16 | — | — |
 | HA-3.18 | Strony firmowe, wygląd i dostępność — 404, cookies, stopka, fonty, czytelny tekst i formularz | done | L | — | — | fix/ha-3.18-site-polish, PR #92 |

@@ -1,7 +1,7 @@
 ---
 id: HA-3.16
 title: Sklep i kasa bez potknięć — wyszukiwanie, koszyk wszędzie, widoczne błędy na telefonie, spójne informacje o magazynie
-status: review
+status: done
 difficulty: XL
 model: claude-fable-5-2
 model_approved: fable by tj 2026-12-21
@@ -122,3 +122,4 @@ Uzgodnione z tj 2026-12-21. Wygląd: istniejące komponenty i styl, każda widoc
 - 2026-12-21 review runda 1 — red proof: 4 nowe testy w `tests/shop/shop-flow.spec.ts` na głowie gałęzi 942db01 przed poprawką: 4 padły — „delivery, empty city…” i „pickup, empty first name…” (`aria-invalid` puste: dymek przeglądarki zatrzymuje wysłanie formularza), „pickup-only product…” i „mixed cart…” (napis „Odbiór osobisty w Hydra Arms” / „Część produktów wymaga odbioru osobistego w Hydra Arms” nie mieści się: `scrollWidth > clientWidth`). Po poprawce: `shop-flow.spec.ts` + `shop-covering.spec.ts` 48/48, `npm run test:unit` zielone; sąsiednie pliki wysyłające formularz kasy (`shipping`, `pickup-compliance`, `shop-layout`, `verification/terms-and-banner`, `cart`) 71 zielonych, 1 za drugim razem (`cart.spec.ts:76`, znany klik przed hydratacją), 2 pominięte
 - 2026-12-21 review runda 1 prowadzona na modelu claude-opus-5-5 (tj przełączył model przed rundą); wcześniejsza praca na claude-fable-5-2 — `model:` w nagłówku zostaje przy modelu, na którym powstała większość zmian
 - 2026-12-21 review runda 1 — CI na 1d3bd64 (przebieg 50850037077): `ci` i `shop-tests` zielone, 539 zielonych, 3 za drugim razem (`listing.spec.ts:613`, `mobile-bar-back-nav.spec.ts:24`, `suggest.spec.ts:111`), 1 pominięty; 4 nowe testy zielone. `suggest.spec.ts:111` dotyka wyszukiwarki zmienianej w tym zadaniu, więc sprawdzone: lokalnie 2/8 padnięć na plikach gałęzi i 3/8 z `SearchSuggest.tsx` + `HeaderSearch.tsx` z `main` (podmienione na jeden przebieg i przywrócone) — usterka sprzed zadania (pole wypełnione przed hydratacją), dopisana do wpisu w deferred
+- 2026-12-21 tj: odbiór PR #93 — wszystkie 6 bloków kryteriów udowodnione (testy shop-flow/shop-covering z red proof na origin/main i na 942db01, CI zielone na 7b2b21f, odczyt prod bez zapisu, bez migracji); podgląd 390 px obejrzany i przyjęty; „Podaj kod pocztowy” przyjęte
