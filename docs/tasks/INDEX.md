@@ -74,6 +74,7 @@ Etap 3: domknięcie importu, warianty, płatności i start sprzedaży
 | HA-3.08 | Porządki techniczne — 10 wyłączonych reguł lint, hydratacja, wiarygodne testy i CI, bezpieczniki, klucze poza logami | todo | L | HA-1.06, HA-1.07, HA-3.16 | — | — |
 | HA-3.09 | Sekcje 01/02 zawsze „tylko odbiór osobisty” — karta, koszyk i listing zgodne z checkoutem | done | M | — | — | fix/ha-3.09-pickup-sections, PR #84 |
 | HA-3.10 | llms.txt z treści strony + link w stopce | done | S | — | — | feat/ha-3.10-llms-txt, PR #82 |
+| HA-3.11 | Wygląd sklepu — ekran ładowania, nagłówek, układ kasy | done | M | — | — | fix/ha-3.11-shop-layout, PR #86 |
 | HA-3.16 | Sklep i kasa bez potknięć — wyszukiwanie, koszyk wszędzie, widoczne błędy na telefonie, spójne informacje o magazynie | todo | XL | HA-3.15 | — | — |
 | HA-3.17 | Płatność i zamówienie — powrót z P24, przelew w drodze, rezerwacja towaru koncesjonowanego | todo | L | HA-3.16 | — | — |
 | HA-3.18 | Strony firmowe, wygląd i dostępność — 404, cookies, stopka, fonty, czytelny tekst i formularz | todo | L | — | — | — |
