@@ -5,15 +5,15 @@ import Image from 'next/image';
 import Link from 'next/link';
 import type { ShopProduct, ShopCategory } from '@/lib/supabase/types';
 import { useCart } from './CartProvider';
-import CartDrawer from './CartDrawer';
 import { categoryDisplayName } from '@/lib/shop/categoryLabel';
-import { isAdultOnly, mustPickup } from '@/lib/shop/cartAnalysis';
+import { SOURCED_NAME, SOURCED_TIMING, isAdultOnly, isOwnStock, mustPickup } from '@/lib/shop/cartAnalysis';
+import { MAX_QTY_PER_ITEM, maxCartQuantity } from '@/lib/shop/cartLimits';
 import { productBreadcrumbs } from '@/lib/shop/breadcrumbs';
 import { sanitizeDescription } from '@/lib/shop/sanitizeDescription';
 import { publicFeatureEntries } from '@/lib/shop/publicFeatures';
 import Breadcrumbs from './Breadcrumbs';
 
-import ProductCard from './ProductCard';
+import ProductCard, { LICENSE_TAG } from './ProductCard';
 
 /** One entry of the variant picker on a group page (HA-3.04). */
 export interface VariantOption {
@@ -53,9 +53,13 @@ export default function ProductDetailClient({ product, categories, related, base
   const outOfStock = product.stock === 0;
   const cartQty = items.find(i => i.product.id === product.id)?.quantity ?? 0;
   const atStockLimit = cartQty + quantity > product.stock;
+  // HA-3.16: the cart holds at most MAX_QTY_PER_ITEM units of one product.
+  const atQtyLimit = !atStockLimit && cartQty + quantity > MAX_QTY_PER_ITEM;
+  // decision tj 2026-12-21: a product that is not Hydra's own stock says so here too, as in the cart.
+  const ownStock = isOwnStock(product);
 
   function handleAdd() {
-    if (outOfStock || adding || atStockLimit) return;
+    if (outOfStock || adding || atStockLimit || atQtyLimit) return;
     addItem(product, quantity);
     setAdding(true);
     setTimeout(() => { setAdding(false); openCart(); }, 900);
@@ -107,8 +111,6 @@ export default function ProductDetailClient({ product, categories, related, base
 
   return (
     <>
-      <CartDrawer />
-
       <div className="max-w-[1300px] mx-auto px-[clamp(32px,5vw,64px)] pt-32 pb-16">
 
         {/* Back button + breadcrumbs (HA-2.32) — back on the left, where the arrow points */}
@@ -285,9 +287,17 @@ export default function ProductDetailClient({ product, categories, related, base
 
             {/* Stock */}
             <div className="flex items-center gap-2">
-              <span className={`w-2 h-2 rounded-full flex-shrink-0 ${!outOfStock ? 'bg-accent' : 'bg-white/15'}`} />
-              <span className="font-mono text-xs text-text-dim tracking-[0.18em]" data-testid="pdp-stock">
-                {!outOfStock ? `W MAGAZYNIE · ${product.stock} SZT. DOSTĘPNYCH` : 'PRODUKT NIEDOSTĘPNY'}
+              <span className={`w-2 h-2 rounded-full flex-shrink-0 ${outOfStock ? 'bg-white/15' : ownStock ? 'bg-accent' : 'bg-yellow-400'}`} />
+              <span
+                className="font-mono text-xs text-text-dim tracking-[0.18em]"
+                data-testid="pdp-stock"
+                data-stock-source={outOfStock ? undefined : ownStock ? 'own' : 'supplier'}
+              >
+                {outOfStock
+                  ? 'PRODUKT NIEDOSTĘPNY'
+                  : ownStock
+                  ? `W MAGAZYNIE · ${product.stock} SZT. DOSTĘPNYCH`
+                  : `${SOURCED_NAME.toUpperCase()} · ${product.stock} SZT. · ${SOURCED_TIMING.toUpperCase()}`}
               </span>
             </div>
 
@@ -303,6 +313,14 @@ export default function ProductDetailClient({ product, categories, related, base
               <div className="border border-accent/30 bg-accent/5 px-4 py-3">
                 <p className="font-mono text-xs text-accent tracking-widest">
                   ⚠ PRODUKT PRZEZNACZONY DLA OSÓB PEŁNOLETNICH (18+)
+                </p>
+              </div>
+            )}
+            {/* HA-3.16: the permit information of the card, on the product page too */}
+            {product.requires_license && (
+              <div className="border border-white/15 bg-white/3 px-4 py-3" data-testid="pdp-license">
+                <p className="font-mono text-xs text-text-dim tracking-widest uppercase">
+                  ⚠ {LICENSE_TAG}
                 </p>
               </div>
             )}
@@ -328,7 +346,7 @@ export default function ProductDetailClient({ product, categories, related, base
                     {quantity}
                   </span>
                   <button
-                    onClick={() => setQuantity(q => Math.min(q + 1, Math.max(1, product.stock)))}
+                    onClick={() => setQuantity(q => Math.min(q + 1, Math.max(1, maxCartQuantity(product.stock))))}
                     disabled={outOfStock}
                     className="w-10 h-10 flex items-center justify-center text-text-dim hover:text-accent transition-colors font-mono border-l border-white/15 disabled:opacity-30"
                   >+</button>
@@ -341,16 +359,16 @@ export default function ProductDetailClient({ product, categories, related, base
               <button
                 onClick={handleAdd}
                 data-testid="pdp-add"
-                disabled={outOfStock || adding || atStockLimit}
+                disabled={outOfStock || adding || atStockLimit || atQtyLimit}
                 className={`w-full py-4 font-mono text-xs tracking-[0.2em] border transition-all duration-300 ${
-                  outOfStock || atStockLimit
+                  outOfStock || atStockLimit || atQtyLimit
                     ? 'border-white/8 text-white/15 cursor-not-allowed'
                     : adding
                     ? 'border-accent bg-accent/8 text-accent'
                     : 'border-accent/50 text-accent hover:bg-accent/8 hover:border-accent'
                 }`}
               >
-                {adding ? '[ DODANO DO KOSZYKA ✓ ]' : atStockLimit ? '[ BRAK W MAGAZYNIE ]' : '[ DODAJ DO KOSZYKA ]'}
+                {adding ? '[ DODANO DO KOSZYKA ✓ ]' : atStockLimit ? '[ BRAK W MAGAZYNIE ]' : atQtyLimit ? '[ LIMIT W KOSZYKU ]' : '[ DODAJ DO KOSZYKA ]'}
               </button>
             </div>
 
@@ -400,7 +418,7 @@ export default function ProductDetailClient({ product, categories, related, base
 
         {/* Related products */}
         {related.length > 0 && (
-          <div className="mt-16 pt-10 border-t border-white/8">
+          <div className="mt-16 pt-10 border-t border-white/8" data-testid="pdp-related">
             <div className="pb-4 mb-8 border-b border-white/8">
               <span className="font-mono text-xs text-text-dim/60 tracking-[0.25em] uppercase">
                 {category ? `Więcej z kategorii: ${categoryDisplayName(category.name)}` : 'Inne produkty'}

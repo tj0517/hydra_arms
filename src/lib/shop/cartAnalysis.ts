@@ -45,6 +45,20 @@ export function mustPickup(p: AnalysableProduct): boolean {
   )
 }
 
+/**
+ * True when the product is in Hydra Arms' own stock (source_warehouse = 'own'). Anything else —
+ * a supplier name or no value — is ordered from a supplier (migration 007). One rule for the
+ * route below and for the stock line on the product page (HA-3.16), so the cart, the checkout
+ * and the product page cannot say different things.
+ */
+export function isOwnStock(p: Pick<AnalysableProduct, 'source_warehouse'>): boolean {
+  return p.source_warehouse?.toLowerCase() === 'own'
+}
+
+/** A supplier product, in the customer's words — the same in the cart, the checkout and on the product page. */
+export const SOURCED_NAME = 'Zamówienie u dostawcy'
+export const SOURCED_TIMING = 'Dłuższy czas realizacji'
+
 /** Returns true for an 18+ product: the age notice on the product page (HA-3.09). */
 export function isAdultOnly(p: Pick<AnalysableProduct, 'product_type' | 'age_min'>): boolean {
   return p.age_min >= 18 || p.product_type === 'age_restricted'
@@ -75,7 +89,7 @@ export function analyzeCart(
   }
 
   // All items are shippable — determine timing based on stock location
-  const allOwn = items.every(i => i.product.source_warehouse?.toLowerCase() === 'own')
+  const allOwn = items.every(i => isOwnStock(i.product))
 
   if (allOwn) {
     return {
@@ -90,8 +104,8 @@ export function analyzeCart(
 
   return {
     route: 'sourced',
-    label: 'Zamówienie u dostawcy — wysyłka przez Hydra Arms',
-    timing: 'Dłuższy czas realizacji',
+    label: `${SOURCED_NAME} — wysyłka przez Hydra Arms`,
+    timing: SOURCED_TIMING,
     fast: false,
     pickup: false,
     isMixed: false,

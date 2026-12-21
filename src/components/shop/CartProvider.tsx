@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useReducer } from 'react';
 import type { ShopProduct } from '@/lib/supabase/types';
+import { MAX_QTY_PER_ITEM } from '@/lib/shop/cartLimits';
 
 export interface CartEntry {
   product: ShopProduct;
@@ -38,16 +39,26 @@ function cartReducer(state: CartState, action: CartAction): CartState {
       const idx = state.items.findIndex(i => i.product.id === action.product.id);
       if (idx >= 0) {
         const items = [...state.items];
-        items[idx] = { ...items[idx], quantity: items[idx].quantity + action.quantity };
+        // HA-3.16: never above the per-product limit, however the product was added.
+        items[idx] = { ...items[idx], quantity: Math.min(items[idx].quantity + action.quantity, MAX_QTY_PER_ITEM) };
         return { ...state, items, isOpen: true };
       }
-      return { ...state, items: [...state.items, { product: action.product, quantity: action.quantity }], isOpen: true };
+      return {
+        ...state,
+        items: [...state.items, { product: action.product, quantity: Math.min(action.quantity, MAX_QTY_PER_ITEM) }],
+        isOpen: true,
+      };
     }
     case 'REMOVE':
       return { ...state, items: state.items.filter(i => i.product.id !== action.productId) };
     case 'UPDATE':
       if (action.quantity <= 0) return { ...state, items: state.items.filter(i => i.product.id !== action.productId) };
-      return { ...state, items: state.items.map(i => i.product.id === action.productId ? { ...i, quantity: action.quantity } : i) };
+      return {
+        ...state,
+        items: state.items.map(i =>
+          i.product.id === action.productId ? { ...i, quantity: Math.min(action.quantity, MAX_QTY_PER_ITEM) } : i,
+        ),
+      };
     case 'CLEAR':
       return { ...state, items: [], isOpen: false };
     case 'OPEN':
@@ -55,14 +66,18 @@ function cartReducer(state: CartState, action: CartAction): CartState {
     case 'CLOSE':
       return { ...state, isOpen: false };
     case 'LOAD':
-      return { ...state, items: action.items };
+      // A cart saved before the limit existed (or in another tab) is brought down to it.
+      return {
+        ...state,
+        items: action.items.map(i => (i.quantity > MAX_QTY_PER_ITEM ? { ...i, quantity: MAX_QTY_PER_ITEM } : i)),
+      };
     case 'SYNC': {
       const map = new Map(action.updates.map(u => [u.id, u]));
       const newItems = state.items
         .map(item => {
           const fresh = map.get(item.product.id);
           if (!fresh || !fresh.is_active) return null;
-          const cappedQty = Math.min(item.quantity, fresh.stock);
+          const cappedQty = Math.min(item.quantity, fresh.stock, MAX_QTY_PER_ITEM);
           if (cappedQty <= 0) return null;
           return {
             ...item,

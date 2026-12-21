@@ -280,14 +280,16 @@ test.describe('floating cart button and test-mode banner', () => {
     }).toPass({ timeout: 20_000 });
   });
 
-  test('banner off: the button stays 24 px from the corner', async ({ page }) => {
+  // HA-3.16: from 1024 px up the right edge sits on the frame line (32 px), not 8 px past it.
+  test('banner off: the button stays 24 px from the corner, 32 px from the right edge from 1024 px up', async ({ page }) => {
     await page.goto('/sklep', { waitUntil: 'domcontentloaded' });
     await page.getByTestId('cart-trigger').waitFor({ timeout: 20_000 });
-    for (const width of [375, 1068, 1440]) {
+    for (const width of [375, 1023, 1024, 1068, 1440]) {
       await page.setViewportSize({ width, height: 800 });
+      await page.waitForTimeout(300); // the button's own 200 ms transition
       const box = (await page.getByTestId('cart-trigger').boundingBox())!;
-      expect(Math.round(width - box.x - box.width)).toBe(24);
-      expect(Math.round(800 - box.y - box.height)).toBe(24);
+      expect(Math.round(width - box.x - box.width), `right at ${width}`).toBe(width >= 1024 ? 32 : 24);
+      expect(Math.round(800 - box.y - box.height), `bottom at ${width}`).toBe(24);
     }
   });
 });

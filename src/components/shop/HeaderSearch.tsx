@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { usePathname, useRouter } from 'next/navigation';
+import { Suspense, useEffect, useRef, useState, type FormEvent } from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import SearchSuggest from './SearchSuggest';
+import { LISTING_RESULTS_ID } from './listingFilters';
 
 /**
  * Shop search in the site header (HA-2.32). Mounted by Nav only on /sklep*.
@@ -12,12 +13,48 @@ import SearchSuggest from './SearchSuggest';
  * On /sklep itself the submit is a full page load (decision tj 2026-10-20, A2): the
  * listing reads ?q= only when it mounts, and keying it by q made the toolbar search
  * remount the grid on every keystroke — so no listing files are touched.
- * Both forms carry action="/sklep" method="get": a submit before hydration (or
+ * Both forms carry action="/sklep#wyniki" method="get": a submit before hydration (or
  * without JS) still lands on /sklep?q=<phrase> with the same encoding.
  * HA-2.44: both fields suggest products while typing (SearchSuggest, whole catalogue);
  * "Zobacz wszystkie wyniki" is the same submit → /sklep?q=<phrase>.
+ * HA-3.16: the submit lands on the results (#wyniki, the listing toolbar) instead of the top of
+ * the page, and on /sklep both fields show the phrase from the URL — they follow it when it
+ * changes (chip ×, clear, back). The fields themselves are never inside a Suspense boundary:
+ * a boundary would swap the input for a new one while the page loads and lose what a quick
+ * customer has already typed. Only the renderless reader of ?q= below sits in one.
  */
+
+/**
+ * Where the forms go when the browser submits them itself (Enter before the scripts are ready):
+ * a GET form keeps the fragment of its action, so that path lands on the results too.
+ */
+const RESULTS_ACTION = `/sklep#${LISTING_RESULTS_ID}`;
+
+/** Reports the listing's phrase (?q= on /sklep, '' elsewhere). Renders nothing. */
+function UrlPhrase({ onChange }: { onChange: (phrase: string) => void }) {
+  const pathname = usePathname();
+  const q = useSearchParams().get('q') ?? '';
+  const phrase = pathname === '/sklep' ? q : '';
+  useEffect(() => { onChange(phrase); }, [phrase, onChange]);
+  return null;
+}
+
+/**
+ * A field that follows the phrase in the URL — unless the customer has typed something else
+ * into it in the meantime: their unsent text is never replaced.
+ */
+function usePhrase(urlPhrase: string) {
+  const [value, setValue] = useState(urlPhrase);
+  const [seen, setSeen] = useState(urlPhrase);
+  if (urlPhrase !== seen) {
+    setSeen(urlPhrase);
+    if (value === seen) setValue(urlPhrase);
+  }
+  return [value, setValue] as const;
+}
+
 export default function HeaderSearch() {
+  const [urlPhrase, setUrlPhrase] = useState('');
   const router = useRouter();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
@@ -27,13 +64,13 @@ export default function HeaderSearch() {
     if (open) mobileInput.current?.focus();
   }, [open]);
 
-  const [desktopValue, setDesktopValue] = useState('');
-  const [mobileValue, setMobileValue] = useState('');
+  const [desktopValue, setDesktopValue] = usePhrase(urlPhrase);
+  const [mobileValue, setMobileValue] = usePhrase(urlPhrase);
 
   function go(phrase: string) {
     if (!phrase) return;
     const params = new URLSearchParams({ q: phrase });
-    const url = `/sklep?${params.toString()}`;
+    const url = `/sklep?${params.toString()}#${LISTING_RESULTS_ID}`;
     setOpen(false);
     if (pathname === '/sklep') window.location.assign(url);
     else router.push(url);
@@ -50,8 +87,13 @@ export default function HeaderSearch() {
 
   return (
     <>
+      {/* useSearchParams needs a Suspense boundary on a statically rendered page */}
+      <Suspense fallback={null}>
+        <UrlPhrase onChange={setUrlPhrase} />
+      </Suspense>
+
       {/* Desktop field */}
-      <form role="search" action="/sklep" method="get" onSubmit={submit} className="hidden shopnav:block w-[200px] xl:w-[240px] min-w-0 ml-auto mr-9" data-testid="header-search">
+      <form role="search" action={RESULTS_ACTION} method="get" onSubmit={submit} className="hidden shopnav:block w-[200px] xl:w-[240px] min-w-0 ml-auto mr-9" data-testid="header-search">
         <SearchSuggest
           id="header-search-q"
           name="q"
@@ -84,7 +126,7 @@ export default function HeaderSearch() {
       <form
         id="header-search-mobile"
         role="search"
-        action="/sklep"
+        action={RESULTS_ACTION}
         method="get"
         onSubmit={submit}
         className={`shopnav:hidden absolute left-0 right-0 top-full px-[clamp(32px,5vw,64px)] pb-4 bg-bg/95 backdrop-blur-sm border-b border-white/[0.06] transition-all duration-300 ${

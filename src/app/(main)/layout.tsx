@@ -7,7 +7,9 @@ import GlobalCursor from "@/components/GlobalCursor";
 import { CartProvider } from "@/components/shop/CartProvider";
 import { GraphicsCapabilityProvider } from "@/lib/GraphicsCapabilityContext";
 import CartTrigger from "@/components/shop/CartTrigger";
+import CartDrawer from "@/components/shop/CartDrawer";
 import TestModeBanner from "@/components/shop/TestModeBanner";
+import { TestModeProvider } from "@/components/shop/TestModeContext";
 import { getPaymentMarks, isVerificationMode } from "@/lib/shop/shopMode";
 import { headers } from "next/headers";
 import { sanityFetch } from "@/sanity/client";
@@ -52,6 +54,7 @@ export default async function MainLayout({
 
   return (
     <CartProvider>
+      <TestModeProvider value={testMode}>
       <GraphicsCapabilityProvider>
         <LoadingScreen />
         <SmoothScroll />
@@ -63,8 +66,11 @@ export default async function MainLayout({
         <NewsletterBarConditional />
         <Footer navLinks={navLinks} siteSettings={siteSettings} paymentMarks={getPaymentMarks()} />
         <CartTrigger testMode={testMode} />
+        {/* HA-3.16: one drawer for the whole site — wherever the „Koszyk” button shows, it opens. */}
+        <CartDrawer />
         {testMode && <TestModeBanner />}
       </GraphicsCapabilityProvider>
+      </TestModeProvider>
     </CartProvider>
   );
 }

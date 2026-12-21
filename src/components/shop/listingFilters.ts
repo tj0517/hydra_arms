@@ -47,6 +47,9 @@ export function sortForQuery(sort: SortKey, q: string): SortKey {
 // URL value ↔ label for the universal "shippable / pickup only" filter (dostawa=).
 // Values are the known set the ?dostawa= param is validated against.
 export type DeliveryMode = 'wysylka' | 'odbior';
+/** id of the listing toolbar — where a header search lands (/sklep?q=…#wyniki, HA-3.16). */
+export const LISTING_RESULTS_ID = 'wyniki';
+
 export const DELIVERY_MODE_LABELS: Record<DeliveryMode, string> = {
   wysylka: 'Wysyłka kurierem',
   odbior: 'Tylko odbiór osobisty',
