@@ -4,7 +4,7 @@ title: Sklep i kasa bez potknięć — wyszukiwanie, koszyk wszędzie, widoczne 
 status: todo
 difficulty: XL
 model: null
-model_approved: null
+model_approved: fable by tj 2026-12-21
 effort: null
 branch: null
 due: null
