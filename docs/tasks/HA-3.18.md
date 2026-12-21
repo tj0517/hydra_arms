@@ -1,7 +1,7 @@
 ---
 id: HA-3.18
 title: Strony firmowe, wygląd i dostępność — 404, cookies, stopka, fonty, czytelny tekst i formularz
-status: in_progress
+status: review
 difficulty: L
 model: claude-opus-5-5
 model_approved: null
@@ -14,7 +14,7 @@ touches_db: false
 touches_prod: false
 pipe: B
 conflicts_with: [HA-3.08]
-pr: null
+pr: 92
 ---
 
 ## Cel
