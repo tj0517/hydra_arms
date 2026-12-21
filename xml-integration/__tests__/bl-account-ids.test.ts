@@ -37,7 +37,7 @@ const FULL = {
   }),
   status: statusEntries([
     status(1, 'Opłacone'), status(2, 'W realizacji'), status(3, 'Wysłane'),
-    status(4, 'Dostarczone'), status(5, 'Anulowane'), status(6, 'Zwrot'),
+    status(4, 'Dostarczone'), status(5, 'Anulowane'), status(6, 'Zwrot'), status(7, 'Rezerwacja'),
   ]),
   extraField: extraFieldEntries([
     { extra_field_id: 75, name: 'Marża %', kind: 0, editor_type: 'text' },
@@ -63,6 +63,7 @@ test('resolveEnvLines: every variable resolved when all names exist on the accou
     'BASELINKER_PRICE_GROUP_PURCHASE_SPECHURT=108  # "Zakup Spechurt"',
     'BASELINKER_ORDER_SOURCE_ID=1621  # "Sklep internetowy"',
     'BASELINKER_STATUS_PAID=1  # "Opłacone"',
+    'BASELINKER_STATUS_RESERVATION=7  # "Rezerwacja"',
     'BASELINKER_STATUS_PROCESSING=2  # "W realizacji"',
     'BASELINKER_STATUS_SHIPPED=3  # "Wysłane"',
     'BASELINKER_STATUS_DELIVERED=4  # "Dostarczone"',
@@ -88,9 +89,9 @@ test('resolveEnvLines: name match ignores case and surrounding/double spaces, no
   );
 });
 
-test('resolveEnvLines: empty account → all fourteen variables missing, each line commented out', () => {
+test('resolveEnvLines: empty account → all fifteen variables missing, each line commented out', () => {
   const lines = resolveEnvLines({ priceGroup: [], orderSource: [], status: [], extraField: [] });
-  assert.equal(unresolvedCount(lines), 14);
+  assert.equal(unresolvedCount(lines), 15);
   for (const l of lines.map(formatEnvLine)) assert.match(l, /^# BASELINKER_[A-Z_]+=  ← MISSING: no /);
   assert.equal(
     formatEnvLine(lines.find((l) => l.variable === 'BASELINKER_ORDER_SOURCE_ID')!),

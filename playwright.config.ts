@@ -67,6 +67,7 @@ export default defineConfig({
       SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY ?? '',
       BASELINKER_MOCK: process.env.BASELINKER_MOCK ?? 'true',
       BASELINKER_STATUS_PAID: process.env.BASELINKER_STATUS_PAID ?? '',
+      BASELINKER_STATUS_RESERVATION: '54321', // fake id, BaseLinker is mocked (HA-3.17)
       RESEND_MOCK: 'true',
       SITE_URL: `http://localhost:${PORT}`,
       ORDER_LINK_SECRET: process.env.ORDER_LINK_SECRET,

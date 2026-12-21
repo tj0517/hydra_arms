@@ -12,9 +12,9 @@ export default async function OrderConfirmationPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>
-  searchParams: Promise<{ t?: string | string[] }>
+  searchParams: Promise<{ t?: string | string[]; powrot?: string | string[] }>
 }) {
   const { id } = await params
-  const { t } = await searchParams
-  return <OrderConfirmationClient orderId={id} token={typeof t === 'string' ? t : null} />
+  const { t, powrot } = await searchParams
+  return <OrderConfirmationClient orderId={id} token={typeof t === 'string' ? t : null} returnedFromP24={powrot === '1'} />
 }

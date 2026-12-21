@@ -17,7 +17,7 @@ export default async function ZamowieniaPage() {
   const { data: orders } = await supabase
     .from('orders')
     .select(`
-      id, status, total, shipping_address, fulfillment_route, created_at, session_id
+      id, status, is_reservation, total, shipping_address, fulfillment_route, created_at, session_id
     `)
     .eq('user_id', user.id)
     .order('created_at', { ascending: false })
@@ -77,7 +77,7 @@ export default async function ZamowieniaPage() {
                             #{order.id.slice(0, 8).toUpperCase()}
                           </p>
                           <p className="font-mono text-[12px] text-text-dim/60 tracking-wider uppercase">
-                            {orderStatusLabel(order.status)}
+                            {orderStatusLabel(order.status, order.is_reservation)}
                           </p>
                           {siblingId && (
                             <span className="font-mono text-[12px] text-blue-300 border border-blue-400/30 px-1.5 py-0.5 tracking-wider uppercase">

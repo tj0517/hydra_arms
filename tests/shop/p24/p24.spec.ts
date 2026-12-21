@@ -517,7 +517,7 @@ test.describe('order confirmation — URL params ignored', () => {
     await expect(pendingText).toBeVisible({ timeout: 10000 })
 
     // Pay now section visible for pending_payment
-    await expect(page.getByRole('button', { name: 'Zapłać ponownie' })).toBeVisible({ timeout: 15000 })
+    await expect(page.getByRole('button', { name: 'Zapłać', exact: true })).toBeVisible({ timeout: 15000 })
     await expect(page.getByText('Płatność potwierdzona')).toHaveCount(0)
     await expect(page.getByText('Zamówienie złożone')).toHaveCount(0)
   })

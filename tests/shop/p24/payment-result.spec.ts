@@ -5,7 +5,7 @@
  * never by the URL:
  *   paid     → „Płatność potwierdzona”, no pay button
  *   checking → „Sprawdzamy płatność…”, refreshes itself, no pay button
- *   unpaid   → „Płatność nie doszła do skutku…” + „Zapłać ponownie”
+ *   unpaid   → „Zamówienie czeka na płatność” + „Zapłać” (HA-3.17)
  *
  * RED on the page before HA-3.05: every order showed „Zamówienie złożone” and never refreshed.
  *
@@ -28,7 +28,7 @@ const PAID = 'Płatność potwierdzona'
 const PLACED = 'Zamówienie złożone'
 const CHECKING = 'Sprawdzamy płatność…'
 const WAITING = 'Czekamy na potwierdzenie z banku.'
-const FAILED = 'Płatność nie doszła do skutku.'
+const UNPAID = 'Zamówienie czeka na płatność'
 
 interface Attempt { id: string; p24_session_id: string; amount_grosz: number; currency: string; status: string }
 
@@ -105,9 +105,8 @@ test.describe('order page — payment result', () => {
     const orderId = await checkout(page.request)
     await page.goto(`/sklep/zamowienie/${orderId}?status=success&payment_state=paid`)
 
-    await expect(page.getByRole('heading', { level: 1, name: FAILED })).toBeVisible({ timeout: 20_000 })
-    await expect(page.getByText('Zamówienie czeka na opłacenie.')).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Zapłać ponownie' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: UNPAID })).toBeVisible({ timeout: 20_000 })
+    await expect(page.getByRole('button', { name: 'Zapłać', exact: true })).toBeVisible()
 
     const seen = await headings(page)
     expect(seen).not.toContain(PAID)
@@ -162,11 +161,11 @@ test.describe('order page — payment result', () => {
     await expect(payButton(page)).toHaveCount(0)
   })
 
-  test('„Zapłać ponownie” opens the payment page with a new attempt', async ({ page }) => {
+  test('„Zapłać” opens the payment page with a new attempt', async ({ page }) => {
     await dismissCookies(page) // the first-visit cookie banner covers the button
     const orderId = await checkout(page.request)
     await page.goto(`/sklep/zamowienie/${orderId}`)
-    await page.getByRole('button', { name: 'Zapłać ponownie' }).click({ timeout: 20_000 })
+    await page.getByRole('button', { name: 'Zapłać', exact: true }).click({ timeout: 20_000 })
     await page.waitForURL(/\/sklep\/platnosc\/mock\//, { timeout: 30_000 })
     expect((await attemptsOf(orderId)).length).toBe(2)
   })

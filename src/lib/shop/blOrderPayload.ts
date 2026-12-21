@@ -57,6 +57,8 @@ export function buildBlOrderParams(
   order: BlOrderRow,
   items: BlOrderItemRow[],
   orderStatusId: number,
+  /** HA-3.17: licensed goods — not paid; the contract and the payment are in the shop. */
+  opts: { reservation?: boolean } = {},
 ): BLAddOrderParams {
   const addr = (order.shipping_address ?? {}) as Record<string, string>
   const isLocker = order.shipping_method === 'inpost_locker' && !!order.delivery_point_id
@@ -64,13 +66,15 @@ export function buildBlOrderParams(
   return {
     order_status_id: orderStatusId,
     currency: 'PLN',
-    payment_method: 'Przelew',
+    payment_method: opts.reservation ? 'Płatność w sklepie' : 'Przelew',
     payment_method_cod: 0,
-    paid: 1,
+    paid: opts.reservation ? 0 : 1,
     user_login: addr.email ?? '',
     phone: addr.phone ?? '',
     email: addr.email ?? '',
-    admin_comments: routeComment(order.fulfillment_route),
+    admin_comments: opts.reservation
+      ? 'Rezerwacja — umowa i zapłata w sklepie w Krakowie'
+      : routeComment(order.fulfillment_route),
     delivery_method: deliveryMethodLabel(order),
     delivery_price: Number(order.shipping_cost ?? 0),
     delivery_fullname: `${addr.firstName ?? ''} ${addr.lastName ?? ''}`.trim(),

@@ -40,7 +40,7 @@ export default async function MockPaymentPage({
   return (
     <MockPaymentClient
       orderId={orderId}
-      returnPath={`/sklep/zamowienie/${orderId}${orderToken ? `?t=${encodeURIComponent(orderToken)}` : ''}`}
+      returnPath={`/sklep/zamowienie/${orderId}?powrot=1${orderToken ? `&t=${encodeURIComponent(orderToken)}` : ''}`}
       p24SessionId={p24SessionId}
       amountGrosze={attempt.amount_grosz}
       currency={attempt.currency}

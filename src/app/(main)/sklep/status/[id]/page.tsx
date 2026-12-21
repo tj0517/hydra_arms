@@ -1,6 +1,8 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { getGuestOrderStatus } from '@/lib/shop/guestOrderStatus'
+import PayOrderButton from '@/components/shop/PayOrderButton'
+import { ORDER_STATUS_COLORS, orderStatusLabel } from '@/lib/shop/orderStatus'
 import { isShippingMethod, SHIPPING_METHOD_LABELS } from '@/lib/shop/shipping'
 
 // Bearer link: never indexed, never cached, never leaked through Referer.
@@ -13,14 +15,6 @@ export const dynamic = 'force-dynamic'
 
 const fmt = (n: number) =>
   new Intl.NumberFormat('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n)
-
-const STATUS_LABELS: Record<string, string> = {
-  pending_payment: 'Czeka na płatność',
-  paid: 'Opłacone',
-  shipped: 'Wysłane',
-  delivered: 'Dostarczone',
-  cancelled: 'Anulowane',
-}
 
 const monoLabel = 'font-mono text-[12px] text-text-dim tracking-[0.25em] uppercase'
 
@@ -92,12 +86,16 @@ export default async function GuestOrderStatusPage({
         <section className="border border-white/10 px-6 py-5">
           <h2 className={`${monoLabel} mb-3`}>Status</h2>
           <div className="flex items-center gap-3">
-            <span className={`w-2 h-2 rounded-full ${order.status === 'pending_payment' ? 'bg-yellow-500' : 'bg-accent'}`} />
+            <span className={`w-2 h-2 rounded-full ${ORDER_STATUS_COLORS[order.status] ?? 'bg-white/30'}`} />
             <span className="text-sm text-white" data-testid="order-status-label">
-              {STATUS_LABELS[order.status] ?? order.status}
+              {orderStatusLabel(order.status, order.is_reservation)}
             </span>
           </div>
         </section>
+
+        {order.status === 'pending_payment' && (
+          <PayOrderButton orderId={order.id} token={typeof t === 'string' ? t : null} />
+        )}
 
         <section className="border border-white/10 divide-y divide-white/10">
           <div className="px-6 py-4">

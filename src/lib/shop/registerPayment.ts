@@ -2,7 +2,14 @@ import 'server-only'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { registerTransaction, p24PaymentUrl, getP24Mode } from '@/lib/p24'
 import { buildPaymentReturnUrl } from '@/lib/shop/orderLink'
+import { checkEarlierAttempts } from '@/lib/shop/earlierAttempts'
 import { getCheckoutGate } from '@/lib/shop/shopMode'
+
+type RegisterErrorCode = 'NOT_PENDING' | 'PAYMENT_FOUND' | 'PAYMENT_UNCLEAR'
+
+function codedError(message: string, code: RegisterErrorCode): Error {
+  return Object.assign(new Error(message), { code })
+}
 
 /**
  * Create a new payment attempt for a pending_payment order.
@@ -10,6 +17,10 @@ import { getCheckoutGate } from '@/lib/shop/shopMode'
  * before inserting — prevents two concurrent registrations from both
  * seeing 'pending_payment' and inserting duplicate attempt rows.
  * Returns the URL to redirect the customer to for payment.
+ *
+ * HA-3.17: first P24 is asked about every earlier attempt. Throws with code 'PAYMENT_FOUND' when
+ * the money is already there and 'PAYMENT_UNCLEAR' when P24 cannot say — no new attempt then.
+ * An order that is not pending_payment (paid, a reservation…) throws 'NOT_PENDING'.
  */
 export async function registerPayment(
   orderId: string,
@@ -22,6 +33,14 @@ export async function registerPayment(
 
   const baseUrl = opts.baseUrl
   if (!baseUrl) throw new Error('SITE_URL is not configured')
+
+  const earlier = await checkEarlierAttempts(orderId)
+  if (earlier !== 'none_paid') {
+    throw codedError(
+      `New payment refused, earlier attempts: ${earlier}`,
+      earlier === 'paid' ? 'PAYMENT_FOUND' : 'PAYMENT_UNCLEAR',
+    )
+  }
 
   const supabase = createAdminClient()
 
@@ -39,9 +58,7 @@ export async function registerPayment(
   if (rpcErr) {
     if (rpcErr.message?.includes('ORDER_NOT_FOUND')) throw new Error('Order not found')
     if (rpcErr.message?.includes('ORDER_NOT_PENDING')) {
-      const err = new Error('Order is not pending_payment')
-      ;(err as NodeJS.ErrnoException).code = 'NOT_PENDING'
-      throw err
+      throw codedError('Order is not pending_payment', 'NOT_PENDING')
     }
     throw new Error(`Failed to create payment attempt: ${rpcErr.message}`)
   }

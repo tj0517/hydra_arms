@@ -161,7 +161,7 @@ test.describe('status API — red proofs', () => {
     expectNoPii(text)
     const { order } = JSON.parse(text)
     // HA-2.02 adds delivery method + cost; never the Paczkomat code or address (tj 2026-10-17).
-    expect(Object.keys(order).sort()).toEqual(['fulfillment_route', 'id', 'items', 'shipping_cost', 'shipping_method', 'status', 'total'])
+    expect(Object.keys(order).sort()).toEqual(['fulfillment_route', 'id', 'is_reservation', 'items', 'shipping_cost', 'shipping_method', 'status', 'total'])
     for (const item of order.items) expect(Object.keys(item).sort()).toEqual(['name', 'quantity', 'unit_price'])
   })
 })

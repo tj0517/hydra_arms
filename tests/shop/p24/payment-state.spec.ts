@@ -3,7 +3,7 @@
  * CI runs P24 in mock mode, so the answers of the real P24 lookup are covered here.
  */
 import { test, expect } from '@playwright/test'
-import { mayConfirmEarly, interpretLookup, pendingOrderState, readLookup } from '../../../src/lib/p24/paymentState'
+import { earlierAttemptsVerdict, mayConfirmEarly, interpretLookup, pendingOrderState, readLookup } from '../../../src/lib/p24/paymentState'
 import { parseMockScenario } from '../../../src/lib/p24/mockSession'
 
 const answer = (status: unknown) => ({ data: { status }, responseCode: 0 })
@@ -42,6 +42,23 @@ test.describe('pendingOrderState', () => {
   test('no payment on any attempt, or no attempt at all → unpaid', () => {
     expect(pendingOrderState([{ status: 'registered', lookup: 'not_paid' }, { status: 'registered', lookup: 'not_paid' }])).toBe('unpaid')
     expect(pendingOrderState([])).toBe('unpaid')
+  })
+})
+
+test.describe('earlierAttemptsVerdict — may a new payment start (HA-3.17)', () => {
+  const none = { status: 'registered', lookup: 'not_paid' } as const
+  test('no attempt, or P24 knows of no payment on any → yes', () => {
+    expect(earlierAttemptsVerdict([])).toBe('none_paid')
+    expect(earlierAttemptsVerdict([none, none])).toBe('none_paid')
+  })
+  test('money on any attempt, not only the newest → paid', () => {
+    expect(earlierAttemptsVerdict([none, { status: 'registered', lookup: 'paid' }])).toBe('paid')
+    expect(earlierAttemptsVerdict([none, { status: 'claiming', lookup: 'unknown' }])).toBe('paid')
+    expect(earlierAttemptsVerdict([{ status: 'verified' }])).toBe('paid')
+  })
+  test('one unclear answer → no new payment', () => {
+    expect(earlierAttemptsVerdict([none, { status: 'registered', lookup: 'unknown' }])).toBe('unclear')
+    expect(earlierAttemptsVerdict([none, { status: 'duplicate_rejected', lookup: 'paid' }])).toBe('unclear')
   })
 })
 

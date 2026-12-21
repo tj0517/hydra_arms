@@ -165,6 +165,18 @@ export const INPUTS: readonly InputEntry[] = [
     note: 'See BASELINKER_MARKUP_KOLBA.',
   },
   {
+    name: 'BASELINKER_STATUS_RESERVATION',
+    source: 'env',
+    status: 'placeholder',
+    owner: 'tj',
+    provisional: false,
+    secret: false,
+    usedIn: ['src/lib/shop/pushReservation.ts'],
+    question: null,
+    task: 'HA-3.17',
+    note: 'ID of the BL order status for reservations of licensed goods (sent as not paid). Unset = reservations are not sent to BaseLinker, only logged; /api/shop/orders/sync sends them once it is set. Vercel Production, set by tj.',
+  },
+  {
     name: 'BASELINKER_EXTRA_FIELD_MARGIN',
     source: 'env',
     status: 'placeholder',

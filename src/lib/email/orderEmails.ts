@@ -7,7 +7,7 @@ import { getResendClient, isEmailMockMode } from './resendClient'
 import { incrementEmailMockCounter, type OrderEmailType } from './mockCounter'
 import { getCompanyInfo } from './company'
 import { buildOrderStatusUrl } from '@/lib/shop/orderLink'
-import { renderOrderReceivedEmail, renderPaymentReceivedEmail, type OrderEmailData } from './templates'
+import { renderOrderReceivedEmail, renderPaymentReceivedEmail, renderReservationReceivedEmail, type OrderEmailData } from './templates'
 
 const FROM = process.env.RESEND_FROM_EMAIL ?? 'zamowienia@hydra-arms.com'
 
@@ -55,12 +55,12 @@ async function releaseMarker(orderId: string, column: MarkerColumn): Promise<voi
   if (error) console.error(`[orderEmails] release ${column} failed for order ${orderId}:`, error)
 }
 
-async function loadOrderEmailData(orderId: string): Promise<OrderEmailData | null> {
+async function loadOrderEmailData(orderId: string): Promise<(OrderEmailData & { isReservation: boolean }) | null> {
   const supabase = createAdminClient()
 
   const { data: order } = await supabase
     .from('orders')
-    .select('id, total, shipping_address, fulfillment_route, shipping_method, shipping_cost, delivery_point_id')
+    .select('id, total, shipping_address, fulfillment_route, shipping_method, shipping_cost, delivery_point_id, is_reservation')
     .eq('id', orderId)
     .single()
 
@@ -78,6 +78,7 @@ async function loadOrderEmailData(orderId: string): Promise<OrderEmailData | nul
 
   return {
     orderId: order.id,
+    isReservation: order.is_reservation,
     total: order.total ?? 0,
     fulfillmentRoute: order.fulfillment_route,
     shippingMethod: order.shipping_method,
@@ -131,6 +132,7 @@ async function deliver(opts: {
   console.log(`[email:sent] type=${opts.type} orderId=${opts.orderId}`)
 }
 
+/** The first e-mail of an order; for licensed goods (HA-3.17) the database says it is a reservation. */
 export async function sendOrderReceivedEmail(orderId: string): Promise<void> {
   const column: MarkerColumn = 'order_received_email_sent_at'
   try {
@@ -142,8 +144,11 @@ export async function sendOrderReceivedEmail(orderId: string): Promise<void> {
       return
     }
 
-    const { subject, html } = renderOrderReceivedEmail(data)
-    await deliver({ to: data.email, subject, html, orderId, type: 'order_received' })
+    const { subject, html } = data.isReservation ? renderReservationReceivedEmail(data) : renderOrderReceivedEmail(data)
+    await deliver({
+      to: data.email, subject, html, orderId,
+      type: data.isReservation ? 'reservation_received' : 'order_received',
+    })
   } catch (err) {
     console.error(`[sendOrderReceivedEmail] failed for order ${orderId} (non-fatal):`, err)
     await releaseMarker(orderId, column).catch(() => {})

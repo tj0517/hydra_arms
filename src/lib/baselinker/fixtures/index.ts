@@ -1,5 +1,6 @@
 import categoriesData from './categories.json';
 import productsData from './products.json';
+import { getBlMockOrders } from '../mockCounter';
 
 const INVENTORY_ID = parseInt(process.env.BASELINKER_INVENTORY_ID ?? '35743', 10);
 
@@ -76,7 +77,18 @@ export function getMockResponse(method: string, params: Record<string, unknown>)
     case 'addOrder':
       return { status: 'SUCCESS', order_id: Math.floor(Math.random() * 900000) + 100000 };
 
-    default:
-      return { status: 'ERROR', error_code: 'METHOD_NOT_FOUND', error_message: `Mock: unknown method ${method}` };
+    // HA-3.17: only orders whose status a test has set (dev/bl-mock-counter); as before, an error without any.
+    case 'getOrderStatusList': {
+      const orders = getBlMockOrders();
+      if (!orders.length) break;
+      return { status: 'SUCCESS', statuses: orders.map((o) => ({ id: o.status_id, name: o.status_name })) };
+    }
+
+    case 'getOrders':
+      return {
+        status: 'SUCCESS',
+        orders: Object.fromEntries(getBlMockOrders().slice(0, 99).map((o) => [o.order_id, { order_id: o.order_id, order_status_id: o.status_id }])),
+      };
   }
+  return { status: 'ERROR', error_code: 'METHOD_NOT_FOUND', error_message: `Mock: unknown method ${method}` };
 }

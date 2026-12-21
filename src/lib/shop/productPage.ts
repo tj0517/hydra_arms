@@ -1,11 +1,13 @@
 import 'server-only'
 import { createPublicClient } from '@/lib/supabase/public'
 import { PUBLIC_PRODUCT_COLUMNS } from './shopCache'
+import { withoutReserved } from './reservedStock'
 import type { ShopCategory, ShopProduct } from '@/lib/supabase/types'
 
 /**
  * Data for the product page (/sklep/<id>) and the variant group page (/sklep/grupa/<key>,
  * HA-3.04). Public (anon, RLS) client and PUBLIC_PRODUCT_COLUMNS only — never select('*').
+ * HA-3.17: `stock` is what is left after paid and reserved items, as in the listing.
  */
 
 type PublicClient = NonNullable<ReturnType<typeof createPublicClient>>
@@ -32,7 +34,7 @@ export async function fetchRelated(sb: PublicClient, product: ShopProduct, exclu
     .not('id', 'in', exclude)
   if (product.category_id != null) query = query.eq('category_id', product.category_id)
   const { data: related } = await query.order('name', { ascending: true }).limit(4)
-  return (related ?? []) as unknown as ShopProduct[]
+  return withoutReserved((related ?? []) as unknown as ShopProduct[])
 }
 
 /** One active product by id, or null. */
@@ -44,7 +46,9 @@ export async function fetchActiveProduct(sb: PublicClient, id: number): Promise<
     .eq('is_active', true)
     .limit(1)
     .maybeSingle()
-  return (data as unknown as ShopProduct | null) ?? null
+  if (!data) return null
+  const [product] = await withoutReserved([data as unknown as ShopProduct])
+  return product
 }
 
 /**
@@ -60,5 +64,5 @@ export async function fetchGroupMembers(sb: PublicClient, key: string): Promise<
     .order('id', { ascending: true })
     .limit(MAX_GROUP_MEMBERS)
   if (error) throw new Error(`group fetch failed: ${error.message}`)
-  return (data ?? []) as unknown as ShopProduct[]
+  return withoutReserved((data ?? []) as unknown as ShopProduct[])
 }

@@ -3,7 +3,7 @@
  * token (HA-2.19), so e.g. the link in P24's e-mail leads to the order, without personal data.
  *
  * RED before: the return URL had no token, the order API knew only the order session, and
- * „Zapłać ponownie” needed the e-mail from the browser and checked no access at all.
+ * „Zapłać” needed the e-mail from the browser and checked no access at all.
  *
  * Tokens are signed here with the fake test secret (independent re-implementation of the format).
  * Requires: local Supabase stack, P24_MODE=mock.
@@ -117,7 +117,7 @@ test.describe('order API with the token only', () => {
     expectNoPii(text)
     const order = JSON.parse(text)
     expect(Object.keys(order).sort()).toEqual(
-      ['fulfillment_route', 'id', 'items', 'payment_state', 'shipping_cost', 'shipping_method', 'status', 'total'])
+      ['fulfillment_route', 'id', 'is_reservation', 'items', 'payment_state', 'shipping_cost', 'shipping_method', 'status', 'total'])
     expect(order).toMatchObject({ id: orderId, status: 'paid', payment_state: 'paid', shipping_method: 'dhl' })
     for (const item of order.items) {
       expect(Object.keys(item).sort()).toEqual(['product_snapshot', 'quantity', 'unit_price'])
@@ -126,7 +126,7 @@ test.describe('order API with the token only', () => {
     await stranger.dispose()
   })
 
-  test('foreign, expired, forged or missing token → refused as without one, also for „Zapłać ponownie”', async ({ request, playwright, baseURL }) => {
+  test('foreign, expired, forged or missing token → refused as without one, also for „Zapłać”', async ({ request, playwright, baseURL }) => {
     const { orderId: a } = await checkout(request)
     const { orderId: b } = await checkout(request)
     const stranger = await isPlainApi(playwright, baseURL)
@@ -165,7 +165,7 @@ test.describe('order API with the token only', () => {
 })
 
 test.describe('return URL', () => {
-  test('RED PROOF: first payment and „Zapłać ponownie” both come back with a valid token', async ({ request }) => {
+  test('RED PROOF: first payment and „Zapłać” both come back with a valid token', async ({ request }) => {
     const { orderId, paymentUrl } = await checkout(request)
     const retry = await request.post('/api/shop/payments/p24/register', { data: { orderId } }) // no e-mail sent
     expect(retry.status(), await retry.text()).toBe(200)
@@ -221,21 +221,21 @@ test.describe('order page on another device', () => {
     await page.context().close()
   })
 
-  test('RED PROOF: unpaid → „Zapłać ponownie” → paid, and back on the order with the token', async ({ request, browser, baseURL }) => {
+  test('RED PROOF: unpaid → „Zapłać” → paid, and back on the order with the token', async ({ request, browser, baseURL }) => {
     test.setTimeout(90_000)
     const { orderId } = await checkout(request)
     const { page, apiBodies } = await otherDevice(browser, baseURL)
     await page.goto(`/sklep/zamowienie/${orderId}?t=${validToken(orderId)}`)
-    await expect(page.getByRole('heading', { level: 1, name: 'Płatność nie doszła do skutku.' })).toBeVisible({ timeout: 20_000 })
+    await expect(page.getByRole('heading', { level: 1, name: 'Zamówienie czeka na płatność' })).toBeVisible({ timeout: 20_000 })
 
     const sent = page.waitForRequest(r => r.url().endsWith('/api/shop/payments/p24/register'))
-    await page.getByRole('button', { name: 'Zapłać ponownie' }).click()
+    await page.getByRole('button', { name: 'Zapłać', exact: true }).click()
     expect(JSON.parse((await sent).postData() ?? '{}')).toEqual({ orderId }) // the e-mail stays on the server
     await page.waitForURL(/\/sklep\/platnosc\/mock\//, { timeout: 30_000 })
     expect(await attemptsOf(orderId)).toHaveLength(2)
 
     await page.getByRole('button', { name: /zapłać/i }).click()
-    await page.waitForURL(/\/sklep\/zamowienie\/[^?]+\?t=/, { timeout: 30_000 })
+    await page.waitForURL(/\/sklep\/zamowienie\/[^?]+\?powrot=1&t=/, { timeout: 30_000 })
     await expect(page.getByRole('heading', { level: 1, name: 'Płatność potwierdzona' })).toBeVisible({ timeout: 20_000 })
     for (const body of apiBodies) expectNoPii(body)
     await page.context().close()

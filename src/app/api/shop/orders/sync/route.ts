@@ -1,14 +1,22 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { revalidateTag } from 'next/cache'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { addOrder, getOrderStatusList, getOrders } from '@/lib/baselinker/client'
-import { mapBLStatus } from '@/lib/shop/blStatusMap'
+import { mapBLReservationStatus, mapBLStatus } from '@/lib/shop/blStatusMap'
 import { isSyncAuthorized, isCronAuthorized } from '@/lib/apiAuth'
 import type { BLOrder } from '@/lib/baselinker/types'
 import { canPushToBaseLinker } from '@/lib/shop/shopMode'
 import { BL_ORDER_COLUMNS, buildBlOrderParams } from '@/lib/shop/blOrderPayload'
 import { recordBlMockDelivery } from '@/lib/baselinker/mockCounter'
+import { confirmPendingPayments } from '@/lib/shop/pendingPayments'
+import { pushReservation } from '@/lib/shop/pushReservation'
+import { SHOP_CACHE_TAG } from '@/lib/shop/shopCache'
 
 export const maxDuration = 300
+
+/** A reservation this new may still be on its way to BaseLinker from the checkout itself. */
+const RESERVATION_PUSH_GRACE_MS = 2 * 60 * 1000
+const MAX_RESERVATIONS_PER_RUN = 100
 
 // Vercel cron invokes this path with GET + `Authorization: Bearer $CRON_SECRET`
 export async function GET(req: NextRequest) {
@@ -28,6 +36,9 @@ export async function POST(req: NextRequest) {
 
 async function runOrderSync() {
   const supabase = createAdminClient()
+
+  // ── Payments nobody came back from (HA-3.17) — first, so nothing below can skip it ──
+  const pending = await confirmPendingPayments()
 
   // ── Phase A: Retry orphaned orders (BL push failed at checkout) ───────────
   const phaseA = { found: 0, retried: 0, ok: 0 }
@@ -85,17 +96,36 @@ async function runOrderSync() {
     }
   }
 
+  // ── Reservations not in BaseLinker yet (HA-3.17) ──────────────────────────
+  // No age limit: a reservation does not expire, and it waits for BASELINKER_STATUS_RESERVATION.
+  const reservations = { found: 0, ok: 0 }
+  const { data: unsentReservations } = await supabase
+    .from('orders')
+    .select('id')
+    .eq('status', 'reservation')
+    .eq('is_test', false)
+    .is('baselinker_order_id', null)
+    .lt('created_at', new Date(Date.now() - RESERVATION_PUSH_GRACE_MS).toISOString())
+    .order('created_at', { ascending: true })
+    .limit(MAX_RESERVATIONS_PER_RUN)
+  reservations.found = unsentReservations?.length ?? 0
+  for (const { id } of unsentReservations ?? []) {
+    const outcome = await pushReservation(id, { blockedRetries: 1 })
+    if (outcome === 'sent') reservations.ok++
+    if (outcome === 'mode_off' || outcome === 'no_status_id') break // the same for all of them
+  }
+
   // ── Phase B: Status sync ──────────────────────────────────────────────────
   const phaseB = { checked: 0, updated: 0 }
 
   const { data: activeOrders } = await supabase
     .from('orders')
-    .select('id, baselinker_order_id, status, tracking_number, shipping_carrier')
+    .select('id, baselinker_order_id, status, tracking_number, shipping_carrier, is_reservation')
     .not('baselinker_order_id', 'is', null)
     .not('status', 'in', '("delivered","cancelled")')
 
   if (!activeOrders?.length) {
-    return NextResponse.json({ phase_a: phaseA, phase_b: phaseB })
+    return NextResponse.json({ pending_payments: pending, phase_a: phaseA, reservations, phase_b: phaseB })
   }
 
   // Fetch BL status list → build id→name map
@@ -105,7 +135,7 @@ async function runOrderSync() {
     statusMap = new Map(statuses.map(s => [s.id, s.name]))
   } catch (err) {
     console.error('[orders/sync] Phase B: failed to fetch status list:', err)
-    return NextResponse.json({ phase_a: phaseA, phase_b: phaseB, error: 'Failed to fetch BL status list' }, { status: 500 })
+    return NextResponse.json({ pending_payments: pending, phase_a: phaseA, reservations, phase_b: phaseB, error: 'Failed to fetch BL status list' }, { status: 500 })
   }
 
   // Fetch all BL orders (paginate)
@@ -131,6 +161,26 @@ async function runOrderSync() {
     if (!blOrder) continue
 
     const statusName = statusMap.get(blOrder.order_status_id) ?? ''
+
+    // HA-3.17: a reservation is only ever cancelled or collected here; anything else leaves it alone.
+    if (order.is_reservation) {
+      const outcome = mapBLReservationStatus(statusName)
+      if (!outcome) continue
+      const { error } = await supabase
+        .from('orders')
+        .update({ status: outcome, bl_status_id: blOrder.order_status_id, updated_at: new Date().toISOString() })
+        .eq('id', order.id)
+        .eq('status', 'reservation')
+      if (error) {
+        console.error(`[orders/sync] Phase B: reservation ${order.id} not updated:`, error.message)
+      } else {
+        phaseB.updated++
+        revalidateTag(SHOP_CACHE_TAG, { expire: 0 }) // cancelled → the item is free again
+        console.log(`[orders/sync] Phase B: reservation ${order.id} → ${outcome}`)
+      }
+      continue
+    }
+
     const newStatus = mapBLStatus(statusName) as import('@/lib/supabase/types').OrderStatus
     const newTracking = blOrder.delivery_tracking_number || null
     const newCarrier = blOrder.delivery_package_module || null
@@ -158,5 +208,5 @@ async function runOrderSync() {
     }
   }
 
-  return NextResponse.json({ phase_a: phaseA, phase_b: phaseB })
+  return NextResponse.json({ pending_payments: pending, phase_a: phaseA, reservations, phase_b: phaseB })
 }
