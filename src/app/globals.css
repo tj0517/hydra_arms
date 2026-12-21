@@ -249,7 +249,7 @@ body:not(:has([data-studio])) input[type="submit"] {
 /* Terminal blinking cursor */
 .terminal-blink {
   animation: termBlink 1s step-end infinite;
-  font-size: max(0.85em, 12px); /* 12 px minimum (HA-3.18) */
+  font-size: 1em; /* was 0.85em → 10.2 px next to 12 px text; 12 px minimum (HA-3.18) */
 }
 @keyframes termBlink {
   0%, 100% { opacity: 1; }

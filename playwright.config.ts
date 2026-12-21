@@ -38,6 +38,7 @@ export default defineConfig({
     '**/site-url/**',             // playwright.site-url.config.ts (HA-2.21)
     '**/pdp-prod/**',             // playwright.pdp-prod.config.ts (HA-2.46)
     '**/shop-prod/**',            // playwright.shop-prod.config.ts (HA-2.44)
+    '**/site/prod/**',            // playwright.site-prod.config.ts (HA-3.18)
   ],
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
