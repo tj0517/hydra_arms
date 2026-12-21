@@ -1,28 +1,13 @@
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
+import { ORDER_STATUS_COLORS, orderStatusLabel } from '@/lib/shop/orderStatus'
 import { getSiblingSessionId } from '@/lib/shop/orderSession'
 
 const fmt = (n: number) =>
   new Intl.NumberFormat('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n)
 
-const STATUS_LABELS: Record<string, string> = {
-  pending_payment: 'Czeka na płatność',
-  pending: 'Oczekuje',
-  paid: 'Opłacone',
-  shipped: 'Wysłane',
-  delivered: 'Dostarczone',
-  cancelled: 'Anulowane',
-}
 
-const STATUS_COLORS: Record<string, string> = {
-  pending_payment: 'bg-yellow-500',
-  pending: 'bg-yellow-500',
-  paid: 'bg-accent',
-  shipped: 'bg-blue-400',
-  delivered: 'bg-green-400',
-  cancelled: 'bg-red-400',
-}
 
 export default async function ZamowieniaPage() {
   const supabase = await createClient()
@@ -87,12 +72,12 @@ export default async function ZamowieniaPage() {
                     <div className="flex items-center justify-between px-5 py-4">
                       <div className="min-w-0">
                         <div className="flex items-center gap-3 mb-1">
-                          <span className={`w-2 h-2 rounded-full ${STATUS_COLORS[order.status] ?? 'bg-white/30'}`} />
+                          <span className={`w-2 h-2 rounded-full ${ORDER_STATUS_COLORS[order.status] ?? 'bg-white/30'}`} />
                           <p className="font-[var(--font-mono)] text-[10px] text-text-dim tracking-wider">
                             #{order.id.slice(0, 8).toUpperCase()}
                           </p>
                           <p className="font-[var(--font-mono)] text-[10px] text-text-dim/60 tracking-wider uppercase">
-                            {STATUS_LABELS[order.status] ?? order.status}
+                            {orderStatusLabel(order.status)}
                           </p>
                           {siblingId && (
                             <span className="font-[var(--font-mono)] text-[9px] text-blue-300 border border-blue-400/30 px-1.5 py-0.5 tracking-wider uppercase">

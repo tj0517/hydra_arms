@@ -202,7 +202,8 @@ enable_signup = true
 # addresses. If disabled, only the new email is required to confirm.
 double_confirm_changes = true
 # If enabled, users need to confirm their email address before signing in.
-enable_confirmations = false
+# HA-3.19: on, so local sign-up sends the confirmation e-mail to the local inbox (Mailpit).
+enable_confirmations = true
 # If enabled, users will need to reauthenticate or have logged in recently to change their password.
 secure_password_change = false
 # Controls the minimum amount of time that must pass before sending another signup confirmation or password reset email.
@@ -222,10 +223,15 @@ otp_expiry = 3600
 # admin_email = "admin@email.com"
 # sender_name = "Admin"
 
-# Uncomment to customize email template
-# [auth.email.template.invite]
-# subject = "You have been invited"
-# content_path = "./supabase/templates/invite.html"
+# HA-3.19: account e-mails in the order-e-mail style. Paste the same files and subjects into the
+# hosted project's dashboard (docs/ops/HA-3.19-auth-emails.md); config.toml only drives the local stack.
+[auth.email.template.confirmation]
+subject = "[ HYDRA ARMS ] Potwierdź adres e-mail"
+content_path = "./supabase/templates/confirmation.html"
+
+[auth.email.template.recovery]
+subject = "[ HYDRA ARMS ] Ustaw nowe hasło"
+content_path = "./supabase/templates/recovery.html"
 
 # Uncomment to customize notification email template
 # [auth.email.notification.password_changed]
@@ -237,7 +243,9 @@ otp_expiry = 3600
 # Allow/disallow new user signups via SMS to your project.
 enable_signup = false
 # If enabled, users need to confirm their phone number before signing in.
-enable_confirmations = false
+# HA-3.19: true even with SMS sign-up off. false turns on phone autoconfirm, and then Auth answers
+# sign-up for a registered address with `user_already_exists` (422) instead of a neutral response.
+enable_confirmations = true
 # Template for sending OTP to users
 template = "Your code is {{ .Code }}"
 # Controls the minimum amount of time that must pass before sending another sms otp.

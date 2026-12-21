@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import Link from 'next/link'
 import type { User } from '@supabase/supabase-js'
+import { saveProfile } from './actions'
+import { authMessage } from '@/lib/auth/authMessages'
 
 export default function ProfilPage() {
   const router = useRouter()
@@ -42,16 +44,10 @@ export default function ProfilPage() {
     setSaving(true)
     setProfileMsg(null)
 
-    const { error } = await supabase.auth.updateUser({
-      data: { first_name: firstName.trim(), last_name: lastName.trim() },
-    })
-
-    if (error) {
-      setProfileMsg({ ok: false, text: error.message })
-    } else {
-      setProfileMsg({ ok: true, text: 'Dane zostały zaktualizowane' })
-      router.refresh()
-    }
+    // HA-3.19: saved and validated on the server (actions.ts), Polish result text.
+    const result = await saveProfile({ firstName, lastName })
+    setProfileMsg(result)
+    if (result.ok) router.refresh()
     setSaving(false)
   }
 
@@ -84,7 +80,7 @@ export default function ProfilPage() {
     const { error } = await supabase.auth.updateUser({ password: newPassword })
 
     if (error) {
-      setPwMsg({ ok: false, text: error.message })
+      setPwMsg({ ok: false, text: authMessage(error) })
     } else {
       setPwMsg({ ok: true, text: 'Hasło zostało zmienione' })
       setCurrentPassword('')

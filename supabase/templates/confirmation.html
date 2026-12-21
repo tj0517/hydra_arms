@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="supported-color-schemes" content="dark">
+<title>Potwierdź adres e-mail</title>
+</head>
+<!-- HA-3.19 · Supabase Auth "Confirm signup" template. Layout and colours follow the order
+     e-mails (src/lib/email/templates.ts, HA-3.12). Wording: tj 2026-12-21. The link goes to the
+     shop's own /auth/callback with a token hash (no PKCE cookie needed: works on any device). -->
+<body bgcolor="#060806" style="margin:0;padding:0;background:#060806;">
+<div style="display:none;max-height:0;overflow:hidden;mso-hide:all;">Kliknij przycisk, aby aktywować konto w sklepie Hydra Arms.</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#060806" style="width:100%;background:#060806;">
+  <tr><td align="center" style="padding:24px 12px;">
+    <!--[if mso]><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#0b0f0b" style="width:100%;max-width:600px;border:1px solid #1f4a20;background:#0b0f0b;text-align:left;">
+      <tr>
+        <td style="padding:12px 24px;border-bottom:1px solid #1f4a20;font-family:'Courier New', Courier, monospace;font-size:12px;line-height:18px;color:#8fbf90;">&#9679; &#9679; &#9679;&nbsp;&nbsp;hydra-arms:~/konto</td>
+      </tr>
+      <tr><td style="padding:28px 24px;">
+        <p style="margin:0 0 10px;font-family:'Courier New', Courier, monospace;font-size:14px;line-height:20px;color:#13ff15;">&gt; AKTYWACJA KONTA</p>
+        <h1 style="margin:0 0 14px;font-family:Arial, Helvetica, sans-serif;font-size:26px;line-height:32px;font-weight:bold;color:#ffffff;">Potwierdź adres e-mail</h1>
+        <p style="margin:0 0 24px;font-family:Arial, Helvetica, sans-serif;font-size:16px;line-height:24px;color:#d5ddd5;">Kliknij przycisk, aby aktywować konto w sklepie Hydra Arms. Link jest jednorazowy i ważny przez godzinę.</p>
+        <!--[if mso]>
+        <v:rect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&amp;type=email&amp;next=/konto" style="height:48px;v-text-anchor:middle;width:220px;" stroked="f" fillcolor="#13ff15">
+          <w:anchorlock/>
+          <center style="color:#000000;font-family:Arial, Helvetica, sans-serif;font-size:15px;font-weight:bold;">Aktywuj konto</center>
+        </v:rect>
+        <p style="margin:0 0 28px;font-size:12px;">&nbsp;</p>
+        <![endif]-->
+        <!--[if !mso]><!-->
+        <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 32px;">
+          <tr><td bgcolor="#13ff15" style="background:#13ff15;">
+            <a href="{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&amp;type=email&amp;next=/konto" style="display:inline-block;padding:15px 28px;font-family:Arial, Helvetica, sans-serif;font-size:15px;line-height:18px;font-weight:bold;color:#000000;background:#13ff15;text-decoration:none;">Aktywuj konto</a>
+          </td></tr>
+        </table>
+        <!--<![endif]-->
+        <p style="margin:0 0 28px;font-family:Arial, Helvetica, sans-serif;font-size:14px;line-height:21px;color:#a9b5a9;">Jeśli to nie Ty zakładasz konto, zignoruj tę wiadomość.</p>
+        <p style="margin:0;font-family:Arial, Helvetica, sans-serif;font-size:13px;line-height:20px;color:#a9b5a9;word-break:break-word;overflow-wrap:anywhere;">HYDRA ARMS SP. Z O.O.<br>ul. Cechowa 44B, 30-614 Kraków<br>NIP&nbsp;6793302181 &middot; REGON&nbsp;528976880 &middot; KRS&nbsp;0001111593</p>
+      </td></tr>
+    </table>
+    <!--[if mso]></td></tr></table><![endif]-->
+  </td></tr>
+</table>
+</body>
+</html>

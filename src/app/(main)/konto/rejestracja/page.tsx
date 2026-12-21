@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import Link from 'next/link'
+import { authMessage } from '@/lib/auth/authMessages'
 
 function RodoKlauzula() {
   const [open, setOpen] = useState(false)
@@ -98,8 +99,11 @@ export default function RegisterPage() {
       },
     })
 
-    if (error) {
-      setError(error.message)
+    // HA-3.19 (tj 2026-12-21): an address that already has an account gets the same screen as a
+    // new one. Auth normally answers it like a new sign-up; if it is configured to say
+    // `user_already_exists` instead, the screen still says nothing about it.
+    if (error && error.code !== 'user_already_exists') {
+      setError(authMessage(error))
       setLoading(false)
       return
     }

@@ -61,6 +61,11 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     // The order session (or the account), or a signed token — the token shows no personal data.
     const access = await getOrderAccess(req, ownership)
     if (access.kind === 'refused') {
+      // HA-3.19: a signed-in customer asking for someone else's order gets the same 404 as for an
+      // order that does not exist, so the answer does not confirm that the id is real.
+      if (access.status === 403) {
+        return NextResponse.json({ error: 'Zamówienie nie znalezione' }, { status: 404 })
+      }
       return NextResponse.json({ error: access.error }, { status: access.status })
     }
     if (access.kind === 'token') {

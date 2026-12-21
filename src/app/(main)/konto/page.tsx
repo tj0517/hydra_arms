@@ -2,19 +2,18 @@ import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import { logout } from './actions'
 import Link from 'next/link'
+import { orderStatusLabel } from '@/lib/shop/orderStatus'
 
 const fmt = (n: number) =>
   new Intl.NumberFormat('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n)
 
-const STATUS_LABELS: Record<string, string> = {
-  pending: 'Oczekuje',
-  paid: 'Opłacone',
-  shipped: 'Wysłane',
-  delivered: 'Dostarczone',
-  cancelled: 'Anulowane',
-}
 
-export default async function KontoPage() {
+export default async function KontoPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ haslo?: string }>
+}) {
+  const { haslo } = await searchParams
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
@@ -53,6 +52,13 @@ export default async function KontoPage() {
             </button>
           </form>
         </div>
+
+        {/* HA-3.19: after setting a new password from the reset e-mail */}
+        {haslo === 'zmienione' && (
+          <div role="status" className="mb-8 border border-accent/30 bg-accent/5 px-5 py-4">
+            <p className="font-[var(--font-mono)] text-xs text-accent">Hasło zostało zmienione</p>
+          </div>
+        )}
 
         {/* Quick tiles */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-px bg-white/5 mb-12">
@@ -129,7 +135,7 @@ export default async function KontoPage() {
                           {order.total ? `${fmt(order.total)} PLN` : '—'}
                         </p>
                         <p className="font-[var(--font-mono)] text-[10px] text-text-dim tracking-wider mt-0.5 uppercase">
-                          {STATUS_LABELS[order.status] ?? order.status}
+                          {orderStatusLabel(order.status)}
                         </p>
                       </div>
                       <span className="font-[var(--font-mono)] text-[10px] text-text-dim/40 group-hover:text-accent transition-colors">

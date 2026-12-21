@@ -95,9 +95,10 @@ jobs:
         # pull over the network itself.
         run: echo "SUPABASE_INTERNAL_IMAGE_REGISTRY=public.ecr.aws" >> "$GITHUB_ENV"
 
-      # `npm run db:start` (supabase start -x studio,imgproxy,mailpit,logflare,vector,
-      # edge-runtime,realtime,storage-api,postgres-meta) launches 4 long-running
-      # containers (db/postgres, rest/postgrest, auth/gotrue, kong) — but `db:reset`
+      # `npm run db:start` (supabase start -x studio,imgproxy,logflare,vector,
+      # edge-runtime,realtime,storage-api,postgres-meta) launches 5 long-running
+      # containers (db/postgres, rest/postgrest, auth/gotrue, kong, and since HA-3.19
+      # mailpit — the local inbox the account tests read sign-up/reset e-mails from) — but `db:reset`
       # right after it ALSO briefly runs one-shot migration containers for two of the
       # *excluded* services (realtime, storage-api still apply their own schema
       # migrations even though their long-running service never starts), confirmed by
@@ -123,6 +124,7 @@ jobs:
             "supabase/kong:2.8.1"
             "supabase/realtime:v2.73.2"
             "supabase/storage-api:v1.54.0"
+            "supabase/mailpit:v1.22.3"
           )
           printf '%s\n' "${IMAGES[@]}" > /tmp/supabase-images.list
           HASH=$(md5sum /tmp/supabase-images.list | cut -d' ' -f1)
@@ -154,6 +156,7 @@ jobs:
             case "$1" in
               supabase/postgrest:*) echo "postgrest/${1#supabase/}" ;;
               supabase/kong:*)      echo "${1#supabase/kong:}" | sed 's/^/kong:/' ;;
+              supabase/mailpit:*)   echo "axllent/${1#supabase/}" ;;
               *)                    echo "$1" ;;
             esac
           }
