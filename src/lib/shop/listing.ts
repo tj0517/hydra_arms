@@ -173,7 +173,7 @@ export function getBlockProducts(block: ProductBlockInput): Promise<BlockCard[]>
       if (!sb) throw new Error('Missing NEXT_PUBLIC_SUPABASE_URL or NEXT_PUBLIC_SUPABASE_ANON_KEY')
       return resolveBlockProducts(sb, block)
     },
-    ['shop-block', ...key],
+    ['shop-block-v2', ...key], // HA-3.15: v2 = group cards; drops cached product-level blocks at deploy
     { revalidate: REVALIDATE_SECONDS, tags: [SHOP_CACHE_TAG] },
   )()
 }
