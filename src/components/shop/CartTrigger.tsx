@@ -33,7 +33,7 @@ export default function CartTrigger({ testMode = false }: { testMode?: boolean }
         <circle cx="10" cy="12" r="0.75" fill="currentColor"/>
       </svg>
       KOSZYK
-      <span className="w-5 h-5 bg-accent text-black group-hover:bg-black group-hover:text-accent text-[10px] font-bold flex items-center justify-center rounded-full leading-none transition-colors duration-200">
+      <span className="w-5 h-5 bg-accent text-black group-hover:bg-black group-hover:text-accent text-[12px] font-bold flex items-center justify-center rounded-full leading-none transition-colors duration-200">
         {itemCount}
       </span>
     </button>

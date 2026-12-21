@@ -86,14 +86,14 @@ export default function TabPanel({
                   i < tabs.length - 1 ? "border-b border-white/5" : ""
                 } ${activeId === tab.id ? "text-accent bg-accent/5" : "text-text-dim hover:text-text hover:bg-white/[0.03]"}`}
               >
-                <span className="text-text-dim/50 w-5 shrink-0 font-[var(--font-mono)] text-[11px]">
+                <span className="text-text-dim/50 w-5 shrink-0 font-[var(--font-mono)] text-[12px]">
                   {String(i + 1).padStart(2, "0")}
                 </span>
                 <span className="text-text-dim">[</span>
                 <span className={activeId === tab.id ? "text-accent" : ""}> {tab.label} </span>
                 <span className="text-text-dim">]</span>
                 {activeId === tab.id && (
-                  <span className="ml-auto text-accent text-[10px]">▸</span>
+                  <span className="ml-auto text-accent text-[12px]">▸</span>
                 )}
               </button>
             ))}
@@ -102,7 +102,7 @@ export default function TabPanel({
       </div>
 
       {/* Desktop: tab strip */}
-      <div className="hidden md:flex gap-6 px-[clamp(32px,5vw,64px)] py-3.5 border-b border-white/10">
+      <div className="hidden md:flex flex-wrap gap-x-6 gap-y-2 px-[clamp(32px,5vw,64px)] py-3.5 border-b border-white/10">
         {tabs.map((tab) => (
           <button
             key={tab.id}

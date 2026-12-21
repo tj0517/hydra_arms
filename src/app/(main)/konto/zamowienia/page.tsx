@@ -49,14 +49,14 @@ export default async function ZamowieniaPage() {
     <main className="min-h-screen pt-32 pb-20 px-6 md:px-16">
       <div className="max-w-4xl mx-auto">
         <div className="mb-10">
-          <p className="font-[var(--font-mono)] text-[10px] text-text-dim tracking-[0.3em] uppercase mb-3">
+          <p className="font-[var(--font-mono)] text-[12px] text-text-dim tracking-[0.3em] uppercase mb-3">
             HYDRA ARMS / Konto
           </p>
           <div className="flex items-end justify-between">
             <h1 className="text-2xl md:text-3xl font-bold text-white tracking-tight">Zamówienia</h1>
             <Link
               href="/konto"
-              className="font-[var(--font-mono)] text-[10px] text-text-dim hover:text-accent transition-colors tracking-wider"
+              className="font-[var(--font-mono)] text-[12px] text-text-dim hover:text-accent transition-colors tracking-wider"
             >
               ← Konto
             </Link>
@@ -68,7 +68,7 @@ export default async function ZamowieniaPage() {
             <p className="font-[var(--font-mono)] text-xs text-text-dim tracking-wider">Brak zamówień</p>
             <Link
               href="/sklep"
-              className="inline-block font-[var(--font-mono)] text-[10px] text-accent hover:text-white transition-colors tracking-wider"
+              className="inline-block font-[var(--font-mono)] text-[12px] text-accent hover:text-white transition-colors tracking-wider"
             >
               Przejdź do sklepu →
             </Link>
@@ -88,14 +88,14 @@ export default async function ZamowieniaPage() {
                       <div className="min-w-0">
                         <div className="flex items-center gap-3 mb-1">
                           <span className={`w-2 h-2 rounded-full ${STATUS_COLORS[order.status] ?? 'bg-white/30'}`} />
-                          <p className="font-[var(--font-mono)] text-[10px] text-text-dim tracking-wider">
+                          <p className="font-[var(--font-mono)] text-[12px] text-text-dim tracking-wider">
                             #{order.id.slice(0, 8).toUpperCase()}
                           </p>
-                          <p className="font-[var(--font-mono)] text-[10px] text-text-dim/60 tracking-wider uppercase">
+                          <p className="font-[var(--font-mono)] text-[12px] text-text-dim/60 tracking-wider uppercase">
                             {STATUS_LABELS[order.status] ?? order.status}
                           </p>
                           {siblingId && (
-                            <span className="font-[var(--font-mono)] text-[9px] text-blue-300 border border-blue-400/30 px-1.5 py-0.5 tracking-wider uppercase">
+                            <span className="font-[var(--font-mono)] text-[12px] text-blue-300 border border-blue-400/30 px-1.5 py-0.5 tracking-wider uppercase">
                               część 1/2
                             </span>
                           )}
@@ -119,7 +119,7 @@ export default async function ZamowieniaPage() {
                         <p className="font-[var(--font-mono)] text-sm text-accent">
                           {order.total ? `${fmt(order.total)} PLN` : '—'}
                         </p>
-                        <span className="font-[var(--font-mono)] text-[10px] text-text-dim/40 group-hover:text-accent transition-colors">
+                        <span className="font-[var(--font-mono)] text-[12px] text-text-dim/40 group-hover:text-accent transition-colors">
                           →
                         </span>
                       </div>

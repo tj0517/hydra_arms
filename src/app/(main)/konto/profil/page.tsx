@@ -109,14 +109,14 @@ export default function ProfilPage() {
       <div className="max-w-2xl mx-auto space-y-12">
         {/* Header */}
         <div>
-          <p className="font-[var(--font-mono)] text-[10px] text-text-dim tracking-[0.3em] uppercase mb-3">
+          <p className="font-[var(--font-mono)] text-[12px] text-text-dim tracking-[0.3em] uppercase mb-3">
             HYDRA ARMS / Konto
           </p>
           <div className="flex items-end justify-between">
             <h1 className="text-2xl md:text-3xl font-bold text-white tracking-tight">Profil</h1>
             <Link
               href="/konto"
-              className="font-[var(--font-mono)] text-[10px] text-text-dim hover:text-accent transition-colors tracking-wider"
+              className="font-[var(--font-mono)] text-[12px] text-text-dim hover:text-accent transition-colors tracking-wider"
             >
               ← Konto
             </Link>
@@ -126,7 +126,7 @@ export default function ProfilPage() {
         {/* Personal data */}
         <section className="border border-white/10">
           <div className="px-6 py-4 border-b border-white/10">
-            <h2 className="font-[var(--font-mono)] text-[10px] text-text-dim tracking-[0.25em] uppercase">
+            <h2 className="font-[var(--font-mono)] text-[12px] text-text-dim tracking-[0.25em] uppercase">
               Dane osobowe
             </h2>
           </div>
@@ -137,7 +137,7 @@ export default function ProfilPage() {
             </div>
 
             <div className="space-y-1.5">
-              <span className="font-[var(--font-mono)] text-[10px] text-text-dim tracking-[0.15em] uppercase">
+              <span className="font-[var(--font-mono)] text-[12px] text-text-dim tracking-[0.15em] uppercase">
                 Email
               </span>
               <p className="text-sm text-white/50 px-4 py-3 border border-white/5 bg-white/[0.02]">
@@ -164,7 +164,7 @@ export default function ProfilPage() {
         {/* Password change */}
         <section className="border border-white/10">
           <div className="px-6 py-4 border-b border-white/10">
-            <h2 className="font-[var(--font-mono)] text-[10px] text-text-dim tracking-[0.25em] uppercase">
+            <h2 className="font-[var(--font-mono)] text-[12px] text-text-dim tracking-[0.25em] uppercase">
               Zmiana hasła
             </h2>
           </div>
@@ -209,7 +209,7 @@ export default function ProfilPage() {
 
         {/* Account info */}
         <section className="border border-white/10 px-6 py-5">
-          <h2 className="font-[var(--font-mono)] text-[10px] text-text-dim tracking-[0.25em] uppercase mb-3">
+          <h2 className="font-[var(--font-mono)] text-[12px] text-text-dim tracking-[0.25em] uppercase mb-3">
             Informacje o koncie
           </h2>
           <div className="space-y-2 text-xs text-text-dim">
@@ -261,7 +261,7 @@ function Field({
 }) {
   return (
     <label className="block space-y-1.5">
-      <span className="font-[var(--font-mono)] text-[10px] text-text-dim tracking-[0.15em] uppercase">
+      <span className="font-[var(--font-mono)] text-[12px] text-text-dim tracking-[0.15em] uppercase">
         {label}{required && <span className="text-accent ml-1">*</span>}
       </span>
       <input

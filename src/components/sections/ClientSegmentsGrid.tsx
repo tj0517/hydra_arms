@@ -85,7 +85,7 @@ interface ClientSegmentsGridProps {
 }
 
 export default function ClientSegmentsGrid({ segments, topBorder = false, glow = "green", plain = false }: ClientSegmentsGridProps) {
-  const tagClass = "font-[var(--font-mono)] text-[10px] tracking-[0.25em] text-accent/70 border border-accent/20 px-2.5 py-1 inline-block mb-5 w-fit";
+  const tagClass = "font-[var(--font-mono)] text-[12px] tracking-[0.25em] text-accent/70 border border-accent/20 px-2.5 py-1 inline-block mb-5 w-fit";
   const is4 = segments.length === 4;
   const cols = is4 ? "lg:grid-cols-4" : "md:grid-cols-3";
   const inter = is4 ? "lg:px-8" : "md:px-10";
@@ -133,7 +133,7 @@ export default function ClientSegmentsGrid({ segments, topBorder = false, glow =
             <h3 className="text-[clamp(1.4rem,2vw,1.9rem)] font-normal text-text leading-[1.1] mb-4">
               {seg.title}
             </h3>
-            <p className="font-[var(--font-mono)] text-[11px] tracking-[0.12em] uppercase text-text-dim leading-[1.9] text-justify">
+            <p className="font-[var(--font-mono)] text-[12px] tracking-[0.12em] uppercase text-text-dim leading-[1.9] text-justify">
               {seg.desc}
             </p>
             <div className="mt-auto pt-8">

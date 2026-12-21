@@ -159,7 +159,7 @@ export default function Footer({
               {/* Card 3: CCJ + PCA combined — spans both columns */}
               <div className="md:col-span-2 bg-white/10 rounded-2xl p-4 flex flex-col items-center gap-2">
                 <Image src="/cert/PCA CJJ.png" alt="CCJ PN-EN ISO 9001:2015 · PCA AC 057" width={1800} height={800} sizes="(max-width: 640px) 90vw, 280px" loading="lazy" className="max-h-[80px] w-auto object-contain" draggable={false} />
-                <div className="text-center text-[8px] text-white/70 leading-snug" style={{ fontFamily: "Arial, sans-serif" }}>
+                <div className="text-center text-[12px] text-white/70 leading-snug" style={{ fontFamily: "Arial, sans-serif" }}>
                   <p>AQAP 2110:2016</p>
                   <p>PN-EN ISO 9001:2015</p>
                   <p>Wewnętrzny System Kontroli</p>
@@ -262,7 +262,7 @@ export default function Footer({
             <div
               data-testid="p24-payment-marks"
               aria-label="Miejsce na oznaczenia metod płatności Przelewy24"
-              className="flex h-9 w-full max-w-xs items-center justify-center border border-dashed border-white/15 font-[var(--font-mono)] text-[10px] uppercase tracking-[0.2em] text-text-dim/50"
+              className="flex h-9 w-full max-w-xs items-center justify-center border border-dashed border-white/15 font-[var(--font-mono)] text-[12px] uppercase tracking-[0.2em] text-text-dim/50"
             >
               [ metody płatności ]
             </div>

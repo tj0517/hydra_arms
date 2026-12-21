@@ -57,7 +57,7 @@ export default function MockPaymentClient({
       <div className="max-w-lg mx-auto space-y-8">
         {/* Mock banner */}
         <div className="border border-yellow-500/40 bg-yellow-500/5 px-5 py-3">
-          <p className="font-[var(--font-mono)] text-[10px] text-yellow-400 tracking-[0.2em] uppercase">
+          <p className="font-[var(--font-mono)] text-[12px] text-yellow-400 tracking-[0.2em] uppercase">
             Środowisko mock — brak prawdziwych płatności
           </p>
         </div>
@@ -72,7 +72,7 @@ export default function MockPaymentClient({
 
         {/* Amount */}
         <div className="border border-white/10 px-6 py-5 text-center">
-          <p className="font-[var(--font-mono)] text-[10px] text-text-dim tracking-[0.25em] uppercase mb-2">Do zapłaty</p>
+          <p className="font-[var(--font-mono)] text-[12px] text-text-dim tracking-[0.25em] uppercase mb-2">Do zapłaty</p>
           <p className="font-[var(--font-mono)] text-3xl text-accent" data-testid="mock-payment-amount">
             {fmt(parseFloat(amount))} {currency}
           </p>
@@ -92,7 +92,7 @@ export default function MockPaymentClient({
           <div className="space-y-4">
             {state === 'error' && (
               <div className="border border-red-500/30 bg-red-500/5 px-5 py-3">
-                <p className="font-[var(--font-mono)] text-[10px] text-red-400">{errorMsg}</p>
+                <p className="font-[var(--font-mono)] text-[12px] text-red-400">{errorMsg}</p>
               </div>
             )}
 
@@ -114,7 +114,7 @@ export default function MockPaymentClient({
           </div>
         )}
 
-        <p className="font-[var(--font-mono)] text-[9px] text-text-dim/40 tracking-wider text-center">
+        <p className="font-[var(--font-mono)] text-[12px] text-text-dim/40 tracking-wider text-center">
           Session ID: {p24SessionId.slice(0, 8)}...
         </p>
       </div>

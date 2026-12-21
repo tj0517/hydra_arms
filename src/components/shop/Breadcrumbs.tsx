@@ -14,7 +14,7 @@ export default function Breadcrumbs({ items, currentPath, baseUrl }: { items: Cr
   return (
     <nav aria-label="Breadcrumb" data-testid="breadcrumbs" className="min-w-0">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
-      <ol className="flex flex-wrap items-center gap-x-2 gap-y-1 font-[var(--font-mono)] text-[11px] tracking-[0.2em] uppercase text-text-dim">
+      <ol className="flex flex-wrap items-center gap-x-2 gap-y-1 font-[var(--font-mono)] text-[12px] tracking-[0.2em] uppercase text-text-dim">
         {items.map((item, i) => {
           const last = i === items.length - 1;
           return (

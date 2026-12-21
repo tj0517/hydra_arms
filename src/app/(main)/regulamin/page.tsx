@@ -1,6 +1,7 @@
 "use client";
 
 import SubpageHero from "@/components/SubpageHero";
+import Link from "next/link";
 
 export default function RegulaminPage() {
   return (
@@ -108,7 +109,7 @@ export default function RegulaminPage() {
           <Section title="§ 8. Ochrona danych osobowych">
             <ol className="space-y-3 list-none">
               <Li n="1">Administratorem danych osobowych Klientów jest HYDRA ARMS Sp. z o.o. w Krakowie.</Li>
-              <Li n="2">Dane osobowe są przetwarzane w celu realizacji zamówień, weryfikacji pełnoletności, obsługi rezerwacji towarów koncesjonowanych, prowadzenia konta oraz rozpatrywania reklamacji, zgodnie z przepisami Ogólnego Rozporządzenia o Ochronie Danych (RODO) oraz przepisami ustaw szczególnych. Szczegółowe informacje zawarte są w <a href="/polityka-prywatnosci" className="text-accent hover:text-white transition-colors">Polityce Prywatności</a>.</Li>
+              <Li n="2">Dane osobowe są przetwarzane w celu realizacji zamówień, weryfikacji pełnoletności, obsługi rezerwacji towarów koncesjonowanych, prowadzenia konta oraz rozpatrywania reklamacji, zgodnie z przepisami Ogólnego Rozporządzenia o Ochronie Danych (RODO) oraz przepisami ustaw szczególnych. Szczegółowe informacje zawarte są w <Link href="/polityka-prywatnosci" className="text-accent hover:text-white transition-colors">Polityce Prywatności</Link>.</Li>
             </ol>
           </Section>
 

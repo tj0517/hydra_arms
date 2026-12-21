@@ -37,7 +37,7 @@ export default function LoginPage() {
     <main className="min-h-screen pt-32 pb-20 px-6">
       <div className="max-w-md mx-auto">
         <div className="mb-10">
-          <p className="font-[var(--font-mono)] text-[10px] text-text-dim tracking-[0.3em] uppercase mb-3">
+          <p className="font-[var(--font-mono)] text-[12px] text-text-dim tracking-[0.3em] uppercase mb-3">
             HYDRA ARMS / Konto
           </p>
           <h1 className="text-2xl font-bold text-white tracking-tight">Logowanie</h1>
@@ -77,7 +77,7 @@ export default function LoginPage() {
         <div className="mt-8 pt-6 border-t border-white/10">
           <Link
             href="/konto/rejestracja"
-            className="font-[var(--font-mono)] text-[10px] text-text-dim hover:text-accent transition-colors tracking-wider"
+            className="font-[var(--font-mono)] text-[12px] text-text-dim hover:text-accent transition-colors tracking-wider"
           >
             Nie masz konta? Zarejestruj się →
           </Link>
@@ -102,7 +102,7 @@ function Field({
 }) {
   return (
     <label className="block space-y-1.5">
-      <span className="font-[var(--font-mono)] text-[10px] text-text-dim tracking-[0.15em] uppercase">
+      <span className="font-[var(--font-mono)] text-[12px] text-text-dim tracking-[0.15em] uppercase">
         {label}{required && <span className="text-accent ml-1">*</span>}
       </span>
       <input

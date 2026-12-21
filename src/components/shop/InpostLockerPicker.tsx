@@ -103,7 +103,7 @@ export default function InpostLockerPicker({
     <div className="space-y-3" data-testid="locker-picker">
       {token && <div ref={mapRef} className="h-[420px] border border-white/10" data-testid="locker-map" />}
       <label className="block space-y-1.5">
-        <span className="font-[var(--font-mono)] text-[10px] text-text-dim tracking-[0.15em] uppercase">
+        <span className="font-[var(--font-mono)] text-[12px] text-text-dim tracking-[0.15em] uppercase">
           Kod Paczkomatu<span className="text-accent ml-1">*</span>
         </span>
         <input
@@ -118,12 +118,12 @@ export default function InpostLockerPicker({
         />
       </label>
       {point && point.id === code && (point.address || point.city) && (
-        <p className="font-[var(--font-mono)] text-[10px] text-text-dim tracking-wider" data-testid="locker-selected">
+        <p className="font-[var(--font-mono)] text-[12px] text-text-dim tracking-wider" data-testid="locker-selected">
           {point.name} · {[point.address, [point.postcode, point.city].filter(Boolean).join(' ')].filter(Boolean).join(', ')}
         </p>
       )}
       {!token && (
-        <p className="font-[var(--font-mono)] text-[9px] text-text-dim/70 tracking-wider">
+        <p className="font-[var(--font-mono)] text-[12px] text-text-dim/70 tracking-wider">
           Kod automatu (np. KRA01M) znajdziesz na mapie Paczkomatów na stronie lub w aplikacji InPost.
         </p>
       )}

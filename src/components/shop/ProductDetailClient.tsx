@@ -115,7 +115,7 @@ export default function ProductDetailClient({ product, categories, related, base
         <div className="mb-10 flex flex-col gap-4 md:flex-row md:items-center md:gap-6">
           <Link
             href="/sklep"
-            className="self-start md:self-auto shrink-0 font-[var(--font-mono)] text-[11px] text-text-dim hover:text-accent transition-colors tracking-[0.2em] uppercase border border-white/10 hover:border-accent/30 px-4 py-2 inline-flex items-center"
+            className="self-start md:self-auto shrink-0 font-[var(--font-mono)] text-[12px] text-text-dim hover:text-accent transition-colors tracking-[0.2em] uppercase border border-white/10 hover:border-accent/30 px-4 py-2 inline-flex items-center"
           >
             ← Powrót do sklepu
           </Link>
@@ -214,15 +214,15 @@ export default function ProductDetailClient({ product, categories, related, base
               {category && (
                 <Link
                   href={`/sklep?cat=${category.id}`}
-                  className="font-[var(--font-mono)] text-[11px] text-text-dim tracking-[0.22em] uppercase hover:text-accent transition-colors block truncate"
+                  className="font-[var(--font-mono)] text-[12px] text-text-dim tracking-[0.22em] uppercase hover:text-accent transition-colors block truncate"
                 >
                   {parentCategory ? `${categoryDisplayName(parentCategory.name)} · ` : ''}{categoryDisplayName(category.name)}
                 </Link>
               )}
-              <h1 className="text-3xl md:text-4xl font-semibold text-white leading-tight">{product.name}</h1>
+              <h1 className="text-3xl md:text-4xl font-semibold text-white leading-tight [overflow-wrap:anywhere]">{product.name}</h1>
               {/* HA-3.15: no SKU on the page (supplier prefix, e.g. SPECHURT-…); EAN stays. */}
               {product.ean && (
-                <p className="font-[var(--font-mono)] text-[11px] text-text-dim/60 tracking-[0.22em]" data-testid="pdp-ean">
+                <p className="font-[var(--font-mono)] text-[12px] text-text-dim/60 tracking-[0.22em]" data-testid="pdp-ean">
                   EAN: {product.ean}
                 </p>
               )}
@@ -272,7 +272,7 @@ export default function ProductDetailClient({ product, categories, related, base
               </span>
               <span className="font-[var(--font-mono)] text-base text-text-dim mb-0.5">PLN</span>
               {product.tax_rate ? (
-                <span className="font-[var(--font-mono)] text-[11px] text-text-dim/60 tracking-wider mb-0.5">
+                <span className="font-[var(--font-mono)] text-[12px] text-text-dim/60 tracking-wider mb-0.5">
                   brutto (VAT {product.tax_rate}%)
                 </span>
               ) : null}
@@ -376,13 +376,13 @@ export default function ProductDetailClient({ product, categories, related, base
                 <div>
                   <div className="pb-4 mb-6 border-b border-white/8 flex items-center gap-3">
                     <span className="font-[var(--font-mono)] text-xs text-text-dim/60 tracking-[0.25em] uppercase">Dane techniczne</span>
-                    <span className="font-[var(--font-mono)] text-[9px] text-text-dim/30 tracking-widest">{allFeatureRows.length} PARAMETRÓW</span>
+                    <span className="font-[var(--font-mono)] text-[12px] text-text-dim/30 tracking-widest">{allFeatureRows.length} PARAMETRÓW</span>
                   </div>
                   <table className="w-full">
                     <tbody>
                       {allFeatureRows.map(([k, v]) => (
                         <tr key={k} className="border-b border-white/5 last:border-0 group/row">
-                          <td className="py-2.5 pr-4 font-[var(--font-mono)] text-[11px] text-text-dim/70 tracking-wider align-top w-[45%] group-hover/row:text-text-dim transition-colors">
+                          <td className="py-2.5 pr-4 font-[var(--font-mono)] text-[12px] text-text-dim/70 tracking-wider align-top w-[45%] group-hover/row:text-text-dim transition-colors">
                             {k}
                           </td>
                           <td className="py-2.5 text-sm text-white/80 align-top group-hover/row:text-white transition-colors">

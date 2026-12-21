@@ -43,13 +43,13 @@ export default async function SklepPage({ searchParams }: { searchParams: Promis
         <SubpageHero subtitle="HYDRA ARMS / Sklep" title="Sklep" video="/video/hero-video.mp4" />
         <section className="flex flex-col items-center justify-center min-h-[40vh] py-32 gap-5 px-8">
           <div className="w-px h-20 bg-accent/10" />
-          <p className="font-[var(--font-mono)] text-[10px] uppercase tracking-[0.4em] text-accent/40">
+          <p className="font-[var(--font-mono)] text-[12px] uppercase tracking-[0.4em] text-accent/40">
             {'// WKRÓTCE'}
           </p>
           <p className="font-[var(--font-mono)] text-sm uppercase tracking-[0.2em] text-white/50">
             Sklep w przygotowaniu
           </p>
-          <p className="font-[var(--font-mono)] text-[11px] text-text-dim/40 max-w-[320px] text-center leading-relaxed">
+          <p className="font-[var(--font-mono)] text-[12px] text-text-dim/40 max-w-[320px] text-center leading-relaxed">
             Trwa konfiguracja sklepu. Zapisz się do newslettera, aby otrzymać powiadomienie o otwarciu.
           </p>
           <div className="w-px h-20 bg-accent/10" />
@@ -104,7 +104,7 @@ export default async function SklepPage({ searchParams }: { searchParams: Promis
       <div id="catalog" className="max-w-[1400px] mx-auto px-[clamp(32px,5vw,64px)] scroll-mt-20">
         <div className="flex items-center gap-4 py-4">
           <div className="h-px flex-1 bg-white/5" />
-          <span className="font-[var(--font-mono)] text-[9px] text-white/20 tracking-[0.4em]">KATALOG PRODUKTÓW</span>
+          <span className="font-[var(--font-mono)] text-[12px] text-white/20 tracking-[0.4em]">KATALOG PRODUKTÓW</span>
           <div className="h-px flex-1 bg-white/5" />
         </div>
       </div>

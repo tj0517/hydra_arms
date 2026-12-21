@@ -99,9 +99,19 @@ export default function Nav({ navLinks, logo }: { navLinks?: { href: string; lab
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 60);
+    // Read the position once on mount too: a visitor who scrolled before the scripts loaded
+    // otherwise kept the tall header (covering "Filtry · Sortuj") until the next scroll (HA-3.18).
+    onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setMenuOpen(false); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [menuOpen]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- pre-existing, fixed in HA-1.10
@@ -180,9 +190,12 @@ export default function Nav({ navLinks, logo }: { navLinks?: { href: string; lab
 
           {/* Mobile burger */}
           <button
+            type="button"
             onClick={() => setMenuOpen(!menuOpen)}
             className={`flex flex-col gap-1.5 z-[101] ${isShop ? "shopnav:hidden" : "lg:hidden"}`}
-            aria-label="Menu"
+            aria-label={menuOpen ? "Zamknij menu" : "Otwórz menu"}
+            aria-expanded={menuOpen}
+            aria-controls="mobile-menu"
           >
             <span
               className={`w-6 h-px bg-accent transition-all duration-300 ${
@@ -198,8 +211,10 @@ export default function Nav({ navLinks, logo }: { navLinks?: { href: string; lab
         </div>
       </nav>
 
-      {/* Mobile menu */}
+      {/* Mobile menu — inert while closed, so its links take no focus (HA-3.18) */}
       <div
+        id="mobile-menu"
+        inert={!menuOpen}
         className={`fixed inset-0 bg-bg z-[999] flex flex-col items-center justify-center gap-8 transition-all duration-500 ${isShop ? "shopnav:hidden" : "lg:hidden"} ${
           menuOpen
             ? "opacity-100 pointer-events-auto"

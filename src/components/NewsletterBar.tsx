@@ -58,7 +58,7 @@ export default function NewsletterBar() {
 
         {/* ── Label ── */}
         <div className="shrink-0 lg:w-[190px] lg:border-r lg:border-white/10 lg:pr-8 lg:mr-8">
-          <div className="font-[var(--font-mono)] text-[9px] text-accent/50 tracking-[0.22em] uppercase mb-0.5">
+          <div className="font-[var(--font-mono)] text-[12px] text-accent/50 tracking-[0.22em] uppercase mb-0.5">
             {'// SUBSKRYBUJ'}
           </div>
           <div className="font-[var(--font-mono)] text-[12px] text-white tracking-[0.12em] uppercase">
@@ -91,7 +91,7 @@ export default function NewsletterBar() {
                   )}
                 </span>
                 <span
-                  className={`font-[var(--font-mono)] text-[11px] tracking-[0.1em] transition-colors duration-150 ${
+                  className={`font-[var(--font-mono)] text-[12px] tracking-[0.1em] transition-colors duration-150 ${
                     on
                       ? "text-accent"
                       : "text-text-dim group-hover:text-white/60"
@@ -107,12 +107,12 @@ export default function NewsletterBar() {
         {/* ── Email + submit ── */}
         <div className="lg:w-[340px]">
           {status === "ok" ? (
-            <p className="font-[var(--font-mono)] text-[11px] text-accent tracking-[0.12em] uppercase">
+            <p className="font-[var(--font-mono)] text-[12px] text-accent tracking-[0.12em] uppercase">
               <span className="terminal-blink">█</span>{" "}
               ZAPISANO — POTWIERDZENIE ZOSTANIE WYSŁANE
             </p>
           ) : status === "error" ? (
-            <p className="font-[var(--font-mono)] text-[11px] text-red-400/80 tracking-[0.1em] uppercase">
+            <p className="font-[var(--font-mono)] text-[12px] text-red-400/80 tracking-[0.1em] uppercase">
               BŁĄD ZAPISU — spróbuj ponownie
             </p>
           ) : (
@@ -133,7 +133,7 @@ export default function NewsletterBar() {
               <button
                 type="submit"
                 disabled={loading}
-                className="font-[var(--font-mono)] text-[11px] tracking-[0.18em] uppercase text-bg bg-accent hover:bg-accent/80 transition-colors duration-200 px-5 whitespace-nowrap disabled:opacity-50"
+                className="font-[var(--font-mono)] text-[12px] tracking-[0.18em] uppercase text-bg bg-accent hover:bg-accent/80 transition-colors duration-200 px-5 whitespace-nowrap disabled:opacity-50"
               >
                 {loading ? "..." : "ZAPISZ"}
               </button>

@@ -311,7 +311,7 @@ export default function CheckoutClient({
       <div className="max-w-5xl mx-auto">
         {/* Header */}
         <div className="mb-12">
-          <Link href="/sklep" className="font-[var(--font-mono)] text-[10px] text-text-dim tracking-[0.2em] hover:text-accent transition-colors">
+          <Link href="/sklep" className="font-[var(--font-mono)] text-[12px] text-text-dim tracking-[0.2em] hover:text-accent transition-colors">
             ← SKLEP
           </Link>
           <h1 className="text-2xl md:text-3xl font-bold text-white mt-4 tracking-tight">Zamówienie</h1>
@@ -319,7 +319,7 @@ export default function CheckoutClient({
 
         {cartAlert && (cartAlert.removedNames.length > 0 || cartAlert.cappedNames.length > 0 || cartAlert.priceChanged) && (
           <div className="mb-8 border border-yellow-500/30 bg-yellow-500/5 px-5 py-4 space-y-2">
-            <p className="font-[var(--font-mono)] text-[10px] text-yellow-400 tracking-widest uppercase">Koszyk zaktualizowany</p>
+            <p className="font-[var(--font-mono)] text-[12px] text-yellow-400 tracking-widest uppercase">Koszyk zaktualizowany</p>
             {cartAlert.removedNames.length > 0 && (
               <p className="text-sm text-text-dim">
                 Usunięto niedostępne produkty: <span className="text-white">{cartAlert.removedNames.join(', ')}</span>
@@ -335,7 +335,7 @@ export default function CheckoutClient({
             )}
             <button
               onClick={() => setCartAlert(null)}
-              className="font-[var(--font-mono)] text-[9px] text-yellow-400/60 hover:text-yellow-300 tracking-widest transition-colors"
+              className="font-[var(--font-mono)] text-[12px] text-yellow-400/60 hover:text-yellow-300 tracking-widest transition-colors"
             >
               ZAMKNIJ
             </button>
@@ -349,7 +349,7 @@ export default function CheckoutClient({
               <p className="text-sm text-red-300">{error}</p>
               <button
                 onClick={() => setStep('shipping')}
-                className="mt-2 font-[var(--font-mono)] text-[10px] text-red-400 hover:text-white transition-colors tracking-widest"
+                className="mt-2 font-[var(--font-mono)] text-[12px] text-red-400 hover:text-white transition-colors tracking-widest"
               >
                 SPRÓBUJ PONOWNIE
               </button>
@@ -360,7 +360,7 @@ export default function CheckoutClient({
         {analysis.isMixed ? (
           <div className="border border-white/10 mb-6 divide-y divide-white/10">
             <div className="px-4 py-3">
-              <p className="font-[var(--font-mono)] text-[10px] text-text-dim tracking-[0.2em] uppercase">
+              <p className="font-[var(--font-mono)] text-[12px] text-text-dim tracking-[0.2em] uppercase">
                 Sposób realizacji zamówienia
               </p>
             </div>
@@ -377,10 +377,10 @@ export default function CheckoutClient({
                 {deliveryMode === 'pickup_all' && <span className="w-2 h-2 rounded-full bg-accent" />}
               </span>
               <div>
-                <p className="font-[var(--font-mono)] text-[10px] text-white tracking-widest uppercase mb-1">
+                <p className="font-[var(--font-mono)] text-[12px] text-white tracking-widest uppercase mb-1">
                   Odbiór osobisty — całe zamówienie
                 </p>
-                <p className="font-[var(--font-mono)] text-[9px] text-text-dim tracking-wider">
+                <p className="font-[var(--font-mono)] text-[12px] text-text-dim tracking-wider">
                   Wszystkie produkty do odbioru w siedzibie HYDRA ARMS · Do uzgodnienia
                 </p>
               </div>
@@ -398,10 +398,10 @@ export default function CheckoutClient({
                 {deliveryMode === 'split' && <span className="w-2 h-2 rounded-full bg-accent" />}
               </span>
               <div>
-                <p className="font-[var(--font-mono)] text-[10px] text-white tracking-widest uppercase mb-1">
+                <p className="font-[var(--font-mono)] text-[12px] text-white tracking-widest uppercase mb-1">
                   Podziel zamówienie
                 </p>
-                <p className="font-[var(--font-mono)] text-[9px] text-text-dim tracking-wider">
+                <p className="font-[var(--font-mono)] text-[12px] text-text-dim tracking-wider">
                   {standardItems.length} produkt{standardItems.length !== 1 ? 'y' : ''} wysyłką kurierską
                   {' · '}
                   {restrictedItems.length} produkt{restrictedItems.length !== 1 ? 'y' : ''} odbiorem osobistym
@@ -421,8 +421,8 @@ export default function CheckoutClient({
               analysis.route === 'pickup' ? 'bg-blue-400' : analysis.route === 'own' ? 'bg-green-400' : 'bg-yellow-400'
             }`} />
             <div className="space-y-0.5">
-              <p className="font-[var(--font-mono)] text-[10px] text-white tracking-widest uppercase">{analysis.label}</p>
-              <p className="font-[var(--font-mono)] text-[9px] text-text-dim tracking-wider">{analysis.timing}</p>
+              <p className="font-[var(--font-mono)] text-[12px] text-white tracking-widest uppercase">{analysis.label}</p>
+              <p className="font-[var(--font-mono)] text-[12px] text-text-dim tracking-wider">{analysis.timing}</p>
             </div>
           </div>
         )}
@@ -431,7 +431,7 @@ export default function CheckoutClient({
           {/* Form */}
           <form onSubmit={handleSubmit} id="checkout-form" className="space-y-8">
             <section className="space-y-5">
-              <h2 className="font-[var(--font-mono)] text-[10px] text-text-dim tracking-[0.25em] uppercase border-b border-white/10 pb-3">
+              <h2 className="font-[var(--font-mono)] text-[12px] text-text-dim tracking-[0.25em] uppercase border-b border-white/10 pb-3">
                 Dane kontaktowe
               </h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -446,7 +446,7 @@ export default function CheckoutClient({
 
             {hasShipLeg && (
               <section className="space-y-4" data-testid="shipping-methods">
-                <h2 className="font-[var(--font-mono)] text-[10px] text-text-dim tracking-[0.25em] uppercase border-b border-white/10 pb-3">
+                <h2 className="font-[var(--font-mono)] text-[12px] text-text-dim tracking-[0.25em] uppercase border-b border-white/10 pb-3">
                   Sposób dostawy{isSplit ? ' — produkty wysyłkowe' : ''}
                 </h2>
                 {priceList ? (
@@ -469,7 +469,7 @@ export default function CheckoutClient({
                               onChange={() => { setShippingMethod(m); setMethodError(false) }}
                               className="accent-[var(--color-accent)]"
                             />
-                            <span className="flex-1 font-[var(--font-mono)] text-[10px] text-white tracking-widest uppercase">
+                            <span className="flex-1 font-[var(--font-mono)] text-[12px] text-white tracking-widest uppercase">
                               {SHIPPING_METHOD_LABELS[m]}
                             </span>
                             <span className="font-[var(--font-mono)] text-xs text-white/80">
@@ -479,7 +479,7 @@ export default function CheckoutClient({
                         )
                       })}
                     </div>
-                    <p className="font-[var(--font-mono)] text-[9px] text-text-dim tracking-wider" data-testid="free-shipping-hint">
+                    <p className="font-[var(--font-mono)] text-[12px] text-text-dim tracking-wider" data-testid="free-shipping-hint">
                       {missingForFree > 0
                         ? `Darmowa dostawa od ${fmt(priceList.freeThreshold)} PLN — brakuje ${fmt(missingForFree)} PLN${isSplit ? ' (liczą się produkty wysyłkowe)' : ''}`
                         : 'Darmowa dostawa — wartość produktów przekracza próg'}
@@ -512,7 +512,7 @@ export default function CheckoutClient({
 
             {analysis.pickup && !(analysis.isMixed && deliveryMode === 'split') ? (
               <section className="space-y-5">
-                <h2 className="font-[var(--font-mono)] text-[10px] text-text-dim tracking-[0.25em] uppercase border-b border-white/10 pb-3">
+                <h2 className="font-[var(--font-mono)] text-[12px] text-text-dim tracking-[0.25em] uppercase border-b border-white/10 pb-3">
                   Odbiór osobisty
                 </h2>
                 <div className="border border-blue-500/20 bg-blue-500/5 px-5 py-4 space-y-2">
@@ -524,15 +524,15 @@ export default function CheckoutClient({
               </section>
             ) : (
               <section className="space-y-5">
-                <h2 className="font-[var(--font-mono)] text-[10px] text-text-dim tracking-[0.25em] uppercase border-b border-white/10 pb-3">
+                <h2 className="font-[var(--font-mono)] text-[12px] text-text-dim tracking-[0.25em] uppercase border-b border-white/10 pb-3">
                   Adres dostawy
                 </h2>
                 {analysis.isMixed && deliveryMode === 'split' && (
                   <div className="border border-white/8 bg-white/[0.02] px-4 py-3 space-y-1">
-                    <p className="font-[var(--font-mono)] text-[9px] text-text-dim tracking-wider uppercase">
+                    <p className="font-[var(--font-mono)] text-[12px] text-text-dim tracking-wider uppercase">
                       Adres dla produktów wysyłkowych ({standardItems.length} szt.)
                     </p>
-                    <p className="font-[var(--font-mono)] text-[9px] text-text-dim/60 tracking-wider">
+                    <p className="font-[var(--font-mono)] text-[12px] text-text-dim/60 tracking-wider">
                       Produkty z ograniczeniami ({restrictedItems.length} szt.) zostaną przygotowane do odbioru osobistego.
                     </p>
                   </div>
@@ -573,7 +573,7 @@ export default function CheckoutClient({
             )}
 
             <section className="space-y-5">
-              <h2 className="font-[var(--font-mono)] text-[10px] text-text-dim tracking-[0.25em] uppercase border-b border-white/10 pb-3">
+              <h2 className="font-[var(--font-mono)] text-[12px] text-text-dim tracking-[0.25em] uppercase border-b border-white/10 pb-3">
                 Płatność
               </h2>
               <div className="border border-accent/20 bg-accent/5 px-5 py-4" data-testid="checkout-payment-info">
@@ -586,7 +586,7 @@ export default function CheckoutClient({
 
           {/* Order summary */}
           <aside className="lg:sticky lg:top-28 self-start space-y-6">
-            <h2 className="font-[var(--font-mono)] text-[10px] text-text-dim tracking-[0.25em] uppercase border-b border-white/10 pb-3">
+            <h2 className="font-[var(--font-mono)] text-[12px] text-text-dim tracking-[0.25em] uppercase border-b border-white/10 pb-3">
               Podsumowanie ({items.length} {items.length === 1 ? 'produkt' : items.length < 5 ? 'produkty' : 'produktów'})
             </h2>
 
@@ -594,7 +594,7 @@ export default function CheckoutClient({
               <SummaryScroll>
               <div className="space-y-4">
                 <div>
-                  <p className="font-[var(--font-mono)] text-[9px] text-green-400 tracking-wider uppercase mb-2">Wysyłka kurierska</p>
+                  <p className="font-[var(--font-mono)] text-[12px] text-green-400 tracking-wider uppercase mb-2">Wysyłka kurierska</p>
                   <ul className="space-y-3">
                     {standardItems.map(({ product, quantity }) => (
                       <SummaryItem key={product.id} product={product} quantity={quantity} />
@@ -602,7 +602,7 @@ export default function CheckoutClient({
                   </ul>
                 </div>
                 <div className="border-t border-white/8 pt-4">
-                  <p className="font-[var(--font-mono)] text-[9px] text-blue-400 tracking-wider uppercase mb-2">Odbiór osobisty</p>
+                  <p className="font-[var(--font-mono)] text-[12px] text-blue-400 tracking-wider uppercase mb-2">Odbiór osobisty</p>
                   <ul className="space-y-3">
                     {restrictedItems.map(({ product, quantity }) => (
                       <SummaryItem key={product.id} product={product} quantity={quantity} />
@@ -623,11 +623,11 @@ export default function CheckoutClient({
 
             <div className="border-t border-white/10 pt-4 space-y-3">
               <div className="flex justify-between">
-                <span className="font-[var(--font-mono)] text-[10px] text-text-dim tracking-widest">PRODUKTY</span>
+                <span className="font-[var(--font-mono)] text-[12px] text-text-dim tracking-widest">PRODUKTY</span>
                 <span className="font-[var(--font-mono)] text-sm text-white">{fmt(total)} PLN</span>
               </div>
               <div className="flex justify-between gap-4" data-testid="summary-delivery">
-                <span className="font-[var(--font-mono)] text-[10px] text-text-dim tracking-widest">
+                <span className="font-[var(--font-mono)] text-[12px] text-text-dim tracking-widest">
                   DOSTAWA{hasShipLeg && shippingMethod ? ` · ${SHIPPING_METHOD_LABELS[shippingMethod].toUpperCase()}` : ''}
                 </span>
                 <span className="font-[var(--font-mono)] text-sm text-white whitespace-nowrap">
@@ -641,12 +641,12 @@ export default function CheckoutClient({
                 </span>
               </div>
               {isSplit && (
-                <p className="font-[var(--font-mono)] text-[9px] text-text-dim/70 tracking-wider">
+                <p className="font-[var(--font-mono)] text-[12px] text-text-dim/70 tracking-wider">
                   Odbiór osobisty produktów z ograniczeniami: 0,00 PLN
                 </p>
               )}
               <div className="flex justify-between pt-3 border-t border-white/10">
-                <span className="font-[var(--font-mono)] text-[10px] text-text-dim tracking-widest uppercase">Razem</span>
+                <span className="font-[var(--font-mono)] text-[12px] text-text-dim tracking-widest uppercase">Razem</span>
                 <span className="font-[var(--font-mono)] text-xl text-accent" data-testid="summary-total">{fmt(total + deliveryCost)} PLN</span>
               </div>
             </div>
@@ -718,7 +718,7 @@ function SummaryItem({ product, quantity }: { product: import('@/lib/supabase/ty
       </div>
       <div className="flex-1 min-w-0">
         <p className="text-xs text-white leading-snug line-clamp-2" data-testid="checkout-line-name">{cartLineName(product)}</p>
-        <p className="font-[var(--font-mono)] text-[10px] text-text-dim mt-0.5">
+        <p className="font-[var(--font-mono)] text-[12px] text-text-dim mt-0.5">
           {quantity} × {fmt(product.price ?? 0)} PLN
         </p>
       </div>
@@ -746,7 +746,7 @@ function Field({
 }) {
   return (
     <label className="block space-y-1.5">
-      <span className="font-[var(--font-mono)] text-[10px] text-text-dim tracking-[0.15em] uppercase">
+      <span className="font-[var(--font-mono)] text-[12px] text-text-dim tracking-[0.15em] uppercase">
         {label}{required && <span className="text-accent ml-1">*</span>}
       </span>
       <input

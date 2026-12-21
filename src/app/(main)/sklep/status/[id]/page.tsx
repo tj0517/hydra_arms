@@ -22,7 +22,7 @@ const STATUS_LABELS: Record<string, string> = {
   cancelled: 'Anulowane',
 }
 
-const monoLabel = 'font-[var(--font-mono)] text-[10px] text-text-dim tracking-[0.25em] uppercase'
+const monoLabel = 'font-[var(--font-mono)] text-[12px] text-text-dim tracking-[0.25em] uppercase'
 
 function Notice({ testId, title, text }: { testId: string; title: string; text: string }) {
   return (
@@ -107,7 +107,7 @@ export default async function GuestOrderStatusPage({
             <div key={i} className="px-6 py-3 flex items-center justify-between gap-4">
               <div className="min-w-0">
                 <p className="text-sm text-white leading-snug">{item.name}</p>
-                <p className="font-[var(--font-mono)] text-[10px] text-text-dim mt-0.5">
+                <p className="font-[var(--font-mono)] text-[12px] text-text-dim mt-0.5">
                   {item.quantity} × {fmt(item.unit_price)} PLN
                 </p>
               </div>

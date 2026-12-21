@@ -36,13 +36,13 @@ export default function PostListClient({ posts }: Props) {
     return (
       <section className="flex flex-col items-center justify-center min-h-[40vh] py-32 gap-5 px-8">
         <div className="w-px h-20 bg-accent/10" />
-        <p className="font-[var(--font-mono)] text-[10px] uppercase tracking-[0.4em] text-accent/40">
+        <p className="font-[var(--font-mono)] text-[12px] uppercase tracking-[0.4em] text-accent/40">
           {'// WKRÓTCE'}
         </p>
         <p className="font-[var(--font-mono)] text-sm uppercase tracking-[0.2em] text-white/50">
           Sekcja w przygotowaniu
         </p>
-        <p className="font-[var(--font-mono)] text-[11px] text-text-dim/40 max-w-[280px] text-center leading-relaxed">
+        <p className="font-[var(--font-mono)] text-[12px] text-text-dim/40 max-w-[280px] text-center leading-relaxed">
           Pracujemy nad pierwszymi wpisami. Wróć niebawem.
         </p>
         <div className="w-px h-20 bg-accent/10" />

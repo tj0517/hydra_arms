@@ -25,7 +25,7 @@ export default function PolitykaPrywatnosciPage() {
               <Li n="2">
                 Kontakt z Administratorem w sprawach związanych z ochroną danych osobowych oraz realizacją praw osób, których dane dotyczą, jest możliwy za pośrednictwem:
                 <ul className="mt-2 space-y-2 border-l border-accent/20 pl-6">
-                  <SubLi l="a">adresu poczty elektronicznej: <span className="text-accent">rodo@hydra-arms.pl</span></SubLi>
+                  <SubLi l="a">adresu poczty elektronicznej: <span className="text-accent">rodo@hydra-arms.com</span></SubLi>
                   <SubLi l="b">formularzy kontaktowych w ramach Serwisu.</SubLi>
                   <SubLi l="c">poczty tradycyjnej na adres siedziby: ul. Cechowa 44B, 30-614 Kraków.</SubLi>
                 </ul>
@@ -134,7 +134,7 @@ export default function PolitykaPrywatnosciPage() {
               ))}
               <li className="flex gap-3">
                 <span className="text-accent/50 select-none shrink-0">8.</span>
-                <span>W celu realizacji swoich praw Użytkownik może skontaktować się pod następującym adresem poczty elektronicznej: <span className="text-accent">rodo@hydra-arms.pl</span>.</span>
+                <span>W celu realizacji swoich praw Użytkownik może skontaktować się pod następującym adresem poczty elektronicznej: <span className="text-accent">rodo@hydra-arms.com</span>.</span>
               </li>
               <li className="flex gap-3">
                 <span className="text-accent/50 select-none shrink-0">9.</span>
@@ -178,7 +178,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
   return (
     <div className="flex gap-3 text-sm">
       <span className="font-[var(--font-mono)] text-accent/60 text-xs shrink-0 w-32 pt-0.5 uppercase tracking-wide">{label}:</span>
-      <span className="text-text-dim leading-relaxed">{children}</span>
+      <span className="min-w-0 text-text-dim leading-relaxed [overflow-wrap:anywhere]">{children}</span>
     </div>
   );
 }

@@ -11,13 +11,24 @@ type CookiePrefs = {
 
 const STORAGE_KEY = "hydra_cookie_consent";
 
+function hasConsent(): boolean {
+  try {
+    return !!localStorage.getItem(STORAGE_KEY);
+  } catch {
+    return false;
+  }
+}
+
 export default function CookiesBanner() {
   // Don't render on the server — keeps the hero poster as the LCP element
   const [mounted, setMounted] = useState(false);
   useEffect(() => {
     // Delay banner so the hero poster is measured as LCP first (poster paints ~50ms
     // after CSS loads; banner should appear well after that, not race for LCP).
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+    // Consent is read here, not only from the <html data-cookies-ok> attribute the inline script
+    // sets before paint: a client re-render after a hydration error (React #418 on /o-nas) drops
+    // that attribute, and the banner came back on every full load despite consent (HA-3.18).
+    if (hasConsent()) return;
     const t = setTimeout(() => setMounted(true), 800);
     return () => clearTimeout(t);
   }, []);
@@ -29,8 +40,11 @@ export default function CookiesBanner() {
   });
 
   const save = (p: CookiePrefs) => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(p));
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(p));
+    } catch {}
     document.documentElement.setAttribute("data-cookies-ok", "1");
+    setMounted(false);
   };
 
   const acceptAll = () => save({ necessary: true, analytics: true, marketing: true });
@@ -66,11 +80,11 @@ export default function CookiesBanner() {
   return (
     /* Backdrop */
     <div className="cookies-banner fixed inset-0 z-[9999] flex items-center justify-center px-4">
-      {/* dim overlay — max ~15% opacity */}
+      {/* dim overlay */}
       <div className="absolute inset-0 bg-black/[0.55]" />
 
       {/* Terminal window */}
-      <div className="relative w-full max-w-[640px] border border-accent/20 bg-[#060806]/[0.85] shadow-[0_0_80px_color-mix(in_srgb,var(--color-accent)_4%,transparent)] overflow-hidden">
+      <div className="relative w-full max-w-[640px] border border-accent/20 bg-[#060806] shadow-[0_0_80px_color-mix(in_srgb,var(--color-accent)_4%,transparent)] overflow-hidden">
 
         {/* Scanlines */}
         <div
@@ -93,7 +107,7 @@ export default function CookiesBanner() {
             <span className="w-2.5 h-2.5 rounded-full bg-accent/20" />
             <span className="w-2.5 h-2.5 rounded-full bg-accent/20" />
           </div>
-          <span className="font-[var(--font-mono)] text-[11px] text-accent/50 tracking-[0.15em] uppercase">
+          <span className="font-[var(--font-mono)] text-[12px] text-accent/50 tracking-[0.15em] uppercase">
             hydra-arms@terminal:~/cookies — POLITYKA PLIKÓW COOKIE
           </span>
         </div>
@@ -102,7 +116,7 @@ export default function CookiesBanner() {
         <div className="relative z-[2] p-6 space-y-5">
 
           {/* Boot lines */}
-          <div className="font-[var(--font-mono)] text-[11px] text-accent/40 leading-[1.8] space-y-0">
+          <div className="font-[var(--font-mono)] text-[12px] text-accent/40 leading-[1.8] space-y-0">
             <div>HYDRA ARMS — ZARZĄDZANIE PRYWATNOŚCIĄ v1.0</div>
             <div>Ładowanie modułu cookies... <span className="text-accent/70">OK</span></div>
             <div>Protokół RODO/DSGVO aktywny. <span className="text-accent/70">EU-COMPLIANT</span></div>
@@ -154,7 +168,7 @@ export default function CookiesBanner() {
                       <span className="text-accent/30 ml-2">[WYMAGANE]</span>
                     )}
                   </div>
-                  <div className="font-[var(--font-mono)] text-[11px] text-accent/40 leading-[1.6] mt-0.5">
+                  <div className="font-[var(--font-mono)] text-[12px] text-accent/40 leading-[1.6] mt-0.5">
                     {desc}
                   </div>
                 </div>
@@ -198,7 +212,7 @@ export default function CookiesBanner() {
           </div>
 
           {/* Footer note */}
-          <div className="font-[var(--font-mono)] text-[10px] text-accent/20 leading-[1.6]">
+          <div className="font-[var(--font-mono)] text-[12px] text-accent/20 leading-[1.6]">
             $ Możesz zmienić preferencje w każdej chwili w ustawieniach strony.
           </div>
         </div>

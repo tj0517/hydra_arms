@@ -169,7 +169,7 @@ export default function KontaktClient({
                 <span className="w-2.5 h-2.5 rounded-full bg-accent/20" />
                 <span className="w-2.5 h-2.5 rounded-full bg-accent/20" />
               </div>
-              <span className="font-[var(--font-mono)] text-[11px] text-accent/50 tracking-[0.15em] uppercase truncate min-w-0">
+              <span className="font-[var(--font-mono)] text-[12px] text-accent/50 tracking-[0.15em] uppercase truncate min-w-0">
                 hydra-arms@terminal:~/kontakt — BEZPIECZNY KANAŁ ŁĄCZNOŚCI v2.4.1
               </span>
             </div>
@@ -178,7 +178,7 @@ export default function KontaktClient({
             <div className="relative z-[2] p-6 md:p-10">
 
               {/* Boot header */}
-              <div className="font-[var(--font-mono)] text-[11px] text-accent/40 leading-[1.8] mb-8">
+              <div className="font-[var(--font-mono)] text-[12px] text-accent/40 leading-[1.8] mb-8">
                 <div>HYDRA ARMS — BEZPIECZNY KANAŁ ŁĄCZNOŚCI v2.4.1</div>
                 <div>Inicjalizacja szyfrowanego kanału... <span className="text-accent/70">OK</span></div>
                 <div>Połączenie nawiązane. Oczekiwanie na dane wejściowe.</div>
@@ -198,8 +198,8 @@ export default function KontaktClient({
                     </div>
                     <div className="font-[var(--font-mono)] text-[13px] leading-[2.2] space-y-0">
                       <p className="text-white font-bold tracking-[0.15em]">{companyName}</p>
-                      <p className="text-accent/40 text-[11px] whitespace-pre-line leading-[1.8] mt-1">{adresSiedziby}</p>
-                      <p className="text-accent/30 text-[11px]">Sklep: {adresSklep.split("\n").join(", ")}</p>
+                      <p className="text-accent/40 text-[12px] whitespace-pre-line leading-[1.8] mt-1">{adresSiedziby}</p>
+                      <p className="text-accent/30 text-[12px]">Sklep: {adresSklep.split("\n").join(", ")}</p>
                       <p className="text-[12px]">
                         <a
                           href={`tel:${telefon.replace(/\s/g, "")}`}
@@ -238,7 +238,7 @@ export default function KontaktClient({
                         {certificates.map((c) => (
                           <p key={c.name} className="text-text-dim">
                             <span className="text-accent/80">{c.name}</span>
-                            {c.desc ? <span className="text-accent/40 text-[11px]"> — {c.desc}</span> : null}
+                            {c.desc ? <span className="text-accent/40 text-[12px]"> — {c.desc}</span> : null}
                           </p>
                         ))}
                       </div>
@@ -324,44 +324,62 @@ export default function KontaktClient({
                   ) : (
                     <form onSubmit={handleSubmit} className="space-y-5">
 
-                      <div className="flex items-center gap-2">
-                        <span className="font-[var(--font-mono)] text-[13px] text-accent/50 shrink-0">&gt;</span>
-                        <input type="text" value={name} onChange={e => setName(e.target.value)} placeholder="IMIĘ I NAZWISKO" required className="w-full bg-transparent text-accent font-[var(--font-mono)] text-[13px] tracking-[0.5px] focus:outline-none placeholder:text-accent/20 caret-accent" />
+                      <div>
+                        <label htmlFor="kontakt-name" className="block font-[var(--font-mono)] text-[12px] tracking-[0.15em] text-accent/70 mb-1.5">IMIĘ I NAZWISKO</label>
+                        <div className="flex items-center gap-2">
+                          <span aria-hidden="true" className="font-[var(--font-mono)] text-[13px] text-accent/50 shrink-0">&gt;</span>
+                          <input id="kontakt-name" type="text" value={name} onChange={e => setName(e.target.value)} required className="w-full bg-transparent text-accent font-[var(--font-mono)] text-[13px] tracking-[0.5px] focus:outline-none caret-accent" />
+                        </div>
                       </div>
                       <div className="border-t border-accent/5" />
 
-                      <div className="flex items-center gap-2">
-                        <span className="font-[var(--font-mono)] text-[13px] text-accent/50 shrink-0">&gt;</span>
-                        <input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="ADRES EMAIL" required className="w-full bg-transparent text-accent font-[var(--font-mono)] text-[13px] tracking-[0.5px] focus:outline-none placeholder:text-accent/20 caret-accent" />
+                      <div>
+                        <label htmlFor="kontakt-email" className="block font-[var(--font-mono)] text-[12px] tracking-[0.15em] text-accent/70 mb-1.5">ADRES EMAIL</label>
+                        <div className="flex items-center gap-2">
+                          <span aria-hidden="true" className="font-[var(--font-mono)] text-[13px] text-accent/50 shrink-0">&gt;</span>
+                          <input id="kontakt-email" type="email" value={email} onChange={e => setEmail(e.target.value)} required className="w-full bg-transparent text-accent font-[var(--font-mono)] text-[13px] tracking-[0.5px] focus:outline-none caret-accent" />
+                        </div>
                       </div>
                       <div className="border-t border-accent/5" />
 
-                      <div className="flex items-center gap-2">
-                        <span className="font-[var(--font-mono)] text-[13px] text-accent/50 shrink-0">&gt;</span>
-                        <input type="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="TELEFON (OPCJONALNIE)" className="w-full bg-transparent text-accent font-[var(--font-mono)] text-[13px] tracking-[0.5px] focus:outline-none placeholder:text-accent/20 caret-accent" />
+                      <div>
+                        <label htmlFor="kontakt-phone" className="block font-[var(--font-mono)] text-[12px] tracking-[0.15em] text-accent/70 mb-1.5">TELEFON (OPCJONALNIE)</label>
+                        <div className="flex items-center gap-2">
+                          <span aria-hidden="true" className="font-[var(--font-mono)] text-[13px] text-accent/50 shrink-0">&gt;</span>
+                          <input id="kontakt-phone" type="tel" value={phone} onChange={e => setPhone(e.target.value)} className="w-full bg-transparent text-accent font-[var(--font-mono)] text-[13px] tracking-[0.5px] focus:outline-none caret-accent" />
+                        </div>
                       </div>
                       <div className="border-t border-accent/5" />
 
+                      <div>
+                        <label htmlFor="kontakt-dept" className="block font-[var(--font-mono)] text-[12px] tracking-[0.15em] text-accent/70 mb-1.5">DZIAŁ / DEPARTAMENT</label>
                       <div className="flex items-center gap-2">
-                        <span className="font-[var(--font-mono)] text-[13px] text-accent/50 shrink-0">&gt;</span>
-                        <select value={dept} onChange={(e) => setDept(e.target.value)} aria-label="Dział / Departament" className="w-full bg-transparent text-accent font-[var(--font-mono)] text-[13px] tracking-[0.5px] focus:outline-none caret-accent appearance-none cursor-pointer" style={{ colorScheme: "dark" }}>
-                          <option value="" disabled className="bg-[#060806] text-accent/40">DZIAŁ / DEPARTAMENT</option>
+                        <span aria-hidden="true" className="font-[var(--font-mono)] text-[13px] text-accent/50 shrink-0">&gt;</span>
+                        <select id="kontakt-dept" value={dept} onChange={(e) => setDept(e.target.value)} className="w-full bg-transparent text-accent font-[var(--font-mono)] text-[13px] tracking-[0.5px] focus:outline-none caret-accent appearance-none cursor-pointer" style={{ colorScheme: "dark" }}>
+                          <option value="" disabled className="bg-[#060806] text-accent/70">DZIAŁ / DEPARTAMENT</option>
                           {departments.map((d) => (
                             <option key={d.key} value={d.key} className="bg-[#060806] text-accent">{d.label}</option>
                           ))}
                         </select>
                       </div>
-                      <div className="border-t border-accent/5" />
-
-                      <div className="flex items-center gap-2">
-                        <span className="font-[var(--font-mono)] text-[13px] text-accent/50 shrink-0">&gt;</span>
-                        <input type="text" value={subject} onChange={e => setSubject(e.target.value)} placeholder="TYTUŁ / TEMAT" required className="w-full bg-transparent text-accent font-[var(--font-mono)] text-[13px] tracking-[0.5px] focus:outline-none placeholder:text-accent/20 caret-accent" />
                       </div>
                       <div className="border-t border-accent/5" />
 
-                      <div className="flex items-start gap-2">
-                        <span className="font-[var(--font-mono)] text-[13px] text-accent/50 shrink-0 pt-0.5">&gt;</span>
-                        <textarea value={message} onChange={e => setMessage(e.target.value)} placeholder="TREŚĆ WIADOMOŚCI" rows={7} required className="w-full bg-transparent text-accent font-[var(--font-mono)] text-[13px] tracking-[0.5px] focus:outline-none resize-none placeholder:text-accent/20 caret-accent" />
+                      <div>
+                        <label htmlFor="kontakt-subject" className="block font-[var(--font-mono)] text-[12px] tracking-[0.15em] text-accent/70 mb-1.5">TYTUŁ / TEMAT</label>
+                        <div className="flex items-center gap-2">
+                          <span aria-hidden="true" className="font-[var(--font-mono)] text-[13px] text-accent/50 shrink-0">&gt;</span>
+                          <input id="kontakt-subject" type="text" value={subject} onChange={e => setSubject(e.target.value)} required className="w-full bg-transparent text-accent font-[var(--font-mono)] text-[13px] tracking-[0.5px] focus:outline-none caret-accent" />
+                        </div>
+                      </div>
+                      <div className="border-t border-accent/5" />
+
+                      <div>
+                        <label htmlFor="kontakt-message" className="block font-[var(--font-mono)] text-[12px] tracking-[0.15em] text-accent/70 mb-1.5">TREŚĆ WIADOMOŚCI</label>
+                        <div className="flex items-start gap-2">
+                          <span aria-hidden="true" className="font-[var(--font-mono)] text-[13px] text-accent/50 shrink-0 pt-0.5">&gt;</span>
+                          <textarea id="kontakt-message" value={message} onChange={e => setMessage(e.target.value)} rows={7} required className="w-full bg-transparent text-accent font-[var(--font-mono)] text-[13px] tracking-[0.5px] focus:outline-none resize-none caret-accent" />
+                        </div>
                       </div>
                       <div className="border-t border-accent/5" />
 
@@ -380,7 +398,7 @@ export default function KontaktClient({
                         {files.length > 0 && (
                           <div className="mt-2 ml-5 space-y-1">
                             {files.map((f, i) => (
-                              <div key={i} className="font-[var(--font-mono)] text-[11px] text-accent/40 flex items-center gap-2">
+                              <div key={i} className="font-[var(--font-mono)] text-[12px] text-accent/40 flex items-center gap-2">
                                 <span className="text-accent/20">├─</span>
                                 <span>{f.name}</span>
                                 <span className="text-accent/20">({(f.size / 1024).toFixed(0)} KB)</span>
@@ -388,13 +406,13 @@ export default function KontaktClient({
                             ))}
                           </div>
                         )}
-                        <div className="font-[var(--font-mono)] text-[10px] text-accent/20 mt-1 ml-5">PDF, DOC, JPG, PNG, ZIP — maks. 10 MB łącznie</div>
+                        <div className="font-[var(--font-mono)] text-[12px] text-accent/20 mt-1 ml-5">PDF, DOC, JPG, PNG, ZIP — maks. 10 MB łącznie</div>
                       </div>
                       <div className="border-t border-accent/5" />
 
                       {/* ─── Newsletter opt-in ─── */}
                       <div className="border border-accent/10 bg-accent/[0.02] p-4 space-y-3">
-                        <div className="font-[var(--font-mono)] text-[10px] text-accent/40 tracking-[0.2em]">
+                        <div className="font-[var(--font-mono)] text-[12px] text-accent/40 tracking-[0.2em]">
                           {'// SUBSKRYBUJ — KANAŁ INFORMACYJNY'}
                         </div>
                         <div className="flex flex-wrap gap-x-5 gap-y-2">
@@ -407,7 +425,7 @@ export default function KontaktClient({
                                   <span className={`absolute inset-0 border transition-colors duration-150 ${on ? "border-accent" : "border-white/20 group-hover:border-accent/40"}`} />
                                   {on && <span className="absolute inset-[2px] bg-accent" />}
                                 </span>
-                                <span className={`font-[var(--font-mono)] text-[11px] tracking-[0.1em] transition-colors duration-150 ${on ? "text-accent" : "text-text-dim group-hover:text-white/60"}`}>
+                                <span className={`font-[var(--font-mono)] text-[12px] tracking-[0.1em] transition-colors duration-150 ${on ? "text-accent" : "text-text-dim group-hover:text-white/60"}`}>
                                   {seg.label}
                                 </span>
                               </label>
@@ -421,13 +439,13 @@ export default function KontaktClient({
                         <button
                           type="button"
                           onClick={() => setRodoOpen(o => !o)}
-                          className="w-full flex items-center justify-between px-4 py-3 font-[var(--font-mono)] text-[10px] text-accent/40 hover:text-accent/70 transition-colors tracking-[0.2em] uppercase text-left"
+                          className="w-full flex items-center justify-between px-4 py-3 font-[var(--font-mono)] text-[12px] text-accent/40 hover:text-accent/70 transition-colors tracking-[0.2em] uppercase text-left"
                         >
                           <span>{'// Klauzula informacyjna RODO'}</span>
                           <span className="ml-2 shrink-0">{rodoOpen ? '[ − ]' : '[ + ]'}</span>
                         </button>
                         {rodoOpen && (
-                          <div className="px-4 pb-4 space-y-2 font-[var(--font-mono)] text-[11px] text-accent/40 leading-[1.8] border-t border-accent/10">
+                          <div className="px-4 pb-4 space-y-2 font-[var(--font-mono)] text-[12px] text-accent/40 leading-[1.8] border-t border-accent/10">
                             <p className="pt-3">
                               <span className="text-accent/60">Administrator:</span>{' '}
                               HYDRA ARMS Sp. z o.o., ul. Cechowa 44B, 30-614 Kraków, KRS: 0001111593.
@@ -452,7 +470,7 @@ export default function KontaktClient({
                               <span className="text-accent/60">Prawa:</span>{' '}
                               Przysługuje Ci prawo dostępu do danych, ich sprostowania, usunięcia, ograniczenia
                               przetwarzania, przenoszenia, wniesienia sprzeciwu oraz skargi do Prezesa UODO.
-                              Kontakt RODO: <span className="text-accent/60">rodo@hydra-arms.pl</span>
+                              Kontakt RODO: <span className="text-accent/60">rodo@hydra-arms.com</span>
                             </p>
                             <p>
                               Szczegóły w{' '}
@@ -471,7 +489,7 @@ export default function KontaktClient({
                           <span className="absolute inset-0 border border-accent/50 peer-checked:border-accent transition-colors duration-150" />
                           <span className="absolute inset-[3px] bg-accent scale-0 peer-checked:scale-100 transition-transform duration-150" />
                         </span>
-                        <span className="font-[var(--font-mono)] text-[11px] text-accent/30 leading-[1.6]">
+                        <span className="font-[var(--font-mono)] text-[12px] text-accent/70 leading-[1.6]">
                           Zapoznałem/am się z klauzulą informacyjną RODO i wyrażam zgodę na przetwarzanie moich danych
                           osobowych przez {companyName} w celu obsługi zgłoszenia kontaktowego, zgodnie z{' '}
                           <Link href="/polityka-prywatnosci" className="text-accent/60 hover:text-accent transition-colors">Polityką Prywatności</Link>.
@@ -479,18 +497,23 @@ export default function KontaktClient({
                       </label>
 
                       {sendError && (
-                        <p className="font-[var(--font-mono)] text-[11px] text-red-400/80">
+                        <p className="font-[var(--font-mono)] text-[12px] text-red-400/80">
                           BŁĄD: {sendError} — spróbuj ponownie lub wyślij bezpośrednio na {emailBiuro}
                         </p>
                       )}
 
-                      <div className="flex justify-end pt-3">
+                      <div className="flex flex-wrap items-center justify-end gap-x-6 gap-y-3 pt-3">
+                        {!consent && (
+                          <p id="kontakt-consent-hint" data-testid="kontakt-consent-hint" className="font-[var(--font-mono)] text-[12px] text-accent/70">
+                            Zaznacz zgodę RODO powyżej, aby wysłać zgłoszenie.
+                          </p>
+                        )}
                         <div className="relative px-8 py-2 inline-flex items-center w-fit">
                           <span className="absolute top-0 left-0 w-3 h-3 border-t border-l border-text/50" />
                           <span className="absolute top-0 right-0 w-3 h-3 border-t border-r border-text/50" />
                           <span className="absolute bottom-0 left-0 w-3 h-3 border-b border-l border-text/50" />
                           <span className="absolute bottom-0 right-0 w-3 h-3 border-b border-r border-text/50" />
-                          <button type="submit" disabled={!consent || sending} className="font-[var(--font-mono)] text-[13px] tracking-[1px] text-accent hover:text-white transition-colors duration-300 disabled:opacity-30 disabled:cursor-not-allowed">
+                          <button type="submit" disabled={!consent || sending} aria-describedby={!consent ? "kontakt-consent-hint" : undefined} className="font-[var(--font-mono)] text-[13px] tracking-[1px] text-accent hover:text-white transition-colors duration-300 disabled:opacity-30 disabled:cursor-not-allowed">
                             {sending ? "WYSYŁANIE..." : "WYŚLIJ ZGŁOSZENIE"}
                           </button>
                         </div>

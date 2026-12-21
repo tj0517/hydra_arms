@@ -206,7 +206,7 @@ export default function OrderConfirmationClient({ orderId, token }: { orderId: s
         {order.related_order && (
           <section className="border border-blue-500/25 bg-blue-500/5 px-6 py-4 flex items-center justify-between gap-4 flex-wrap">
             <div>
-              <p className="font-[var(--font-mono)] text-[10px] text-blue-300 tracking-[0.2em] uppercase mb-1">
+              <p className="font-[var(--font-mono)] text-[12px] text-blue-300 tracking-[0.2em] uppercase mb-1">
                 Zamówienie podzielone na dwie części
               </p>
               <p className="text-sm text-text-dim">
@@ -217,7 +217,7 @@ export default function OrderConfirmationClient({ orderId, token }: { orderId: s
             </div>
             <Link
               href={`/sklep/zamowienie/${order.related_order.id}`}
-              className="flex-shrink-0 border border-blue-400/40 px-4 py-2 font-[var(--font-mono)] text-[10px] text-blue-300 hover:border-blue-300 hover:text-white transition-colors tracking-widest"
+              className="flex-shrink-0 border border-blue-400/40 px-4 py-2 font-[var(--font-mono)] text-[12px] text-blue-300 hover:border-blue-300 hover:text-white transition-colors tracking-widest"
             >
               ZOBACZ #{order.related_order.id.slice(0, 8).toUpperCase()}
             </Link>
@@ -227,7 +227,7 @@ export default function OrderConfirmationClient({ orderId, token }: { orderId: s
         {/* Order details */}
         <section className="border border-white/10 divide-y divide-white/10">
           <div className="px-6 py-4">
-            <h2 className="font-[var(--font-mono)] text-[10px] text-text-dim tracking-[0.25em] uppercase">Produkty</h2>
+            <h2 className="font-[var(--font-mono)] text-[12px] text-text-dim tracking-[0.25em] uppercase">Produkty</h2>
           </div>
           {order.items.map((item, i) => {
             const imgUrl = item.product_snapshot?.images
@@ -245,7 +245,7 @@ export default function OrderConfirmationClient({ orderId, token }: { orderId: s
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="text-sm text-white leading-snug truncate">{item.product_snapshot?.name || 'Produkt'}</p>
-                  <p className="font-[var(--font-mono)] text-[10px] text-text-dim mt-0.5">
+                  <p className="font-[var(--font-mono)] text-[12px] text-text-dim mt-0.5">
                     {item.quantity} × {fmt(item.unit_price)} PLN
                   </p>
                 </div>
@@ -258,17 +258,17 @@ export default function OrderConfirmationClient({ orderId, token }: { orderId: s
           {methodLabel && order.shipping_cost !== null && (
             <div className="px-6 py-3 space-y-2" data-testid="confirmation-delivery">
               <div className="flex justify-between items-center">
-                <span className="font-[var(--font-mono)] text-[10px] text-text-dim tracking-widest uppercase">Produkty</span>
+                <span className="font-[var(--font-mono)] text-[12px] text-text-dim tracking-widest uppercase">Produkty</span>
                 <span className="font-[var(--font-mono)] text-sm text-white">{fmt(goods)} PLN</span>
               </div>
               <div className="flex justify-between items-center">
-                <span className="font-[var(--font-mono)] text-[10px] text-text-dim tracking-widest uppercase">Dostawa · {methodLabel}</span>
+                <span className="font-[var(--font-mono)] text-[12px] text-text-dim tracking-widest uppercase">Dostawa · {methodLabel}</span>
                 <span className="font-[var(--font-mono)] text-sm text-white">{fmt(order.shipping_cost)} PLN</span>
               </div>
             </div>
           )}
           <div className="px-6 py-4 flex justify-between items-center">
-            <span className="font-[var(--font-mono)] text-[10px] text-text-dim tracking-widest uppercase">Razem</span>
+            <span className="font-[var(--font-mono)] text-[12px] text-text-dim tracking-widest uppercase">Razem</span>
             <span className="font-[var(--font-mono)] text-xl text-accent" data-testid="confirmation-total">{fmt(order.total ?? 0)} PLN</span>
           </div>
         </section>
@@ -276,7 +276,7 @@ export default function OrderConfirmationClient({ orderId, token }: { orderId: s
         {/* Address / pickup notice */}
         {addr && order.fulfillment_route === 'pickup' ? (
           <section className="border border-blue-500/20 bg-blue-500/5 px-6 py-5 space-y-2">
-            <h2 className="font-[var(--font-mono)] text-[10px] text-blue-300 tracking-[0.25em] uppercase mb-3">Odbiór osobisty</h2>
+            <h2 className="font-[var(--font-mono)] text-[12px] text-blue-300 tracking-[0.25em] uppercase mb-3">Odbiór osobisty</h2>
             <p className="text-sm text-text-dim">
               Zamówienie przygotowane do odbioru osobistego w siedzibie HYDRA ARMS. Skontaktujemy się z Tobą w celu ustalenia terminu.
             </p>
@@ -290,7 +290,7 @@ export default function OrderConfirmationClient({ orderId, token }: { orderId: s
           <section className="border border-white/10 px-6 py-5 space-y-2">
             {order.delivery_point_id && (
               <div className="mb-4 space-y-1" data-testid="confirmation-locker">
-                <h2 className="font-[var(--font-mono)] text-[10px] text-text-dim tracking-[0.25em] uppercase mb-2">Paczkomat InPost</h2>
+                <h2 className="font-[var(--font-mono)] text-[12px] text-text-dim tracking-[0.25em] uppercase mb-2">Paczkomat InPost</h2>
                 <p className="text-sm text-white">{order.delivery_point_id}</p>
                 {(order.delivery_point_address || order.delivery_point_city) && (
                   <p className="text-sm text-text-dim">
@@ -299,7 +299,7 @@ export default function OrderConfirmationClient({ orderId, token }: { orderId: s
                 )}
               </div>
             )}
-            <h2 className="font-[var(--font-mono)] text-[10px] text-text-dim tracking-[0.25em] uppercase mb-3">Adres dostawy</h2>
+            <h2 className="font-[var(--font-mono)] text-[12px] text-text-dim tracking-[0.25em] uppercase mb-3">Adres dostawy</h2>
             <p className="text-sm text-white">{addr.firstName} {addr.lastName}</p>
             <p className="text-sm text-text-dim">{addr.street}</p>
             <p className="text-sm text-text-dim">{addr.zip} {addr.city}</p>
@@ -310,7 +310,7 @@ export default function OrderConfirmationClient({ orderId, token }: { orderId: s
 
         {/* Status */}
         <section className="border border-white/10 px-6 py-5">
-          <h2 className="font-[var(--font-mono)] text-[10px] text-text-dim tracking-[0.25em] uppercase mb-3">Status</h2>
+          <h2 className="font-[var(--font-mono)] text-[12px] text-text-dim tracking-[0.25em] uppercase mb-3">Status</h2>
           <div className="flex items-center gap-3">
             <span className={`w-2 h-2 rounded-full ${order.status === 'pending_payment' ? 'bg-yellow-500' : 'bg-accent'}`} />
             <span className="text-sm text-white capitalize">{{
