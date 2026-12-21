@@ -3,7 +3,7 @@ import { unstable_cache } from 'next/cache'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createPublicClient } from '@/lib/supabase/public'
 import { SHOP_CACHE_TAG } from './shopCache'
-import { resolveBlockProducts, type ProductBlockInput } from './productBlocks'
+import { resolveBlockProducts, type BlockCard, type ProductBlockInput } from './productBlocks'
 import {
   defaultSort,
   isDeliveryMode,
@@ -15,7 +15,7 @@ import {
   type ListingParams,
   type SortKey,
 } from '@/components/shop/listingFilters'
-import type { ShopListingResult, ShopProduct, ShopTreeResult } from '@/lib/supabase/types'
+import type { ShopListingResult, ShopTreeResult } from '@/lib/supabase/types'
 
 /**
  * /sklep listing computed in Postgres (HA-2.35): shop_listing() returns one page of
@@ -165,7 +165,7 @@ export const getShopTree = unstable_cache(
  * Products for one Sanity product picker block on /sklep (HA-2.36), cached per block
  * settings. The query logic lives in productBlocks.ts (pure, tested directly).
  */
-export function getBlockProducts(block: ProductBlockInput): Promise<ShopProduct[]> {
+export function getBlockProducts(block: ProductBlockInput): Promise<BlockCard[]> {
   const key = [block.selectionMode ?? 'best_sellers', String(block.limit ?? ''), (block.productIds ?? []).join(',')]
   return unstable_cache(
     async () => {

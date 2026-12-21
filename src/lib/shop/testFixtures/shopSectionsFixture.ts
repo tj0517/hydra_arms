@@ -68,7 +68,19 @@ const CATEGORIES: ShopSection = {
 }
 
 /** Fixture sets by name (request header `x-ha-shop-fixture`). Unknown name → null (Sanity as usual). */
+// HA-3.15: a Nowości block — the newest products with an image (the seed's variant group
+// 315001..315003 holds the highest ids), resolved from the local database like any block.
+const NEW_ARRIVALS: ShopSection = {
+  _key: 'ha315-new',
+  _type: 'shopProductPickerBlock',
+  heading: 'Nowości',
+  selectionMode: 'new_arrivals',
+  limit: 4,
+  layout: '4col',
+}
+
 export function shopSectionsFixture(name: string): ShopSection[] | null {
   if (name === 'hero-slider') return [SLIDER, CATEGORIES]
+  if (name === 'new-arrivals') return [NEW_ARRIVALS]
   return null
 }
