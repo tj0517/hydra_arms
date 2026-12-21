@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/client'
 import type { PaymentState } from '@/lib/p24/paymentState'
 import { ORDER_STATUS_COLORS, orderStatusLabel } from '@/lib/shop/orderStatus'
 import PayOrderButton from './PayOrderButton'
+import { pickupText, relatedOrderText } from '@/lib/shop/orderTexts'
 import { isShippingMethod, SHIPPING_METHOD_LABELS } from '@/lib/shop/shipping'
 
 interface OrderData {
@@ -196,13 +197,9 @@ export default function OrderConfirmationClient({
               <p className="font-mono text-[12px] text-blue-300 tracking-[0.2em] uppercase mb-1">
                 Zamówienie podzielone na dwie części
               </p>
-              <p className="text-sm text-text-dim">
-                {order.related_order.status === 'reservation'
-                  ? 'Rezerwacja przyjęta — umowa i zapłata w sklepie w Krakowie'
-                  : order.related_order.fulfillment_route === 'pickup'
-                  ? 'Pozostałe produkty czekają na odbiór osobisty w osobnym zamówieniu.'
-                  : 'Pozostałe produkty zostały wysłane kurierem w osobnym zamówieniu.'}
-              </p>
+              {relatedOrderText(order.related_order) && (
+                <p className="text-sm text-text-dim">{relatedOrderText(order.related_order)}</p>
+              )}
               <p className="text-sm text-white mt-1" data-testid="related-order-status">
                 Status: {orderStatusLabel(order.related_order.status, order.related_order.is_reservation)}
               </p>
@@ -269,9 +266,7 @@ export default function OrderConfirmationClient({
         {addr && order.fulfillment_route === 'pickup' ? (
           <section className="border border-blue-500/20 bg-blue-500/5 px-6 py-5 space-y-2">
             <h2 className="font-mono text-[12px] text-blue-300 tracking-[0.25em] uppercase mb-3">Odbiór osobisty</h2>
-            <p className="text-sm text-text-dim">
-              Zamówienie przygotowane do odbioru osobistego w siedzibie HYDRA ARMS. Skontaktujemy się z Tobą w celu ustalenia terminu.
-            </p>
+            {pickupText(order) && <p className="text-sm text-text-dim">{pickupText(order)}</p>}
             <div className="mt-2 space-y-1">
               <p className="text-sm text-white">{addr.firstName} {addr.lastName}</p>
               {addr.email && <p className="text-sm text-text-dim">{addr.email}</p>}

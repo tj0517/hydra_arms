@@ -100,3 +100,7 @@ Uzgodnione z tj 2026-12-21 (druga tura, zastępuje pierwszą). Wygląd: istniej�
 - 2026-12-21 tj: blokada rezerwacji bez przerwy, także po wysłaniu do BaseLinkera, do pobrania świeżego stanu (odrzucone: jak przy opłaconych)
 - 2026-12-21 tj: strona produktu i sprawdzenie koszyka odejmują zajęte sztuki w tym zadaniu (deferred 2026-10-24, 2026-10-25)
 - 2026-12-21 tj: ramka „Płatność” w kasie dostaje nowy tekst przy rezerwacji i przy koszyku podzielonym
+- 2026-12-21 tj (review, runda 1): „Widziałem, jest OK” — wygląd zostaje, razem z linią „Status: …” przy zamówieniu podzielonym
+- 2026-12-21 tj: rat w P24 nie będzie, `P24_CHANNEL` zostaje 12547
+- 2026-12-21 tj: tekst o części wysyłkowej zależy od jej statusu — czeka na płatność / opłacone: „Pozostałe produkty wyślemy kurierem w osobnym zamówieniu.”; wysłane / dostarczone: dotychczasowy; anulowane: bez zdania
+- 2026-12-21 tj: ramka odbioru rezerwacji — „Towar czeka na Ciebie w siedzibie HYDRA ARMS. Skontaktujemy się z Tobą w celu ustalenia terminu.”; po odbiorze lub anulowaniu ramka bez tego tekstu; inne odbiory bez zmian

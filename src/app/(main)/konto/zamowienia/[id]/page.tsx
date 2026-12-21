@@ -3,6 +3,7 @@ import { redirect, notFound } from 'next/navigation'
 import Link from 'next/link'
 import { ORDER_STATUS_COLORS, orderStatusLabel } from '@/lib/shop/orderStatus'
 import PayOrderButton from '@/components/shop/PayOrderButton'
+import { pickupText, relatedOrderText } from '@/lib/shop/orderTexts'
 import { getSiblingSessionId } from '@/lib/shop/orderSession'
 
 const fmt = (n: number) =>
@@ -79,13 +80,9 @@ export default async function OrderDetailPage({
               <p className="font-mono text-[12px] text-blue-300 tracking-[0.2em] uppercase mb-1">
                 Zamówienie podzielone na dwie części
               </p>
-              <p className="text-sm text-text-dim">
-                {relatedOrder.status === 'reservation'
-                  ? 'Rezerwacja przyjęta — umowa i zapłata w sklepie w Krakowie'
-                  : relatedOrder.fulfillment_route === 'pickup'
-                  ? 'Pozostałe produkty czekają na odbiór osobisty w osobnym zamówieniu.'
-                  : 'Pozostałe produkty zostały wysłane kurierem w osobnym zamówieniu.'}
-              </p>
+              {relatedOrderText(relatedOrder) && (
+                <p className="text-sm text-text-dim">{relatedOrderText(relatedOrder)}</p>
+              )}
               <p className="text-sm text-white mt-1" data-testid="related-order-status">
                 Status: {orderStatusLabel(relatedOrder.status, relatedOrder.is_reservation)}
               </p>
@@ -258,9 +255,7 @@ export default async function OrderDetailPage({
         {addr && order.fulfillment_route === 'pickup' ? (
           <section className="border border-blue-500/20 bg-blue-500/5 px-6 py-5 space-y-2">
             <h2 className="font-mono text-[12px] text-blue-300 tracking-[0.25em] uppercase mb-3">Odbiór osobisty</h2>
-            <p className="text-sm text-text-dim">
-              Zamówienie przygotowane do odbioru osobistego w siedzibie HYDRA ARMS. Skontaktujemy się z Tobą w celu ustalenia terminu.
-            </p>
+            {pickupText(order) && <p className="text-sm text-text-dim">{pickupText(order)}</p>}
             <div className="mt-2 space-y-1">
               <p className="text-sm text-white">{addr.firstName} {addr.lastName}</p>
               {addr.email && <p className="text-sm text-text-dim">{addr.email}</p>}
