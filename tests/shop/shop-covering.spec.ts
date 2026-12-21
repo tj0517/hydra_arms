@@ -51,7 +51,15 @@ async function open(page: Page, path: string, width: number, height: number, ban
   if (path === '/sklep/zamowienie') await page.getByTestId('place-order').waitFor({ timeout: 30_000 })
   else await page.getByTestId('product-card').first().waitFor({ timeout: 30_000 })
   await page.addStyleTag({ content: 'nextjs-portal { display: none !important; }' }).catch(() => null)
-  await page.waitForTimeout(800) // images and entrance animations settle the page height
+  // Measure a settled page: web fonts in, then the page height unchanged for half a second
+  // (images, entrance animations and the listing itself still move things right after load).
+  await page.evaluate(() => document.fonts.ready.then(() => undefined))
+  let pageHeight = -1
+  await expect.poll(async () => {
+    const before = pageHeight
+    pageHeight = await page.evaluate(() => document.documentElement.scrollHeight)
+    return pageHeight === before
+  }, { intervals: [500], timeout: 20_000 }).toBe(true)
 }
 
 /**
@@ -74,6 +82,16 @@ const scan = (page: Page) => page.evaluate(async () => {
     // Links are measured by the text inside them: a whole product card is one link, taller
     // than a short phone screen, so it can never be on screen in one piece.
     (el.matches('button, input, select, textarea') || (el.children.length === 0 && (el.textContent ?? '').trim() !== '')))
+  // Not drawn at all (opacity 0 or hidden, on the element or above it) — e.g. the hero's
+  // crosshair with „X:0000 Y:0000”, shown only under a mouse pointer.
+  const transparent = (el: Element) => {
+    for (let n: Element | null = el; n && n !== document.body; n = n.parentElement) {
+      const style = getComputedStyle(n)
+      if (Number(style.opacity) === 0 || style.visibility === 'hidden') return true
+    }
+    return false
+  }
+  const transparentAtStart = new Set(all.filter(transparent))
   const left = new Set(all)
   const max = document.documentElement.scrollHeight
   for (let y = 0; y <= max; y += 40) {
@@ -88,10 +106,15 @@ const scan = (page: Page) => page.evaluate(async () => {
       if (inView && !covered) left.delete(el)
     }
   }
+  // Product cards fade in when first scrolled to and are drawn by now. What was transparent
+  // before the scroll and still is after it was never shown, so nothing covered it.
+  const neverShown = [...left].filter(el => transparentAtStart.has(el) && transparent(el))
+  for (const el of neverShown) left.delete(el)
   const describe = (el: Element) => `${el.tagName} "${(el.textContent ?? (el as HTMLInputElement).value ?? '').trim().slice(0, 50)}"`
   const footerLeaves = all.filter(el => el.closest('footer'))
   return {
     checked: all.length,
+    neverShown: neverShown.map(describe),
     neverClear: [...left].map(describe),
     names: all.filter(el => el.matches('[data-testid="product-card"] h3, [data-testid="product-card"] h3 *, [data-testid="checkout-line-name"]')).length,
     lastFooterLine: footerLeaves.length ? describe(footerLeaves[footerLeaves.length - 1]) : null,
@@ -108,7 +131,9 @@ test.describe('HA-3.16 — nothing is left under the banner or „Koszyk”', ()
         await open(page, path, width, height)
         const result = await scan(page)
         console.log(`[covering] ${width}x${height} ${name.padEnd(8)} checked=${String(result.checked).padStart(3)} names=${String(result.names).padStart(2)} ` +
-          `never-clear=${result.neverClear.length} banner=${result.banner}px koszyk=${result.cart}px last-footer-line=${result.lastFooterLine}`)
+          `never-clear=${result.neverClear.length} banner=${result.banner}px koszyk=${result.cart}px last-footer-line=${result.lastFooterLine}` +
+          (result.neverClear.length ? ` → ${result.neverClear.join(' | ')}` : '') +
+          (result.neverShown.length ? ` (never drawn, not counted: ${result.neverShown.join(' | ')})` : ''))
         expect(result.checked, `${name}: something was measured`).toBeGreaterThan(20)
         expect(result.names, `${name}: product names were measured`).toBeGreaterThan(0)
         expect(result.lastFooterLine, `${name}: the footer was measured`).not.toBeNull()
