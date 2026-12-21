@@ -26,7 +26,7 @@ import {
 /** Metadata count "(12)" — mono is allowed here (number, not a label). */
 function Count({ value }: { value: number }) {
   return (
-    <span className="font-[var(--font-mono)] text-[12px] text-text-dim/60 tabular-nums">({value})</span>
+    <span className="font-mono text-[12px] text-text-dim/60 tabular-nums">({value})</span>
   );
 }
 
@@ -108,11 +108,11 @@ function AccordionSection({
         className="w-full flex items-center justify-between gap-3 py-3.5 text-left group"
       >
         <span className="flex items-center gap-2">
-          <span className="font-[var(--font-mono)] text-[12px] tracking-[0.2em] uppercase text-text-dim group-hover:text-text transition-colors">
+          <span className="font-mono text-[12px] tracking-[0.2em] uppercase text-text-dim group-hover:text-text transition-colors">
             {title}
           </span>
           {activeCount > 0 && (
-            <span className="font-[var(--font-mono)] text-[12px] text-accent tabular-nums">({activeCount})</span>
+            <span className="font-mono text-[12px] text-accent tabular-nums">({activeCount})</span>
           )}
         </span>
         <ChevronIcon open={open} className="text-text-dim" />
@@ -556,7 +556,7 @@ export default function FiltersSidebar({
             onClick={() => setCategoriesOpen(o => !o)}
             className="w-full flex items-center justify-between gap-3 pb-3 text-left group"
           >
-            <span className="font-[var(--font-mono)] text-[12px] tracking-[0.25em] uppercase text-text-dim group-hover:text-text transition-colors">
+            <span className="font-mono text-[12px] tracking-[0.25em] uppercase text-text-dim group-hover:text-text transition-colors">
               Kategorie
             </span>
             <span className="flex items-center gap-2 min-w-0">
@@ -583,9 +583,9 @@ export default function FiltersSidebar({
       <section aria-labelledby="sidebar-filters-heading">
         <div className="flex items-center justify-between pb-3 border-b border-white/10">
           <h2 id="sidebar-filters-heading" className="flex items-center gap-2">
-            <span className="font-[var(--font-mono)] text-[12px] tracking-[0.25em] uppercase text-text-dim">Filtry</span>
+            <span className="font-mono text-[12px] tracking-[0.25em] uppercase text-text-dim">Filtry</span>
             {activeFilterCount > 0 && (
-              <span className="font-[var(--font-mono)] text-[12px] text-accent tabular-nums">({activeFilterCount})</span>
+              <span className="font-mono text-[12px] text-accent tabular-nums">({activeFilterCount})</span>
             )}
           </h2>
           {activeFilterCount > 0 && (

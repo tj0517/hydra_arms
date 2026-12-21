@@ -389,7 +389,7 @@ export default function HomePageClient({
               </svg>
               <span
                 ref={coordDisplayRef}
-                className="absolute bottom-[8px] left-[10px] font-[var(--font-mono)] text-[12px] text-accent/60 tracking-[0.1em]"
+                className="absolute bottom-[8px] left-[10px] font-mono text-[12px] text-accent/60 tracking-[0.1em]"
               >
                 X:0000  Y:0000
               </span>
@@ -423,18 +423,18 @@ export default function HomePageClient({
 
         {/* HUD + bottom content */}
         <div className="absolute inset-0 z-[10] pointer-events-none">
-          <div className="absolute top-[100px] left-16 font-[var(--font-mono)] text-[12px] text-accent leading-[2.2] opacity-60 hidden md:block">
+          <div className="absolute top-[100px] left-16 font-mono text-[12px] text-accent leading-[2.2] opacity-60 hidden md:block">
             <div>{'// PL-2026'}</div>
             <div>{'// KRAKÓW, PL'}</div>
           </div>
-          <div className="absolute top-[100px] right-16 font-[var(--font-mono)] text-[12px] text-accent text-right leading-[2.2] opacity-60 hidden md:block">
+          <div className="absolute top-[100px] right-16 font-mono text-[12px] text-accent text-right leading-[2.2] opacity-60 hidden md:block">
             <div ref={coordLatRef}>[ 050°04&apos;00&quot;N ]</div>
             <div ref={coordLngRef}>[ 019°57&apos;00&quot;E ]</div>
             <div>[ BEZ // OBR ]</div>
           </div>
 
           <div className="absolute bottom-8 left-8 right-8 md:bottom-16 md:left-16 md:right-16 pointer-events-auto">
-            <span className="font-[var(--font-mono)] text-[14px] text-accent tracking-[1.12px] uppercase mb-4 md:mb-6 block">
+            <span className="font-mono text-[14px] text-accent tracking-[1.12px] uppercase mb-4 md:mb-6 block">
               {hudLabel}
             </span>
             <div>
@@ -658,7 +658,7 @@ export default function HomePageClient({
                 HYDRA ARMS SP. Z O.O.
               </h3>
 
-              <div className="font-[var(--font-mono)] text-[16px] tracking-[0.8px] leading-[24px] text-text-dim space-y-0">
+              <div className="font-mono text-[16px] tracking-[0.8px] leading-[24px] text-text-dim space-y-0">
                 <p>[<span className="text-accent">→</span>]  ul. Gdańska 22</p>
                 <p>[<span className="text-accent">→</span>]  31-411 Kraków, Polska</p>
                 <p>[<span className="text-accent">→</span>]  50°04&apos;33&quot;N  019°56&apos;39&quot;E</p>
@@ -681,7 +681,7 @@ export default function HomePageClient({
       {/* Map mobile info — shown only on mobile */}
       <div className="block md:hidden border-b border-white/[0.08] px-8 py-6">
         <h3 className="text-text-dim text-[18px] font-medium mb-3">HYDRA ARMS SP. Z O.O.</h3>
-        <div className="font-[var(--font-mono)] text-[13px] tracking-[0.5px] leading-[2] text-text-dim">
+        <div className="font-mono text-[13px] tracking-[0.5px] leading-[2] text-text-dim">
           <p>[<span className="text-accent">→</span>] ul. Gdańska 22, 31-411 Kraków</p>
           <p>[<span className="text-accent">→</span>] 50°04&apos;33&quot;N  019°56&apos;39&quot;E</p>
         </div>
@@ -694,7 +694,7 @@ export default function HomePageClient({
             href="https://maps.google.com/?q=50.0758,19.9441"
             target="_blank"
             rel="noopener noreferrer"
-            className="font-[var(--font-mono)] text-[13px] text-accent tracking-[0.5px] hover:text-white transition-colors duration-300"
+            className="font-mono text-[13px] text-accent tracking-[0.5px] hover:text-white transition-colors duration-300"
           >
             Wyznacz Trasę →
           </a>
@@ -754,7 +754,7 @@ export default function HomePageClient({
                 <span className="w-2.5 h-2.5 rounded-full bg-accent/20" />
                 <span className="w-2.5 h-2.5 rounded-full bg-accent/20" />
               </div>
-              <span className="font-[var(--font-mono)] text-[12px] text-accent/50 tracking-[0.15em] uppercase">
+              <span className="font-mono text-[12px] text-accent/50 tracking-[0.15em] uppercase">
                 hydra-arms@terminal:~/kontakt
               </span>
             </div>
@@ -762,7 +762,7 @@ export default function HomePageClient({
             {/* Terminal body */}
             <div className="relative z-[2] p-6 md:p-8">
               {/* Boot-up header */}
-              <div className="font-[var(--font-mono)] text-[12px] text-accent/40 leading-[1.8] mb-6">
+              <div className="font-mono text-[12px] text-accent/40 leading-[1.8] mb-6">
                 <div>HYDRA ARMS — BEZPIECZNY KANAŁ ŁĄCZNOŚCI v2.4.1</div>
                 <div>Inicjalizacja szyfrowanego kanału... <span className="text-accent/70">OK</span></div>
                 <div>Połączenie nawiązane. Oczekiwanie na dane wejściowe.</div>
@@ -772,10 +772,10 @@ export default function HomePageClient({
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 {/* Left — contact info as terminal output */}
                 <div>
-                  <div className="font-[var(--font-mono)] text-[12px] text-accent/50 mb-4">
+                  <div className="font-mono text-[12px] text-accent/50 mb-4">
                     $ cat /etc/hydra/contact.conf
                   </div>
-                  <div className="font-[var(--font-mono)] text-[13px] leading-[2.2] space-y-0">
+                  <div className="font-mono text-[13px] leading-[2.2] space-y-0">
                     <p className="text-text-dim">
                       <span className="text-accent/50">R&D</span>{" "}
                       <span className="text-accent">{emails.rd}</span>
@@ -795,10 +795,10 @@ export default function HomePageClient({
                   </div>
 
                   <div className="hidden md:block">
-                    <div className="font-[var(--font-mono)] text-[12px] text-accent/50 mt-6 mb-3">
+                    <div className="font-mono text-[12px] text-accent/50 mt-6 mb-3">
                       $ hydra --status
                     </div>
-                    <div className="font-[var(--font-mono)] text-[12px] text-accent/30 leading-[2]">
+                    <div className="font-mono text-[12px] text-accent/30 leading-[2]">
                       <div>SZYFROWANIE: <span className="text-accent/60">AES-256</span></div>
                       <div>PROTOKÓŁ:    <span className="text-accent/60">TLS 1.3</span></div>
                       <div>STATUS:      <span className="text-accent">AKTYWNY</span> <span className="terminal-blink">█</span></div>
@@ -808,80 +808,80 @@ export default function HomePageClient({
 
                 {/* Right — form as terminal input */}
                 <div className="md:border-l border-accent/10 md:pl-8">
-                  <div className="font-[var(--font-mono)] text-[12px] text-accent/50 mb-4">
+                  <div className="font-mono text-[12px] text-accent/50 mb-4">
                     $ hydra --wyslij-wiadomosc
                   </div>
                   <form className="space-y-4">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
-                        <label htmlFor="home-contact-first-name" className="block font-[var(--font-mono)] text-[12px] tracking-[0.15em] text-accent/70 mb-1.5">IMIĘ</label>
+                        <label htmlFor="home-contact-first-name" className="block font-mono text-[12px] tracking-[0.15em] text-accent/70 mb-1.5">IMIĘ</label>
                         <div className="flex items-center gap-2">
-                          <span aria-hidden="true" className="font-[var(--font-mono)] text-[13px] text-accent/50 shrink-0">&gt;</span>
+                          <span aria-hidden="true" className="font-mono text-[13px] text-accent/50 shrink-0">&gt;</span>
                           <input id="home-contact-first-name"
                             type="text"
-                            className="w-full bg-transparent text-accent font-[var(--font-mono)] text-[13px] tracking-[0.5px] focus:outline-none caret-accent"
+                            className="w-full bg-transparent text-accent font-mono text-[13px] tracking-[0.5px] focus:outline-none caret-accent"
                           />
                         </div>
                       </div>
                       <div>
-                        <label htmlFor="home-contact-last-name" className="block font-[var(--font-mono)] text-[12px] tracking-[0.15em] text-accent/70 mb-1.5">NAZWISKO</label>
+                        <label htmlFor="home-contact-last-name" className="block font-mono text-[12px] tracking-[0.15em] text-accent/70 mb-1.5">NAZWISKO</label>
                         <div className="flex items-center gap-2">
-                          <span aria-hidden="true" className="font-[var(--font-mono)] text-[13px] text-accent/50 shrink-0">&gt;</span>
+                          <span aria-hidden="true" className="font-mono text-[13px] text-accent/50 shrink-0">&gt;</span>
                           <input id="home-contact-last-name"
                             type="text"
-                            className="w-full bg-transparent text-accent font-[var(--font-mono)] text-[13px] tracking-[0.5px] focus:outline-none caret-accent"
+                            className="w-full bg-transparent text-accent font-mono text-[13px] tracking-[0.5px] focus:outline-none caret-accent"
                           />
                         </div>
                       </div>
                     </div>
                     <div className="border-t border-accent/5" />
                     <div>
-                      <label htmlFor="home-contact-email" className="block font-[var(--font-mono)] text-[12px] tracking-[0.15em] text-accent/70 mb-1.5">EMAIL</label>
+                      <label htmlFor="home-contact-email" className="block font-mono text-[12px] tracking-[0.15em] text-accent/70 mb-1.5">EMAIL</label>
                       <div className="flex items-center gap-2">
-                        <span aria-hidden="true" className="font-[var(--font-mono)] text-[13px] text-accent/50 shrink-0">&gt;</span>
+                        <span aria-hidden="true" className="font-mono text-[13px] text-accent/50 shrink-0">&gt;</span>
                         <input id="home-contact-email"
                           type="email"
-                          className="w-full bg-transparent text-accent font-[var(--font-mono)] text-[13px] tracking-[0.5px] focus:outline-none caret-accent"
+                          className="w-full bg-transparent text-accent font-mono text-[13px] tracking-[0.5px] focus:outline-none caret-accent"
                         />
                       </div>
                     </div>
                     <div className="border-t border-accent/5" />
                     <div>
-                      <label htmlFor="home-contact-company" className="block font-[var(--font-mono)] text-[12px] tracking-[0.15em] text-accent/70 mb-1.5">FIRMA / INSTYTUCJA (opcjonalne)</label>
+                      <label htmlFor="home-contact-company" className="block font-mono text-[12px] tracking-[0.15em] text-accent/70 mb-1.5">FIRMA / INSTYTUCJA (opcjonalne)</label>
                       <div className="flex items-center gap-2">
-                        <span aria-hidden="true" className="font-[var(--font-mono)] text-[13px] text-accent/50 shrink-0">&gt;</span>
+                        <span aria-hidden="true" className="font-mono text-[13px] text-accent/50 shrink-0">&gt;</span>
                         <input id="home-contact-company"
                           type="text"
-                          className="w-full bg-transparent text-accent font-[var(--font-mono)] text-[13px] tracking-[0.5px] focus:outline-none caret-accent"
+                          className="w-full bg-transparent text-accent font-mono text-[13px] tracking-[0.5px] focus:outline-none caret-accent"
                         />
                       </div>
                     </div>
                     <div className="border-t border-accent/5" />
                     <div>
-                      <label htmlFor="home-contact-subject" className="block font-[var(--font-mono)] text-[12px] tracking-[0.15em] text-accent/70 mb-1.5">TYTUŁ</label>
+                      <label htmlFor="home-contact-subject" className="block font-mono text-[12px] tracking-[0.15em] text-accent/70 mb-1.5">TYTUŁ</label>
                       <div className="flex items-center gap-2">
-                        <span aria-hidden="true" className="font-[var(--font-mono)] text-[13px] text-accent/50 shrink-0">&gt;</span>
+                        <span aria-hidden="true" className="font-mono text-[13px] text-accent/50 shrink-0">&gt;</span>
                         <input id="home-contact-subject"
                           type="text"
-                          className="w-full bg-transparent text-accent font-[var(--font-mono)] text-[13px] tracking-[0.5px] focus:outline-none caret-accent"
+                          className="w-full bg-transparent text-accent font-mono text-[13px] tracking-[0.5px] focus:outline-none caret-accent"
                         />
                       </div>
                     </div>
                     <div className="border-t border-accent/5" />
                     <div>
-                      <label htmlFor="home-contact-message" className="block font-[var(--font-mono)] text-[12px] tracking-[0.15em] text-accent/70 mb-1.5">TREŚĆ WIADOMOŚCI</label>
+                      <label htmlFor="home-contact-message" className="block font-mono text-[12px] tracking-[0.15em] text-accent/70 mb-1.5">TREŚĆ WIADOMOŚCI</label>
                       <div className="flex items-start gap-2">
-                        <span aria-hidden="true" className="font-[var(--font-mono)] text-[13px] text-accent/50 shrink-0 pt-0.5">&gt;</span>
+                        <span aria-hidden="true" className="font-mono text-[13px] text-accent/50 shrink-0 pt-0.5">&gt;</span>
                         <textarea id="home-contact-message"
                           rows={4}
-                          className="w-full bg-transparent text-accent font-[var(--font-mono)] text-[13px] tracking-[0.5px] focus:outline-none resize-none caret-accent"
+                          className="w-full bg-transparent text-accent font-mono text-[13px] tracking-[0.5px] focus:outline-none resize-none caret-accent"
                         />
                       </div>
                     </div>
                     <div className="border-t border-accent/5" />
                     {/* ─── Newsletter opt-in ─── */}
                     <div className="border border-accent/10 bg-accent/[0.02] p-4 space-y-3">
-                      <div className="font-[var(--font-mono)] text-[12px] text-accent/40 tracking-[0.2em]">
+                      <div className="font-mono text-[12px] text-accent/40 tracking-[0.2em]">
                         {'// SUBSKRYBUJ — KANAŁ INFORMACYJNY'}
                       </div>
                       <div className="flex flex-wrap gap-x-5 gap-y-2">
@@ -894,7 +894,7 @@ export default function HomePageClient({
                                 <span className={`absolute inset-0 border transition-colors duration-150 ${on ? "border-accent" : "border-white/20 group-hover:border-accent/40"}`} />
                                 {on && <span className="absolute inset-[2px] bg-accent" />}
                               </span>
-                              <span className={`font-[var(--font-mono)] text-[12px] tracking-[0.1em] transition-colors duration-150 ${on ? "text-accent" : "text-text-dim group-hover:text-white/60"}`}>
+                              <span className={`font-mono text-[12px] tracking-[0.1em] transition-colors duration-150 ${on ? "text-accent" : "text-text-dim group-hover:text-white/60"}`}>
                                 {seg.label}
                               </span>
                             </label>
@@ -908,7 +908,7 @@ export default function HomePageClient({
                         <span className="absolute inset-0 border border-accent/50 peer-checked:border-accent transition-colors duration-150" />
                         <span className="absolute inset-[3px] bg-accent scale-0 peer-checked:scale-100 transition-transform duration-150" />
                       </label>
-                      <span className="font-[var(--font-mono)] text-[12px] text-accent/70 leading-[1.6]">
+                      <span className="font-mono text-[12px] text-accent/70 leading-[1.6]">
                         Wyrażam zgodę na przetwarzanie danych przez HYDRA ARMS
                         w celu inicjacji procedury kontaktowej. Akceptuję{" "}
                         <Link href="/polityka-prywatnosci" className="text-accent/60 hover:text-accent transition-colors">
@@ -924,7 +924,7 @@ export default function HomePageClient({
                         <span className="absolute bottom-0 right-0 w-3 h-3 border-b border-r border-text/50" />
                         <button
                           type="submit"
-                          className="font-[var(--font-mono)] text-[13px] tracking-[1px] text-accent hover:text-white transition-colors duration-300"
+                          className="font-mono text-[13px] tracking-[1px] text-accent hover:text-white transition-colors duration-300"
                         >
                           WYŚLIJ
                         </button>

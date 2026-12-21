@@ -52,7 +52,7 @@ export default function PostDetailClient({ post, backHref, backLabel, video, oth
       <div className="flex flex-wrap items-center gap-3 pt-8 pb-6 border-b border-white/10 px-[clamp(32px,5vw,64px)]">
           <Link
             href={backHref}
-            className="font-[var(--font-mono)] text-[12px] uppercase tracking-widest text-text-dim hover:text-accent transition-colors"
+            className="font-mono text-[12px] uppercase tracking-widest text-text-dim hover:text-accent transition-colors"
           >
             ← {backLabel}
           </Link>
@@ -61,7 +61,7 @@ export default function PostDetailClient({ post, backHref, backLabel, video, oth
               {post.tags.map((tag) => (
                 <span
                   key={tag}
-                  className="font-[var(--font-mono)] text-[12px] uppercase tracking-widest text-accent border border-accent/30 px-2 py-0.5"
+                  className="font-mono text-[12px] uppercase tracking-widest text-accent border border-accent/30 px-2 py-0.5"
                 >
                   {tag}
                 </span>
@@ -76,7 +76,7 @@ export default function PostDetailClient({ post, backHref, backLabel, video, oth
           {post.body && post.body.length > 0 ? (
             <PostBodyRenderer body={post.body} />
           ) : (
-            <p className="text-text-dim font-[var(--font-mono)] text-xs uppercase tracking-widest">
+            <p className="text-text-dim font-mono text-xs uppercase tracking-widest">
               Brak treści
             </p>
           )}
@@ -86,7 +86,7 @@ export default function PostDetailClient({ post, backHref, backLabel, video, oth
       {/* Other posts */}
       {otherPosts && otherPosts.length > 0 && (
         <section className="border-t border-white/10 px-[clamp(32px,5vw,64px)] pb-24 pt-12">
-          <p className="font-[var(--font-mono)] text-[12px] uppercase tracking-widest text-accent mb-6">
+          <p className="font-mono text-[12px] uppercase tracking-widest text-accent mb-6">
             Inne {backLabel.toLowerCase()}
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-px">

@@ -56,7 +56,7 @@ function ScrambleNavLink({ href, label, active }: { href: string; label: string;
     <li>
       <Link
         href={href}
-        className={`draw-line-hover font-[var(--font-mono)] text-xs uppercase tracking-[0.15em] relative transition-colors duration-300 ${
+        className={`draw-line-hover font-mono text-xs uppercase tracking-[0.15em] relative transition-colors duration-300 ${
           active ? "text-accent" : "text-text-dim hover:text-white"
         }`}
         onMouseEnter={scramble}
@@ -73,7 +73,7 @@ function ScrambleButton({ href, label }: { href: string; label: string }) {
   return (
     <Link
       href={href}
-      className="draw-line-hover font-[var(--font-mono)] text-xs uppercase tracking-[0.15em] transition-colors duration-300 hover:text-white"
+      className="draw-line-hover font-mono text-xs uppercase tracking-[0.15em] transition-colors duration-300 hover:text-white"
       onMouseEnter={scramble}
       onMouseLeave={reset}
     >
@@ -154,7 +154,7 @@ export default function Nav({ navLinks, logo }: { navLinks?: { href: string; lab
                 <li>
                   <Link
                     href="/konto"
-                    className="font-[var(--font-mono)] text-xs uppercase tracking-[0.15em] text-text-dim hover:text-white transition-colors duration-300"
+                    className="font-mono text-xs uppercase tracking-[0.15em] text-text-dim hover:text-white transition-colors duration-300"
                   >
                     <span className="text-text-dim">[</span>{' '}
                     <span className="text-accent">Konto</span>{' '}
@@ -166,7 +166,7 @@ export default function Nav({ navLinks, logo }: { navLinks?: { href: string; lab
                   <li>
                     <Link
                       href="/konto/login"
-                      className="font-[var(--font-mono)] text-xs uppercase tracking-[0.15em] text-text-dim hover:text-white transition-colors duration-300"
+                      className="font-mono text-xs uppercase tracking-[0.15em] text-text-dim hover:text-white transition-colors duration-300"
                     >
                       <span className="text-text-dim">[</span>{' '}
                       <span className="text-accent">Zaloguj</span>{' '}
@@ -176,7 +176,7 @@ export default function Nav({ navLinks, logo }: { navLinks?: { href: string; lab
                   <li>
                     <Link
                       href="/konto/rejestracja"
-                      className="font-[var(--font-mono)] text-xs uppercase tracking-[0.15em] text-text-dim hover:text-white transition-colors duration-300"
+                      className="font-mono text-xs uppercase tracking-[0.15em] text-text-dim hover:text-white transition-colors duration-300"
                     >
                       <span className="text-text-dim">[</span>{' '}
                       <span className="text-accent">Zarejestruj</span>{' '}
@@ -233,7 +233,7 @@ export default function Nav({ navLinks, logo }: { navLinks?: { href: string; lab
           <Link
             key={link.href}
             href={link.href}
-            className={`font-[var(--font-mono)] text-2xl uppercase tracking-[0.2em] transition-colors duration-300 ${
+            className={`font-mono text-2xl uppercase tracking-[0.2em] transition-colors duration-300 ${
               pathname === link.href ? "text-accent" : "text-text-dim hover:text-white"
             }`}
           >
@@ -242,7 +242,7 @@ export default function Nav({ navLinks, logo }: { navLinks?: { href: string; lab
         ))}
         <Link
           href="/sklep"
-          className="font-[var(--font-mono)] text-2xl uppercase tracking-[0.2em] transition-colors duration-300 text-text-dim hover:text-white"
+          className="font-mono text-2xl uppercase tracking-[0.2em] transition-colors duration-300 text-text-dim hover:text-white"
         >
           <span className="text-text-dim">[</span> <span className="text-accent">Sklep</span> <span className="text-text-dim">]</span>
         </Link>
@@ -250,7 +250,7 @@ export default function Nav({ navLinks, logo }: { navLinks?: { href: string; lab
           loggedIn ? (
             <Link
               href="/konto"
-              className="font-[var(--font-mono)] text-2xl uppercase tracking-[0.2em] transition-colors duration-300 text-text-dim hover:text-white"
+              className="font-mono text-2xl uppercase tracking-[0.2em] transition-colors duration-300 text-text-dim hover:text-white"
             >
               <span className="text-text-dim">[</span> <span className="text-accent">Konto</span> <span className="text-text-dim">]</span>
             </Link>
@@ -258,13 +258,13 @@ export default function Nav({ navLinks, logo }: { navLinks?: { href: string; lab
             <>
               <Link
                 href="/konto/login"
-                className="font-[var(--font-mono)] text-2xl uppercase tracking-[0.2em] transition-colors duration-300 text-text-dim hover:text-white"
+                className="font-mono text-2xl uppercase tracking-[0.2em] transition-colors duration-300 text-text-dim hover:text-white"
               >
                 <span className="text-text-dim">[</span> <span className="text-accent">Zaloguj</span> <span className="text-text-dim">]</span>
               </Link>
               <Link
                 href="/konto/rejestracja"
-                className="font-[var(--font-mono)] text-2xl uppercase tracking-[0.2em] transition-colors duration-300 text-text-dim hover:text-white"
+                className="font-mono text-2xl uppercase tracking-[0.2em] transition-colors duration-300 text-text-dim hover:text-white"
               >
                 <span className="text-text-dim">[</span> <span className="text-accent">Zarejestruj</span> <span className="text-text-dim">]</span>
               </Link>

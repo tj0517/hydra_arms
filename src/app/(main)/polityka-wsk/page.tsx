@@ -13,7 +13,7 @@ export default function PolitykWskPage() {
       />
 
       <section className="px-[clamp(32px,5vw,64px)] py-20 max-w-4xl mx-auto">
-        <div className="font-[var(--font-mono)] text-xs text-accent uppercase tracking-[0.25em] mb-8">
+        <div className="font-mono text-xs text-accent uppercase tracking-[0.25em] mb-8">
           Wewnętrzny System Kontroli · Obrót Strategiczny
         </div>
 
@@ -25,7 +25,7 @@ export default function PolitykWskPage() {
           </p>
 
           <div>
-            <h2 className="font-[var(--font-mono)] text-white text-xs uppercase tracking-[0.2em] mb-3">
+            <h2 className="font-mono text-white text-xs uppercase tracking-[0.2em] mb-3">
               Nadzór i wdrożenie
             </h2>
             <p>
@@ -38,7 +38,7 @@ export default function PolitykWskPage() {
           </div>
 
           <div>
-            <h2 className="font-[var(--font-mono)] text-white text-xs uppercase tracking-[0.2em] mb-3">
+            <h2 className="font-mono text-white text-xs uppercase tracking-[0.2em] mb-3">
               Reżimy kontrolne i zezwolenia eksportowe
             </h2>
             <p>
@@ -56,7 +56,7 @@ export default function PolitykWskPage() {
           </div>
 
           <div>
-            <h2 className="font-[var(--font-mono)] text-white text-xs uppercase tracking-[0.2em] mb-3">
+            <h2 className="font-mono text-white text-xs uppercase tracking-[0.2em] mb-3">
               Sankcje i odpowiedzialność
             </h2>
             <p>
@@ -74,9 +74,9 @@ export default function PolitykWskPage() {
           </p>
 
           <div className="border-t border-white/10 pt-8 mt-8">
-            <p className="font-[var(--font-mono)] text-xs text-text-dim/60 uppercase tracking-[0.2em]">Prezes Zarządu</p>
-            <p className="font-[var(--font-mono)] text-white text-sm mt-1">Łukasz Sekuła</p>
-            <p className="font-[var(--font-mono)] text-xs text-text-dim/40 mt-3">
+            <p className="font-mono text-xs text-text-dim/60 uppercase tracking-[0.2em]">Prezes Zarządu</p>
+            <p className="font-mono text-white text-sm mt-1">Łukasz Sekuła</p>
+            <p className="font-mono text-xs text-text-dim/40 mt-3">
               Oświadczenie otrzymali: Pełnomocnik ds. Kontroli Obrotu
             </p>
           </div>

@@ -121,7 +121,7 @@ export default function Footer({
                 draggable={false}
               />
             </div>
-            <div className="font-[var(--font-mono)] text-xs text-text-dim leading-relaxed space-y-1">
+            <div className="font-mono text-xs text-text-dim leading-relaxed space-y-1">
               <p className="text-white font-semibold text-sm">{company}</p>
               <p className="mt-1">
                 <a href={`tel:${telefon.replace(/\s/g, "")}`} className="text-text-dim hover:text-accent transition-colors duration-300">
@@ -144,7 +144,7 @@ export default function Footer({
 
           {/* ── Col 2: Cert Badges ── */}
           <div className={`order-2 md:order-none flex flex-col gap-4 transition-all duration-700 delay-100 lg:-translate-x-[5%] ${visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-6"}`}>
-            <p className="font-[var(--font-mono)] text-base text-white uppercase tracking-[0.2em]">
+            <p className="font-mono text-base text-white uppercase tracking-[0.2em]">
               Certyfikaty
             </p>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
@@ -173,7 +173,7 @@ export default function Footer({
 
             {/* ── Col 3: Navigation ── */}
             <div className={`md:col-start-1 transition-all duration-700 delay-200 ${visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-6"}`}>
-              <p className="font-[var(--font-mono)] text-base text-white uppercase tracking-[0.2em] mb-6">
+              <p className="font-mono text-base text-white uppercase tracking-[0.2em] mb-6">
                 Nawigacja
               </p>
               <ul className="space-y-1.5">
@@ -187,7 +187,7 @@ export default function Footer({
                       transform: visible ? "translateX(0)" : "translateX(8px)",
                     }}
                   >
-                    <Link href={link.href} className="font-[var(--font-mono)] text-sm text-text-dim hover:text-accent transition-colors duration-300">
+                    <Link href={link.href} className="font-mono text-sm text-text-dim hover:text-accent transition-colors duration-300">
                       {link.label}
                     </Link>
                   </li>
@@ -197,7 +197,7 @@ export default function Footer({
 
             {/* ── Col 4: Social links ── */}
             <div className={`md:col-start-2 transition-all duration-700 delay-300 ${visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-6"}`}>
-              <p className="font-[var(--font-mono)] text-base text-white uppercase tracking-[0.2em] mb-6">
+              <p className="font-mono text-base text-white uppercase tracking-[0.2em] mb-6">
                 Social
               </p>
               <div className="flex gap-3">
@@ -235,12 +235,12 @@ export default function Footer({
               { href: "/polityka-jakosci",     label: "Polityka jakości" },
               { href: "/polityka-wsk",         label: "Polityka WSK" },
             ].map(({ href, label }) => (
-              <Link key={href} href={href} className="font-[var(--font-mono)] text-xs text-text-dim hover:text-accent transition-colors duration-300 uppercase tracking-[0.15em]">
+              <Link key={href} href={href} className="font-mono text-xs text-text-dim hover:text-accent transition-colors duration-300 uppercase tracking-[0.15em]">
                 [ {label} ]
               </Link>
             ))}
             {/* Plain <a>: /llms.txt is a text file, not a page route (HA-3.10). */}
-            <a href="/llms.txt" className="font-[var(--font-mono)] text-xs text-text-dim hover:text-accent transition-colors duration-300 uppercase tracking-[0.15em]">
+            <a href="/llms.txt" className="font-mono text-xs text-text-dim hover:text-accent transition-colors duration-300 uppercase tracking-[0.15em]">
               [ llms.txt ]
             </a>
           </div>
@@ -262,13 +262,13 @@ export default function Footer({
             <div
               data-testid="p24-payment-marks"
               aria-label="Miejsce na oznaczenia metod płatności Przelewy24"
-              className="flex h-9 w-full max-w-xs items-center justify-center border border-dashed border-white/15 font-[var(--font-mono)] text-[12px] uppercase tracking-[0.2em] text-text-dim/50"
+              className="flex h-9 w-full max-w-xs items-center justify-center border border-dashed border-white/15 font-mono text-[12px] uppercase tracking-[0.2em] text-text-dim/50"
             >
               [ metody płatności ]
             </div>
           )}
           {/* Copyright / realizacja */}
-          <span className="font-[var(--font-mono)] text-xs text-text-dim/50 uppercase tracking-[0.15em]">
+          <span className="font-mono text-xs text-text-dim/50 uppercase tracking-[0.15em]">
             [ REALIZACJA ... ]
           </span>
         </div>

@@ -199,7 +199,7 @@ export default function SubpageHero({ subtitle, title, titleClass, video }: Subp
             </svg>
             <span
               ref={coordRef}
-              className="absolute bottom-[6px] left-[8px] font-[var(--font-mono)] text-[12px] text-accent/60 tracking-[0.1em]"
+              className="absolute bottom-[6px] left-[8px] font-mono text-[12px] text-accent/60 tracking-[0.1em]"
             >
               X:0000  Y:0000
             </span>
@@ -216,7 +216,7 @@ export default function SubpageHero({ subtitle, title, titleClass, video }: Subp
       />
       <TypewriterTitle
         as="span"
-        className="font-[var(--font-mono)] text-[14px] text-accent tracking-[1.12px] uppercase mb-2.5 relative z-[6] block"
+        className="font-mono text-[14px] text-accent tracking-[1.12px] uppercase mb-2.5 relative z-[6] block"
         speed={40}
         delay={300}
       >

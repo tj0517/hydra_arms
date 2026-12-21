@@ -63,7 +63,7 @@ export default function MissionBriefing() {
   return (
     <div
       ref={ref}
-      className="font-[var(--font-mono)] select-none max-w-[420px]"
+      className="font-mono select-none max-w-[420px]"
       style={{ opacity: active ? 1 : 0, transition: "opacity 0.5s ease-out" }}
     >
       {/* Terminal header */}

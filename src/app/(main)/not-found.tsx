@@ -13,7 +13,7 @@ export default function NotFound() {
   return (
     <main className="min-h-[80vh] flex items-center px-[clamp(32px,5vw,64px)] pt-40 pb-24">
       <div className="max-w-[720px]" data-testid="not-found">
-        <p className="font-[var(--font-mono)] text-[14px] text-accent tracking-[0.15em] uppercase mb-6">
+        <p className="font-mono text-[14px] text-accent tracking-[0.15em] uppercase mb-6">
           [ BŁĄD 404 ]
         </p>
         <h1 className="text-[clamp(32px,5vw,56px)] font-medium text-white leading-[1.1] mb-6">

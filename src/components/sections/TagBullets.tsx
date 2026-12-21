@@ -8,7 +8,7 @@ export default function TagBullets({ tags, className = "" }: TagBulletsProps) {
     <div className={`flex gap-2.5 items-center py-2.5 flex-wrap ${className}`}>
       {tags.map((tag, ti) => (
         <span key={ti} className="flex items-center gap-2.5">
-          <span className="font-[var(--font-mono)] text-[13px] md:text-[20px] text-accent/70 md:text-accent tracking-[0.2px]">
+          <span className="font-mono text-[13px] md:text-[20px] text-accent/70 md:text-accent tracking-[0.2px]">
             {tag}
           </span>
           {ti < tags.length - 1 && (

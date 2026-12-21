@@ -132,7 +132,7 @@ export default function MobileFilterSheet({
           </svg>
           <span>Filtry</span>
           {activeFilterCount > 0 && (
-            <span className="font-[var(--font-mono)] text-[12px] text-accent tabular-nums">({activeFilterCount})</span>
+            <span className="font-mono text-[12px] text-accent tabular-nums">({activeFilterCount})</span>
           )}
         </button>
         <button
@@ -151,9 +151,9 @@ export default function MobileFilterSheet({
       <Sheet open={filtersOpen} onClose={() => setFiltersOpen(false)} label="Filtry" full testId="mobile-filter-sheet">
         <div className="flex items-center justify-between px-5 h-14 border-b border-white/10 flex-shrink-0">
           <span className="flex items-center gap-2">
-            <span className="font-[var(--font-mono)] text-[12px] tracking-[0.25em] uppercase text-text-dim">Filtry</span>
+            <span className="font-mono text-[12px] tracking-[0.25em] uppercase text-text-dim">Filtry</span>
             {activeFilterCount > 0 && (
-              <span className="font-[var(--font-mono)] text-[12px] text-accent tabular-nums">({activeFilterCount})</span>
+              <span className="font-mono text-[12px] text-accent tabular-nums">({activeFilterCount})</span>
             )}
           </span>
           <button
@@ -170,7 +170,7 @@ export default function MobileFilterSheet({
           <section aria-labelledby="sheet-categories-heading">
             <h2
               id="sheet-categories-heading"
-              className="font-[var(--font-mono)] text-[12px] tracking-[0.25em] uppercase text-text-dim pb-3 mb-2 border-b border-white/10"
+              className="font-mono text-[12px] tracking-[0.25em] uppercase text-text-dim pb-3 mb-2 border-b border-white/10"
             >
               Kategorie
             </h2>
@@ -213,7 +213,7 @@ export default function MobileFilterSheet({
       {/* Sort sheet — short */}
       <Sheet open={sortOpen} onClose={() => setSortOpen(false)} label="Sortowanie" full={false} testId="mobile-sort-sheet">
         <div className="flex items-center justify-between px-5 h-14 border-b border-white/10">
-          <span className="font-[var(--font-mono)] text-[12px] tracking-[0.25em] uppercase text-text-dim">Sortuj</span>
+          <span className="font-mono text-[12px] tracking-[0.25em] uppercase text-text-dim">Sortuj</span>
           <button
             type="button"
             onClick={() => setSortOpen(false)}

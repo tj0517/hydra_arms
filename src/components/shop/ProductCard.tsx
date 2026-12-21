@@ -173,17 +173,17 @@ export default function ProductCard({ product, categories }: ProductCardProps) {
 
           <div className="flex items-baseline gap-2 mt-1 flex-wrap">
             {comparePrice !== null && (
-              <s className="font-[var(--font-mono)] text-[12px] text-text-dim/70" data-testid="price-compare">
+              <s className="font-mono text-[12px] text-text-dim/70" data-testid="price-compare">
                 {fmt(comparePrice)}
               </s>
             )}
             {priceFrom !== null && (
               <span className="text-[12px] text-text-dim" data-testid="price-from">od</span>
             )}
-            <span className="font-[var(--font-mono)] text-[17px] text-white font-medium leading-none" data-testid="card-price">
+            <span className="font-mono text-[17px] text-white font-medium leading-none" data-testid="card-price">
               {fmt(priceFrom ?? price)}
             </span>
-            <span className="font-[var(--font-mono)] text-[12px] text-text-dim">PLN</span>
+            <span className="font-mono text-[12px] text-text-dim">PLN</span>
           </div>
 
           {group !== null && (product.variant_count ?? 0) > 1 && (

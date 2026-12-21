@@ -14,7 +14,7 @@ export default function PolitykaCookiesPage() {
       />
 
       <section className="px-[clamp(32px,5vw,64px)] py-20 max-w-4xl mx-auto">
-        <div className="font-[var(--font-mono)] text-xs text-accent uppercase tracking-[0.25em] mb-8">
+        <div className="font-mono text-xs text-accent uppercase tracking-[0.25em] mb-8">
           POLITYKA PLIKÓW COOKIES — SERWIS HYDRA ARMS
         </div>
 
@@ -33,7 +33,7 @@ export default function PolitykaCookiesPage() {
 
             <div className="space-y-6">
               <div>
-                <h3 className="font-[var(--font-mono)] text-white/70 text-xs uppercase tracking-[0.15em] mb-3">Ze względu na czas ich przechowywania na urządzeniu końcowym</h3>
+                <h3 className="font-mono text-white/70 text-xs uppercase tracking-[0.15em] mb-3">Ze względu na czas ich przechowywania na urządzeniu końcowym</h3>
                 <ul className="space-y-2 border-l border-accent/20 pl-6">
                   <SubLi l="a"><strong className="text-white/80">Cookies sesyjne (session cookies):</strong> pliki o charakterze tymczasowym, które są automatycznie usuwane z urządzenia Użytkownika z chwilą wylogowania z Serwisu, opuszczenia strony internetowej lub całkowitego wyłączenia przeglądarki internetowej.</SubLi>
                   <SubLi l="b"><strong className="text-white/80">Cookies stałe (persistent cookies):</strong> pliki, które pozostają zapisane na urządzeniu Użytkownika przez czas określony w parametrach samego pliku cookie lub do momentu ich samodzielnego, ręcznego usunięcia przez Użytkownika w ustawieniach przeglądarki.</SubLi>
@@ -41,7 +41,7 @@ export default function PolitykaCookiesPage() {
               </div>
 
               <div>
-                <h3 className="font-[var(--font-mono)] text-white/70 text-xs uppercase tracking-[0.15em] mb-3">Ze względu na cel ich stosowania i funkcję w Serwisie</h3>
+                <h3 className="font-mono text-white/70 text-xs uppercase tracking-[0.15em] mb-3">Ze względu na cel ich stosowania i funkcję w Serwisie</h3>
                 <ul className="space-y-3 border-l border-accent/20 pl-6">
                   <li>
                     <p><span className="text-accent/80">a)</span> <strong className="text-white/80">Niezbędne pliki cookies:</strong> pliki o krytycznym znaczeniu dla prawidłowego i bezpiecznego funkcjonowania Serwisu. Umożliwiają korzystanie z podstawowych usług i technologii (np. utrzymanie bezpiecznej sesji po zalogowaniu do Konta, zapamiętywanie produktów dodanych do koszyka zakupowego, mechanizmy uwierzytelniania transakcji płatniczych oraz działanie systemów technicznej weryfikacji dostępu). Bez tych plików Serwis nie jest w stanie funkcjonować poprawnie. Ich zablokowanie uniemożliwi dokonywanie zakupów, rezerwacji oraz logowanie. <span className="text-accent/60">Zgoda prawna na ich instalację nie jest wymagana.</span></p>
@@ -79,8 +79,8 @@ export default function PolitykaCookiesPage() {
           </Section>
 
           <div className="border-t border-white/10 pt-8 mt-8">
-            <p className="font-[var(--font-mono)] text-xs text-text-dim/60 uppercase tracking-[0.2em]">Data wejścia w życie</p>
-            <p className="font-[var(--font-mono)] text-white text-sm mt-1">18 czerwca 2026</p>
+            <p className="font-mono text-xs text-text-dim/60 uppercase tracking-[0.2em]">Data wejścia w życie</p>
+            <p className="font-mono text-white text-sm mt-1">18 czerwca 2026</p>
           </div>
 
         </div>
@@ -92,7 +92,7 @@ export default function PolitykaCookiesPage() {
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div>
-      <h2 className="font-[var(--font-mono)] text-white text-xs uppercase tracking-[0.2em] mb-4">
+      <h2 className="font-mono text-white text-xs uppercase tracking-[0.2em] mb-4">
         {title}
       </h2>
       {children}

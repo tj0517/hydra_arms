@@ -38,7 +38,7 @@ export default function PostCard({ post }: { post: PostCardData }) {
           />
         ) : (
           <div className="absolute inset-0 flex items-center justify-center">
-            <span className="font-[var(--font-mono)] text-xs text-text-dim tracking-widest uppercase opacity-30">
+            <span className="font-mono text-xs text-text-dim tracking-widest uppercase opacity-30">
               brak zdjęcia
             </span>
           </div>
@@ -53,7 +53,7 @@ export default function PostCard({ post }: { post: PostCardData }) {
             {post.tags.slice(0, 3).map((tag) => (
               <span
                 key={tag}
-                className="font-[var(--font-mono)] text-[12px] uppercase tracking-widest text-accent border border-accent/30 px-2 py-0.5"
+                className="font-mono text-[12px] uppercase tracking-widest text-accent border border-accent/30 px-2 py-0.5"
               >
                 {tag}
               </span>
@@ -62,7 +62,7 @@ export default function PostCard({ post }: { post: PostCardData }) {
         )}
 
         {/* Title */}
-        <h3 className="font-[var(--font-mono)] text-sm uppercase tracking-[0.1em] text-white group-hover:text-accent transition-colors duration-300 leading-snug">
+        <h3 className="font-mono text-sm uppercase tracking-[0.1em] text-white group-hover:text-accent transition-colors duration-300 leading-snug">
           {post.title}
         </h3>
 
@@ -74,11 +74,11 @@ export default function PostCard({ post }: { post: PostCardData }) {
         {/* Date + CTA row */}
         <div className="flex items-center justify-between mt-auto pt-2 border-t border-white/10">
           {date && (
-            <span className="font-[var(--font-mono)] text-[12px] text-text-dim tracking-widest uppercase">
+            <span className="font-mono text-[12px] text-text-dim tracking-widest uppercase">
               {date}
             </span>
           )}
-          <span className="font-[var(--font-mono)] text-[12px] uppercase tracking-widest text-accent group-hover:text-white transition-colors ml-auto">
+          <span className="font-mono text-[12px] uppercase tracking-widest text-accent group-hover:text-white transition-colors ml-auto">
             czytaj →
           </span>
         </div>

@@ -62,8 +62,8 @@ export default function TabPanel({
           onClick={() => setDropdownOpen((o) => !o)}
           className="w-full flex items-center gap-2 px-[clamp(32px,5vw,64px)] py-3"
         >
-          <span className="font-[var(--font-mono)] text-[13px] text-accent/50 shrink-0">&gt;</span>
-          <span className="font-[var(--font-mono)] text-[13px] tracking-[1px] flex-1 text-left">
+          <span className="font-mono text-[13px] text-accent/50 shrink-0">&gt;</span>
+          <span className="font-mono text-[13px] tracking-[1px] flex-1 text-left">
             <span className="text-text-dim">[</span>
             <span className="text-accent"> {activeLabel} </span>
             <span className="text-text-dim">]</span>
@@ -82,11 +82,11 @@ export default function TabPanel({
               <button
                 key={tab.id}
                 onClick={() => { setActiveId(tab.id); setDropdownOpen(false); }}
-                className={`w-full text-left flex items-center gap-2 px-[clamp(32px,5vw,64px)] py-3 font-[var(--font-mono)] text-[13px] tracking-[1px] transition-colors duration-150 ${
+                className={`w-full text-left flex items-center gap-2 px-[clamp(32px,5vw,64px)] py-3 font-mono text-[13px] tracking-[1px] transition-colors duration-150 ${
                   i < tabs.length - 1 ? "border-b border-white/5" : ""
                 } ${activeId === tab.id ? "text-accent bg-accent/5" : "text-text-dim hover:text-text hover:bg-white/[0.03]"}`}
               >
-                <span className="text-text-dim/50 w-5 shrink-0 font-[var(--font-mono)] text-[12px]">
+                <span className="text-text-dim/50 w-5 shrink-0 font-mono text-[12px]">
                   {String(i + 1).padStart(2, "0")}
                 </span>
                 <span className="text-text-dim">[</span>
@@ -107,7 +107,7 @@ export default function TabPanel({
           <button
             key={tab.id}
             onClick={() => setActiveId(tab.id)}
-            className={`font-[var(--font-mono)] text-[14px] tracking-[1.12px] transition-colors duration-300 whitespace-nowrap shrink-0 ${
+            className={`font-mono text-[14px] tracking-[1.12px] transition-colors duration-300 whitespace-nowrap shrink-0 ${
               activeId === tab.id ? "text-text" : "text-text-dim hover:text-text"
             }`}
           >
@@ -122,7 +122,7 @@ export default function TabPanel({
         <div ref={contentRef} className={`${contentPx} pt-10 ${contentPb} ${contentClassName}`}>
           <div className="mb-9">
             <div className="border border-text/50 px-2 py-1 inline-block">
-              <span className="font-[var(--font-mono)] text-[18px]">
+              <span className="font-mono text-[18px]">
                 <span className="text-accent">{String(activeIndex + 1).padStart(2, "0")}</span>
                 <span className="text-white/50">/{String(tabs.length).padStart(2, "0")}</span>
               </span>

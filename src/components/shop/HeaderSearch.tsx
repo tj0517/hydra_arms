@@ -46,7 +46,7 @@ export default function HeaderSearch() {
   }
 
   const input =
-    'w-full bg-transparent border-b border-white/15 focus:border-accent/60 outline-none font-[var(--font-mono)] text-xs tracking-[0.15em] uppercase text-white placeholder:text-text-dim/60 py-1.5 transition-colors duration-300';
+    'w-full bg-transparent border-b border-white/15 focus:border-accent/60 outline-none font-mono text-xs tracking-[0.15em] uppercase text-white placeholder:text-text-dim/60 py-1.5 transition-colors duration-300';
 
   return (
     <>

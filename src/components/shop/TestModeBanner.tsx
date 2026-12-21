@@ -7,7 +7,7 @@ const BOX = 'flex justify-center px-4 pb-2';
 
 function BannerText() {
   return (
-    <p className="bg-amber-400 px-4 py-1.5 text-center font-[var(--font-mono)] text-[12px] font-semibold uppercase tracking-[0.18em] text-black shadow-lg">
+    <p className="bg-amber-400 px-4 py-1.5 text-center font-mono text-[12px] font-semibold uppercase tracking-[0.18em] text-black shadow-lg">
       Tryb testowy — płatności nie są prawdziwe
     </p>
   )
