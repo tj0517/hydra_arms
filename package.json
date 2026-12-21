@@ -28,7 +28,7 @@
     "test:site-prod": "playwright test --config playwright.site-prod.config.ts",
     "inputs:check": "npx tsx scripts/inputs-check.ts",
     "inputs:docs": "npx tsx scripts/inputs-docs.ts",
-    "db:start": "supabase start -x studio,imgproxy,mailpit,logflare,vector,edge-runtime,realtime,storage-api,postgres-meta",
+    "db:start": "supabase start -x studio,imgproxy,logflare,vector,edge-runtime,realtime,storage-api,postgres-meta",
     "db:reset": "supabase db reset --local"
   },
   "dependencies": {

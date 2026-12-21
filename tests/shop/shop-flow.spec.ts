@@ -19,14 +19,14 @@
  *   304001 „Latarka taktyczna SureFire G2X Pro”  the only product of category 4002
  *   315005 „Wiatrówka testowa 5,5 mm”            requires_license, category 2005
  *
- * Local stack only (playwright.config.ts refuses prod). Orders and the test account created here
- * are removed again. Run: HYDRA_TEST_PORT=3401 npx playwright test tests/shop/shop-flow.spec.ts
+ * Local stack only (playwright.config.ts refuses prod). Orders created here are removed again;
+ * the logged-in tests use seed account A of HA-3.19 and create no account.
+ * Run: HYDRA_TEST_PORT=3401 npx playwright test tests/shop/shop-flow.spec.ts
  */
 import { test, expect, type Page, type APIRequestContext, type BrowserContext } from '@playwright/test'
 import { createClient } from '@supabase/supabase-js'
-import { execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
 import type { Database } from '../../src/lib/supabase/types'
+import { SEED_A, SEED_PASSWORD, signIn } from './account/helpers'
 
 const SHOT_DIR = '.playwright-mcp/ha-3.16'
 const OWN = { id: 301001, category: 1002, name: 'Spodnie taktyczne Ripstop Multicam' }
@@ -285,41 +285,14 @@ test.describe('HA-3.16 — „Koszyk” opens the cart on every page', () => {
 })
 
 test.describe('HA-3.16 — logged-in customer', () => {
-  const email = `ha316-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.test`
-  const password = `Ha316-${Math.random().toString(36).slice(2)}-pw`
-  let userId = ''
-
-  // The local auth server (Supabase CLI 2.75, also in CI) refuses the legacy service-role key on
-  // its admin API (403 bad_jwt), so the account is made by a normal sign-up and removed again
-  // with SQL on the local database — the [db] port of supabase/config.toml, 127.0.0.1 only.
-  const localDb = () => {
-    const port = /\n\[db\][^[]*?\nport = (\d+)/.exec(readFileSync('supabase/config.toml', 'utf8'))?.[1]
-    if (!port) throw new Error('no [db] port in supabase/config.toml')
-    return `postgresql://postgres:postgres@127.0.0.1:${port}/postgres`
-  }
-
-  test.beforeAll(async () => {
-    const anon = createClient(SUPABASE_URL, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? '', {
-      auth: { autoRefreshToken: false, persistSession: false },
-    })
-    const { data, error } = await anon.auth.signUp({
-      email, password, options: { data: { first_name: 'Kontowa', last_name: 'Testowa', phone: '500 600 700' } },
-    })
-    if (error) throw error
-    userId = data.user?.id ?? ''
-    expect(userId).toMatch(/^[0-9a-f-]{36}$/)
-  })
-  test.afterAll(async () => {
-    if (!/^[0-9a-f-]{36}$/.test(userId)) return
-    execFileSync('psql', [localDb(), '-v', 'ON_ERROR_STOP=1', '-qc', `delete from auth.users where id = '${userId}'`], { stdio: 'pipe' })
-  })
-
+  // Seed account A of HA-3.19 (supabase/seed.sql: konto-a@example.com, Anna Testowa, confirmed).
+  // The test signs in the way a customer does and creates nothing, so there is nothing to clean
+  // up. (The local auth server refuses the service-role key on its admin API, and since HA-3.19
+  // a sign-up needs the confirmation e-mail — an account made from the test is not an option.)
   async function login(page: Page) {
     await page.goto('/konto/login', { waitUntil: 'domcontentloaded' })
     await expect(async () => {
-      await page.locator('main form input[type="email"]').fill(email)
-      await page.locator('main form input[type="password"]').fill(password)
-      await page.getByRole('button', { name: 'ZALOGUJ SIĘ' }).click({ timeout: 2000 })
+      await signIn(page, SEED_A.email, SEED_PASSWORD)
       await page.waitForURL(url => url.pathname === '/konto', { timeout: 10_000 })
     }).toPass({ timeout: 45_000 })
   }
@@ -341,8 +314,8 @@ test.describe('HA-3.16 — logged-in customer', () => {
     await seedCart(context, request, [[OWN, 1]])
     await login(page)
     await openCheckout(page, 1280)
-    await expect(field(page, 'email')).toHaveValue(email, { timeout: 15_000 })
-    await expect(field(page, 'firstName')).toHaveValue('Kontowa')
+    await expect(field(page, 'email')).toHaveValue(SEED_A.email, { timeout: 15_000 })
+    await expect(field(page, 'firstName')).toHaveValue('Anna')
     await field(page, 'firstName').fill('Zenon')
     await field(page, 'phone').fill('601 601 601')
     await expect.poll(() => page.evaluate(k => sessionStorage.getItem(k) ?? '', FORM_KEY)).toContain('Zenon')

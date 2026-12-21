@@ -38,6 +38,10 @@ npm run db:reset     # Drop + re-apply all migrations + seed.sql
                      # A worktree may run its own stack: change project_id and the ports in its
                      # supabase/config.toml (git update-index --skip-worktree, never commit) — prodGuard.ts
                      # reads the allowed API port from that file (HA-3.09).
+                     # Local inbox (Mailpit) on the API port + 3 (55324): sign-up/reset e-mails land there
+                     # (HA-3.19). Seed accounts konto-a@ / konto-b@example.com: password in
+                     # tests/shop/account/helpers.ts. Local auth admin API rejects the service key (HS256),
+                     # so tests create accounts through the real sign-up, not auth.admin.
 npm run test:shop:local  # Shop E2E tests against the local stack (requires db:start)
 ```
 
