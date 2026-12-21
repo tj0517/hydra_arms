@@ -1,7 +1,7 @@
 ---
 id: HA-3.18
 title: Strony firmowe, wygląd i dostępność — 404, cookies, stopka, fonty, czytelny tekst i formularz
-status: review
+status: done
 difficulty: L
 model: claude-opus-5-5
 model_approved: null
@@ -98,3 +98,4 @@ Uzgodnione z tj 2026-12-21. Wygląd należy do tj: każda zmiana na podglądzie.
 - 2026-12-21 tj (review, runda 1): „widziałem” — podgląd obejrzany, wygląd zaakceptowany; od tej chwili bez zmian wizualnych
 - 2026-12-21 tj (review, runda 1): przywrócić `docs/screenshots/ha-2.44/*.png` z `origin/main` (nadpisane przez przebieg testów sklepu) — zrobione; specy HA-2.44 zapisują zrzuty z przebiegu do `.playwright-mcp/ha-2.44/`
 - 2026-12-21 tj (review, runda 1): zgoda na `npm run db:reset` w lane B (lokalnie) przed ostatnim przebiegiem `test:shop:local`
+- 2026-12-21 tj: accepted after review of PR #92 — all six criteria groups proven (red runs on origin/main, overflow matrix 403/403 on Preview and 338/338 local, 12 px minimum, label contrast 7.26:1, production-build footer test 3/3, keyboard and header specs), preview seen by tj; remaining shop-suite failure `listing.spec.ts:613` is the known flaky brand-click test (deferred HA-2.36/HA-3.15), not caused by this change; Sanity e-mail fields (6) changed by tj.
