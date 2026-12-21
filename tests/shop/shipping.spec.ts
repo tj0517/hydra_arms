@@ -341,6 +341,10 @@ test.describe('BaseLinker mock receives delivery', () => {
       delivery_point_address: 'Marszałkowska 1',
       delivery_point_postcode: '00-001',
       delivery_point_city: 'Warszawa',
+      // HA-3.17: the mock records these too — a paid order still goes out as paid, in the paid status.
+      paid: 1,
+      order_status_id: Number(process.env.BASELINKER_STATUS_PAID),
+      payment_method: 'Przelew',
     })
   })
 
@@ -363,6 +367,10 @@ test.describe('BaseLinker mock receives delivery', () => {
       delivery_method: 'Kurier DPD',
       delivery_price: 17.99,
       admin_comments: 'Realizacja: zamówienie u dostawcy',
+      // HA-3.17: the mock records these too — a paid order still goes out as paid, in the paid status.
+      paid: 1,
+      order_status_id: Number(process.env.BASELINKER_STATUS_PAID),
+      payment_method: 'Przelew',
     })
   })
 })
