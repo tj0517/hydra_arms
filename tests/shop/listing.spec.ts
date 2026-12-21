@@ -412,7 +412,7 @@ test.describe('/sklep — listing page', () => {
   });
 
   // Acceptance 4: mobile 375 px — sticky bottom bar, bottom sheet with tree and
-  // filters, "Pokaż N produktów" closes the sheet and the filters stay applied.
+  // filters, "Pokaż N wyników" closes the sheet and the filters stay applied.
   test('mobile 375 px: top bar (HA-2.44) opens the sheet, counts products and applies a filter', async ({ page }) => {
     await dismissCookies(page);
     await page.setViewportSize({ width: 375, height: 812 });
@@ -436,12 +436,12 @@ test.describe('/sklep — listing page', () => {
     const sheet = page.getByTestId('mobile-filter-sheet');
     await expect(sheet).toBeVisible();
     await expect(sheet.getByTestId('category-tree')).toBeVisible();
-    await expect(sheet.getByRole('button', { name: new RegExp(`^Pokaż ${allCount} produkt`) })).toBeVisible();
+    await expect(sheet.getByRole('button', { name: new RegExp(`^Pokaż ${allCount} wynik`) })).toBeVisible();
 
     // apply a filter inside the sheet → the count button and the URL follow
     await sheet.getByText('Tylko odbiór osobisty', { exact: true }).click();
     await expect(page).toHaveURL(/dostawa=odbior/);
-    const showBtn = sheet.getByRole('button', { name: /^Pokaż \d+ produkt/ });
+    const showBtn = sheet.getByRole('button', { name: /^Pokaż \d+ wynik/ });
     const shown = Number((await showBtn.innerText()).match(/\d+/)?.[0]);
     expect(shown).toBeGreaterThan(0);
     expect(shown).toBeLessThan(allCount);

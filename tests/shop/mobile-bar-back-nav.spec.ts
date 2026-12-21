@@ -45,7 +45,7 @@ test.describe('Phone bar at the top (HA-2.44)', () => {
     await page.waitForTimeout(1500);
     await page.screenshot({ path: `${SHOT_DIR}/mobile-bar-375.png` });
 
-    // Bottom sheet and "Pokaż N produktów" unchanged
+    // Bottom sheet and "Pokaż N wyników" (HA-3.15)
     await bar.getByRole('button', { name: /^Filtry/ }).click();
     const sheet = page.getByTestId('mobile-filter-sheet');
     await expect(sheet).toBeVisible();
@@ -55,7 +55,7 @@ test.describe('Phone bar at the top (HA-2.44)', () => {
       return !!el?.closest('[data-testid="mobile-filter-sheet"]');
     });
     expect(sheetOnTop).toBe(true);
-    await sheet.getByRole('button', { name: /^Pokaż \d+ produkt/ }).click();
+    await sheet.getByRole('button', { name: /^Pokaż \d+ wynik/ }).click();
     await expect(sheet).toBeHidden();
   });
 

@@ -9,6 +9,7 @@
 import { useEffect, useRef, useState } from 'react';
 import SearchSuggest from './SearchSuggest';
 import { SORT_OPTIONS, type SortKey } from './listingFilters';
+import { pluralProducts } from '@/lib/shop/plural';
 
 interface ListingToolbarProps {
   count: number;
@@ -23,16 +24,6 @@ interface ListingToolbarProps {
   sortBy: SortKey;
   onSortChange: (value: SortKey) => void;
 }
-
-function pluralProducts(n: number): string {
-  if (n === 1) return '1 produkt';
-  const mod10 = n % 10;
-  const mod100 = n % 100;
-  if (mod10 >= 2 && mod10 <= 4 && !(mod100 >= 12 && mod100 <= 14)) return `${n} produkty`;
-  return `${n} produktów`;
-}
-
-export { pluralProducts };
 
 export function SortDropdown({
   sortBy,

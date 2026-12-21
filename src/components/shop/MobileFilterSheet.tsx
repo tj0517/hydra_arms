@@ -10,7 +10,7 @@
  */
 import { useEffect, useState, type ReactNode } from 'react';
 import { CategoryTree, FilterSections, type CategoryTreeProps, type FilterSectionsProps } from './FiltersSidebar';
-import { pluralProducts } from './ListingToolbar';
+import { pluralResults } from '@/lib/shop/plural';
 import { SORT_OPTIONS, type SortKey } from './listingFilters';
 
 export interface MobileFilterSheetProps extends CategoryTreeProps, FilterSectionsProps {
@@ -202,7 +202,7 @@ export default function MobileFilterSheet({
             onClick={() => setFiltersOpen(false)}
             className="flex-1 h-12 bg-accent text-bg text-[14px] font-medium"
           >
-            Pokaż {pluralProducts(resultCount)}
+            Pokaż {pluralResults(resultCount)}
           </button>
         </div>
       </Sheet>

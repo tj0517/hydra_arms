@@ -82,21 +82,50 @@ export function selectVariant<T extends VariantLike>(members: readonly T[], want
   return defaultVariant(members)
 }
 
-/** Picker order: by label (natural, Polish), then id; members without a label last. */
+/**
+ * Rank of a clothing size label (HA-3.15): XS < S < M < L < XL < XXL < 3XL…
+ * „XXL” and „2XL” are the same size. null = not a clothing size.
+ */
+export function clothingSizeRank(label: string): number | null {
+  const m = /^(\d+)?(X*)([SML])$/.exec(label.trim().toUpperCase())
+  if (!m) return null
+  const [, digits, xs, base] = m
+  if (base === 'M') return digits || xs ? null : 0
+  // „3XL” = XXXL: a count ≥ 2 followed by exactly one X; „1XL” and „2XXL” are not sizes.
+  if (digits && (xs !== 'X' || Number(digits) < 2)) return null
+  const n = digits ? Number(digits) : xs.length
+  return base === 'S' ? -(1 + n) : 1 + n
+}
+
+/**
+ * Picker order, members without a label last (by id):
+ * - every labelled member is a clothing size → XS, S, M, L, XL, XXL, 3XL… (HA-3.15);
+ * - otherwise by label, natural and Polish (numeric sizes ascending), then id.
+ */
 export function sortForPicker<T extends { id: number; variant_label: string | null }>(members: readonly T[]): T[] {
   const coll = new Intl.Collator('pl', { numeric: true, sensitivity: 'base' })
+  const labelled = members.filter(m => m.variant_label !== null)
+  const bySize = labelled.length > 0 && labelled.every(m => clothingSizeRank(m.variant_label as string) !== null)
   return [...members].sort((a, b) => {
     if (a.variant_label === null || b.variant_label === null) {
       if (a.variant_label !== b.variant_label) return a.variant_label === null ? 1 : -1
       return a.id - b.id
     }
+    if (bySize) {
+      const d = (clothingSizeRank(a.variant_label) as number) - (clothingSizeRank(b.variant_label) as number)
+      if (d !== 0) return d
+    }
     return coll.compare(a.variant_label, b.variant_label) || a.id - b.id
   })
 }
 
-/** The label a variant shows in the picker: „Wariant”, else the SKU, else the id. */
-export function pickerLabel(p: { id: number; sku: string | null; variant_label: string | null }): string {
-  return p.variant_label ?? p.sku ?? `#${p.id}`
+/**
+ * The label a variant shows in the picker: „Wariant”, else „Wariant <id>”.
+ * HA-3.15: never the SKU — supplier SKUs carry the wholesaler's name (SPECHURT-…).
+ * The id is already public (`?wariant=<id>` in the group URL).
+ */
+export function pickerLabel(p: { id: number; variant_label: string | null }): string {
+  return p.variant_label ?? `Wariant ${p.id}`
 }
 
 const endsWithLabel = (name: string, label: string) =>
