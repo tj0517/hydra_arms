@@ -154,7 +154,7 @@ test.describe('HA-3.16 — header search', () => {
           const input = await headerField()
           await input.fill('plecak')
           await input.press('Enter')
-          await page.waitForURL(/[?&]q=plecak/, { timeout: 5000 })
+          await page.waitForURL(/[?&]q=plecak/, { timeout: 5000, waitUntil: 'commit' })
         }).toPass({ timeout: 40_000 })
 
         expect(new URL(page.url()).hash, `lands on the results, from ${start}`).toBe('#wyniki')
@@ -180,6 +180,36 @@ test.describe('HA-3.16 — header search', () => {
       }
     })
   }
+
+  // Found by a flaky run of the test above: text typed while the scripts were still loading stayed
+  // in the field but not in React state, and Enter after hydration searched for nothing.
+  test('typed before the page scripts are ready, Enter after they are: the search still happens', async ({ page }) => {
+    test.setTimeout(120_000)
+    await page.setViewportSize({ width: 1440, height: 800 })
+    // hold the scripts back, so the text is in the field before React takes the page over
+    await page.route('**/_next/static/**', async route => {
+      await new Promise(resolve => setTimeout(resolve, 2500))
+      await route.continue()
+    })
+    for (const start of [`/sklep/${OWN.id}`, '/sklep']) {
+      await page.goto(start, { waitUntil: 'domcontentloaded' })
+      const input = page.getByTestId('header-search').getByRole('combobox', { name: 'Szukaj w sklepie' })
+      const hydrated = () => input.evaluate(el => Object.keys(el).some(k => k.startsWith('__reactFiber') || k.startsWith('__reactProps')))
+      await input.fill('plecak')
+      expect(await hydrated(), `typed before the scripts ran, on ${start}`).toBe(false)
+      await expect.poll(hydrated, { timeout: 60_000 }).toBe(true)
+
+      // the field's owner knows the text now: ↓ opens suggestions for it…
+      await input.press('ArrowDown')
+      await expect(page.getByTestId('search-suggestions').getByTestId('suggestion-item').first(), `suggestions on ${start}`).toBeVisible({ timeout: 30_000 })
+      await expect(input).toHaveValue('plecak')
+      // …and Enter searches for what the field shows
+      await input.press('Enter')
+      await page.waitForURL(/[?&]q=plecak/, { timeout: 30_000, waitUntil: 'commit' })
+      const url = new URL(page.url())
+      expect(url.pathname + url.search + url.hash, `from ${start}`).toBe('/sklep?q=plecak#wyniki')
+    }
+  })
 
   test('Enter before the page scripts run: the plain form submit carries #wyniki too', async ({ browser }) => {
     // Without scripts the browser submits the form itself. Only the address is checked here —

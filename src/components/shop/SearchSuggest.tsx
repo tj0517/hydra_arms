@@ -9,6 +9,9 @@
  * Keyboard: ↓/↑ move through the products and "Zobacz wszystkie wyniki", Enter opens the
  * highlighted product (or submits the phrase when none is), Esc closes the list.
  * Typing never changes the product grid — only a submit does (decision tj 2026-12-01).
+ * HA-3.16: text typed before the page scripts were ready is in the field but not in React
+ * state — the component takes it over when it mounts, and Enter always sends what the field
+ * shows. Without that, Enter after a quick start did nothing.
  */
 import Image from 'next/image';
 import Link from 'next/link';
@@ -106,6 +109,13 @@ export default function SearchSuggest({
   const [active, setActive] = useState(-1);
   const wrapper = useRef<HTMLDivElement>(null);
 
+  // The field and the state can only differ right after hydration, when the customer typed
+  // before the scripts ran (React leaves such text in place): hand it to the owner of `value`.
+  useEffect(() => {
+    const typed = wrapper.current?.querySelector('input')?.value;
+    if (typed !== undefined && typed !== value) onValueChange(typed);
+  }, [value, onValueChange]);
+
   const phrase = value.trim();
   const suggestions = useSuggestions(phrase, scope, open);
   const items = suggestions.state === 'ready' ? suggestions.items : [];
@@ -120,9 +130,9 @@ export default function SearchSuggest({
     setActive(-1);
   }
 
-  function submit() {
+  function submit(typed = phrase) {
     close();
-    onSubmit(phrase);
+    onSubmit(typed);
   }
 
   function openProduct(productId: number) {
@@ -141,7 +151,7 @@ export default function SearchSuggest({
     } else if (e.key === 'Enter') {
       e.preventDefault();
       if (activeIndex >= 0 && activeIndex < items.length) openProduct(items[activeIndex].id);
-      else submit();
+      else submit(e.currentTarget.value.trim());
     } else if (e.key === 'Escape') {
       if (showList) {
         e.preventDefault();
@@ -243,7 +253,7 @@ export default function SearchSuggest({
               role="option"
               aria-selected={activeIndex === seeAllIndex}
               tabIndex={-1}
-              onClick={submit}
+              onClick={() => submit()}
               onMouseEnter={() => setActive(seeAllIndex)}
               data-testid="suggestions-see-all"
               className={`w-full flex items-center justify-between px-4 py-3 text-[13px] text-accent transition-colors ${

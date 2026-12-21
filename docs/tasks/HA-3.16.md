@@ -37,15 +37,15 @@ Uzgodnione z tj 2026-12-21. Wygląd: istniejące komponenty i styl, każda widoc
 **Moje założenia (zatwierdzone razem z planem):** limit sztuk zostaje 20; zapis waluty „PLN”, bo tak jest w większości miejsc.
 
 ## Zakres
-- [ ] odczyt stanu bieżącego: każdy punkt z „Jak to ma wyglądać” odtworzony lokalnie (zrzut „przed”) albo oznaczony jako już działający, z dowodem; skąd sklep bierze `source_warehouse` (dziś NULL we wszystkich wierszach, `shopSync.ts`) i czy `cartAnalysis.ts` routuje po nim fulfillment
-- [ ] wyszukiwanie: przewinięcie do wyników i fraza w polu (audyt 1)
-- [ ] szuflada koszyka zamontowana raz dla całego serwisu, nie tylko w `SklepClient` i `ProductDetailClient` (audyt 2)
-- [ ] kasa: przewinięcie do błędu, oznaczenie pola, stan „w toku”, walidacja spacji i długości po obu stronach, zachowanie danych formularza po odświeżeniu (audyt 3, 4, 19, 28, 31)
-- [ ] limit ilości widoczny w koszyku i nazwany w komunikacie serwera (audyt 18)
-- [ ] spójna dostępność: źródło magazynu w lustrze sklepu albo wyliczenie z danych, które są (audyt 10)
-- [ ] „Więcej z kategorii” i informacja o pozwoleniu na stronie produktu (audyt 16, deferred HA-3.09)
-- [ ] zasłanianie, krawędź „Koszyka”, waluta (audyt 9, 22, 24, deferred HA-3.11)
-- [ ] wpisy deferred, które zadanie zamyka, oznaczone „**zamknięte przez HA-3.16**”
+- [x] odczyt stanu bieżącego: każdy punkt z „Jak to ma wyglądać” odtworzony lokalnie (zrzut „przed”) albo oznaczony jako już działający, z dowodem; skąd sklep bierze `source_warehouse` (dziś NULL we wszystkich wierszach, `shopSync.ts`) i czy `cartAnalysis.ts` routuje po nim fulfillment
+- [x] wyszukiwanie: przewinięcie do wyników i fraza w polu (audyt 1)
+- [x] szuflada koszyka zamontowana raz dla całego serwisu, nie tylko w `SklepClient` i `ProductDetailClient` (audyt 2)
+- [x] kasa: przewinięcie do błędu, oznaczenie pola, stan „w toku”, walidacja spacji i długości po obu stronach, zachowanie danych formularza po odświeżeniu (audyt 3, 4, 19, 28, 31)
+- [x] limit ilości widoczny w koszyku i nazwany w komunikacie serwera (audyt 18)
+- [x] spójna dostępność: źródło magazynu w lustrze sklepu albo wyliczenie z danych, które są (audyt 10)
+- [x] „Więcej z kategorii” i informacja o pozwoleniu na stronie produktu (audyt 16, deferred HA-3.09)
+- [x] zasłanianie, krawędź „Koszyka”, waluta (audyt 9, 22, 24, deferred HA-3.11)
+- [x] wpisy deferred, które zadanie zamyka, oznaczone „**zamknięte przez HA-3.16**”
 
 ## Gotowe, gdy
 - **Wyszukiwanie i koszyk:** test Playwright (1440 i 390 px): po Enterze pierwsza karta wyniku jest w widoku i pole ma frazę; „Koszyk” otwiera szufladę w kasie, na `/konto/zamowienia` i na stronie firmowej, a zmiana ilości w kasie zmienia sumę — **jak sprawdzić:** nazwy testów + wynik; red proof: te same testy padają na `origin/main`
@@ -79,6 +79,30 @@ Uzgodnione z tj 2026-12-21. Wygląd: istniejące komponenty i styl, każda widoc
 - 2026-12-21 · jedno duże zadanie zamiast kilku · tj chce jak najmniej, jak najszerszych zadań · odrzucono podział na wyszukiwanie / koszyk / kasę
 - 2026-12-21 · pipeline A z HA-3.17 i HA-3.08 (wspólne pliki kasy i listy); nagłówek (`Nav.tsx`) przeniesiony do HA-3.18, żeby 3.16 i 3.18 szły równolegle · odrzucono wspólny pipeline dla 3.16 i 3.18
 - 2026-12-21 · kryteria zgrupowane po ekranach (6 bloków) · zadanie przekracza zwykłe ~6 kryteriów · odrzucono jedno kryterium na punkt audytu
+- 2026-12-21 · reguła „własny magazyn” bez zmian (`source_warehouse = 'own'`, wszystko inne = dostawca), wydzielona do `isOwnStock()` w `cartAnalysis.ts` i użyta także na stronie produktu · trasy fulfillmentu zostają takie same (test jednostkowy „routes unchanged”), a strona produktu, koszyk i kasa czytają jedną regułę · odrzucono wyliczanie magazynu z prefiksu SKU, migrację wypełniającą kolumnę i synchronizację na prod
+- 2026-12-21 · napis dostawcy na stronie produktu składany ze słów koszyka (`SOURCED_NAME`, `SOURCED_TIMING`): „ZAMÓWIENIE U DOSTAWCY · N SZT. · DŁUŻSZY CZAS REALIZACJI”, żółta kropka jak w koszyku · decyzja tj „wszędzie u dostawcy”; jeden zapis słów w kodzie · odrzucono osobny tekst na stronie produktu
+- 2026-12-21 · reguły danych kasy w jednym module `src/lib/shop/checkoutValidation.ts`, używanym przez formularz i przez `/api/shop/checkout` · te same reguły i komunikaty po obu stronach, rozstrzyga serwer · odrzucono osobne reguły w przeglądarce
+- 2026-12-21 · limity długości: imię 75, nazwisko 80, email 150, telefon 20, ulica 150, miasto 100, kod 10 · mieszczą się w polach zamówienia BaseLinkera (imię+nazwisko 156, adres 156, miasto 100, email 150) · odrzucono jeden limit 200 dla wszystkich pól (zamówienie nie weszłoby do BaseLinkera)
+- 2026-12-21 · serwer zapisuje tylko 7 znanych pól adresu, przycięte ze spacji · do bazy i BaseLinkera nie trafia nic spoza formularza · odrzucono zapis treści żądania bez zmian
+- 2026-12-21 · limit 20 szt. liczony na produkt (suma wszystkich linii żądania), komunikat z nazwą produktu; koszyk przycina też zapisane wcześniej ilości · dwie linie tego samego produktu nie obchodzą limitu · odrzucono limit na linię
+- 2026-12-21 · szuflada koszyka montowana raz w układzie `(main)`; zamknięta ma `inert`, a blokadę przewijania strony zakłada tylko na czas otwarcia · „Koszyk” działa na każdej stronie, zamknięta szuflada nie łapie fokusu ani nie zdejmuje cudzej blokady przewijania · odrzucono montowanie osobno na każdej stronie
+- 2026-12-21 · wyszukiwanie prowadzi do `/sklep?q=…#wyniki`, a formularze mają `action="/sklep#wyniki"` · lista jest w widoku także wtedy, gdy klient naciśnie Enter, zanim załadują się skrypty · odrzucono przewijanie skryptem po nawigacji
+- 2026-12-21 · pola wyszukiwania w nagłówku stoją poza `Suspense`; frazę z adresu czyta osobny, niewidoczny komponent (`HeaderSearch.tsx`, bez zmian w `Nav.tsx`) · pole nie jest podmieniane w trakcie ładowania strony (pierwsza wersja gubiła wpisany tekst) · odrzucono `useSearchParams` w samym polu
+- 2026-12-21 · dane kasy w `sessionStorage` (`hydra-checkout-form`): pola, sposób dostawy, paczkomat; bez zgód; czyszczone po złożeniu zamówienia · tylko ta karta przeglądarki, nic w cookies, adresie ani logach · odrzucono `localStorage`
+- 2026-12-21 · dane z konta uzupełniają tylko puste pola kasy · nie nadpisują tego, co klient wpisał albo co wróciło po odświeżeniu · odrzucono nadpisywanie całego formularza
+- 2026-12-21 · puste wymagane pola nadal zatrzymuje przeglądarka (jej własny dymek); komunikaty przy polu dotyczą spacji, formatu, długości i odmowy serwera · zachowanie sprzed zadania, poza listą uzgodnionych zmian · odrzucono `noValidate` z własnymi komunikatami dla wszystkiego (wpis w deferred)
+- 2026-12-21 · „Więcej z kategorii” bez dobierania produktów z innych kategorii · sekcja pokazuje tylko kategorię z nagłówka, a gdy nie ma czego pokazać — znika · odrzucono dopełnianie do 4 produktów
+- 2026-12-21 · wolne miejsce pod stopką na każdej stronie `/sklep*`; „Koszyk” na linii ramki od 1024 px; odstęp na dole arkuszy „Filtry” i „Sortuj”, gdy pasek trybu testowego jest włączony (`TestModeContext`) · nic nie zostaje pod paskiem ani pod „Koszykiem” · odrzucono podniesienie arkuszy ponad pasek
+- 2026-12-21 · konto testowe zakładane zwykłą rejestracją i usuwane SQL-em na lokalnej bazie · lokalny serwer logowania (Supabase CLI 2.75.0, ten sam w CI) odrzuca klucz service-role w swoim API administracyjnym (`403 bad_jwt`) · odrzucono `auth.admin.createUser` (odstępstwo od brzmienia kryterium, opisane w raporcie)
+- 2026-12-21 · pomiar zasłaniania (`tests/shop/shop-covering.spec.ts`): każdy tekst, pole i przycisk musi mieć pozycję przewinięcia, w której jest cały na ekranie i nie przecina go ani pasek, ani „Koszyk” (prostokąty, krok 40 px, po ustaleniu się wysokości strony); elementy nigdy nierysowane (celownik w banerze, widoczny tylko pod myszą) nie są liczone · ta sama metoda co w HA-3.11 · odrzucono porównywanie obrazów
+- 2026-12-21 · po scaleniu `main` (HA-3.18, PR #92) nowe napisy tego zadania używają `font-mono` i 12 px · zgodność z konwencją wprowadzoną równolegle; w 4 plikach z konfliktem zachowane obie strony · odrzucono 9–10 px z pierwszej wersji
+- 2026-12-21 · pole wyszukiwania (`SearchSuggest.tsx`) przejmuje tekst wpisany, zanim załadowały się skrypty strony, a Enter wysyła to, co widać w polu · bez tego Enter po szybkim starcie nie robił nic (pole pokazywało frazę, stan komponentu był pusty) — wykryte przez chwiejny przebieg własnego testu, odtworzone 4/4 · odrzucono samo wydłużenie czekania w teście
 
 ## Notatki z realizacji
 - 2026-12-21 tj: plan po audycie HA-3.13 zatwierdzony; ucięty napis o koszyku mieszanym zostaje bez zmian
+- 2026-12-21 odczyt prod (tylko odczyt): `source_warehouse` i `connector` są NULL we wszystkich wierszach `shop_products` (5 171 aktywnych, 3 846 nieaktywnych); aktywne według prefiksu SKU: SHARG 2 156, KOLBA 1 997, SPECHURT 1 018 — wszystkie aktywne produkty pochodzą z hurtowni; wszystkie 12 zamówień ma trasę `sourced`. Lokalny seed: `own` 1 123, `sharg` 12
+- 2026-12-21 tj (pytanie „Dostępność”, runda 1 z 2): **„Wszędzie »u dostawcy«”** — koszyk i kasa zostają przy „Zamówienie u dostawcy — dłuższy czas realizacji”, a strona produktu zamiast „W magazynie · N szt. dostępnych” mówi to samo; dziś dotyczy to wszystkich 5 171 produktów; „W magazynie” wraca dla produktów, które Hydra oznaczy jako własny magazyn. Skutek: bez zmiany tras fulfillmentu, bez migracji, bez synchronizacji na prod
+- 2026-12-21 gałąź scalona z `origin/main` po HA-3.18 (PR #92); konflikty w `CartDrawer`, `CartTrigger`, `CheckoutClient`, `ProductDetailClient` rozwiązane z zachowaniem obu stron
+- 2026-12-21 lint (HA-3.08): wyłączenie `react-hooks/set-state-in-effect` przy `setDeliveryMode` w `CheckoutClient.tsx` zostaje — poprawki tego zadania dotykają sąsiednich linii, reguła jest nadal potrzebna
+- 2026-12-21 red proof: `tests/shop/shop-flow.spec.ts` + `tests/shop/shop-covering.spec.ts` na źródłach `origin/main` @ 419b121 (ten sam serwer, port 3401): 40 padło, 3 przeszły (odczyt bazy, „Więcej z kategorii” dla kategorii z kilkoma produktami, PLN na stronie produktu/koszyku/kasie — te trzy rzeczy działały już wcześniej)
+- 2026-12-21 pełny `test:shop:local` (port 3401): przebieg 1 — 461 zielonych, 6 za drugim razem, 14 czerwonych w testach płatności (liczniki atrapy BaseLinkera i maili trzymane w pamięci serwera rozjechały się po podmianie źródeł pod działającym serwerem przy red proofie; po restarcie mojego serwera te same pliki 52/52); przebieg 2 na świeżym serwerze — 504 zielone, 5 za drugim razem, 0 czerwonych. Jeden z tych pięciu był własnym testem wyszukiwania i ujawnił usterkę z tekstem wpisanym przed załadowaniem skryptów (naprawiona, test „typed before the page scripts are ready…”, bez poprawki pada)
