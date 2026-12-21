@@ -215,6 +215,20 @@ UPDATE shop_products
    SET features = '{"Powiększenie": "10x", "Średnica obiektywu": "42 mm", "Wodoodporność": "IPX7"}'::jsonb
  WHERE id = 304002;
 
+-- ── Supplier parameters (HA-3.15) ────────────────────────────────────────────
+-- The import writes „SKU <supplier>” and „Źródło opisu” into BL features
+-- (xml-integration/bl-match-key.ts). They must never reach customers: not in the
+-- product page table (tests/shop/supplier-params.spec.ts) and not as listing filters
+-- (listing-rpc.spec.ts). 304002 (EAN 5901234567012) carries all four, 314001 two more
+-- values, so 4003 holds ≥ 2 values of „Źródło opisu” and „SKU Sharg” — on 022 both
+-- were offered as filters.
+UPDATE shop_products
+   SET features = features || '{"SKU Kolba": "K-304002", "SKU Sharg": "S-304002", "SKU Spechurt": "48827-2", "Źródło opisu": "Spechurt"}'::jsonb
+ WHERE id = 304002;
+UPDATE shop_products
+   SET features = features || '{"SKU Sharg": "S-314001", "Źródło opisu": "Sharg"}'::jsonb
+ WHERE id = 314001;
+
 -- ── Product description (HA-2.46, decision tj D2 2026-11-30) ────────────────
 -- Seed data only, no schema change. Until now no seed product had a description, so the
 -- product page never rendered the cleaner's output. 314001 gets one in BaseLinker style:

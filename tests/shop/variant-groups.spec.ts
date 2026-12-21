@@ -209,7 +209,7 @@ test.describe('group page (UI)', () => {
     await expect(page.getByTestId('pdp-price')).toHaveText('449,00')
     await expect(page.getByTestId('pdp-stock')).toContainText('2 SZT')
     await expect(page.getByTestId('pdp-main-image')).toHaveAttribute('src', /variant-coyote/)
-    await expect(page.getByTestId('pdp-sku')).toContainText('5901234567303')
+    await expect(page.getByTestId('pdp-ean')).toContainText('5901234567303')
     await expect(picker.locator(`[data-variant-id="${L}"]`)).toHaveAttribute('aria-current', 'true')
 
     // Every canonical link on the page (Next can briefly hold two while it swaps metadata after a
@@ -226,7 +226,7 @@ test.describe('group page (UI)', () => {
     await expect(page.getByTestId('pdp-price')).toHaveText('399,00')
     await expect(page.getByTestId('pdp-stock')).toContainText('5 SZT')
     await expect(page.getByTestId('pdp-main-image')).toHaveAttribute('src', /variant-olive/)
-    await expect(page.getByTestId('pdp-sku')).toContainText('5901234567302')
+    await expect(page.getByTestId('pdp-ean')).toContainText('5901234567302')
     await expect.poll(canonicalOk).toBe(true)
   })
 

@@ -5,8 +5,10 @@ import { createPublicClient } from '@/lib/supabase/public'
 import { SHOP_CACHE_TAG } from './shopCache'
 import { resolveBlockProducts, type ProductBlockInput } from './productBlocks'
 import {
+  defaultSort,
   isDeliveryMode,
   isSortKey,
+  sortForQuery,
   type DeliveryMode,
   type ListingCategory,
   type ListingPageData,
@@ -94,13 +96,16 @@ export function parseListingParams(sp: SearchParamsRecord): ListingParams {
     .map(parseSpec)
     .filter((p): p is [string, string] => p !== null)
 
+  const q = (first(sp.q) ?? '').trim().slice(0, MAX_Q_LENGTH)
+
   return {
     cat,
-    q: (first(sp.q) ?? '').trim().slice(0, MAX_Q_LENGTH),
+    q,
     stock: first(sp.stock) === '1',
     min: priceBound(first(sp.min)),
     max: priceBound(first(sp.max)),
-    sort: isSortKey(sort) ? sort : 'name_asc',
+    // HA-3.15: no sort in the URL = the default for the phrase (relevance with one, else A–Z).
+    sort: isSortKey(sort) ? sortForQuery(sort, q) : defaultSort(q),
     marka: marka && marka.length <= MAX_SPEC_PART_LENGTH ? marka : null,
     dostawa: isDeliveryMode(dostawa) ? dostawa : null,
     specs: normaliseSpecs(specPairs),

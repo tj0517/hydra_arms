@@ -9,10 +9,12 @@
  */
 import type { ShopCategory, ShopListingResult } from '@/lib/supabase/types';
 
-export type SortKey = 'name_asc' | 'name_desc' | 'price_asc' | 'price_desc' | 'newest';
+export type SortKey = 'relevance' | 'name_asc' | 'name_desc' | 'price_asc' | 'price_desc' | 'newest';
+
+export type SortOption = { value: SortKey; label: string };
 
 // Labels are rendered after "Sortuj:" — one colon in the button ("Sortuj: Cena od najniższej").
-export const SORT_OPTIONS: { value: SortKey; label: string }[] = [
+export const SORT_OPTIONS: SortOption[] = [
   { value: 'name_asc',   label: 'Nazwa A–Z' },
   { value: 'name_desc',  label: 'Nazwa Z–A' },
   { value: 'price_asc',  label: 'Cena od najniższej' },
@@ -20,8 +22,26 @@ export const SORT_OPTIONS: { value: SortKey; label: string }[] = [
   { value: 'newest',     label: 'Najnowsze' },
 ];
 
+/** HA-3.15: offered (first, and the default) only while a search phrase is active. */
+export const RELEVANCE_OPTION: SortOption = { value: 'relevance', label: 'Trafność' };
+
 export function isSortKey(v: string | null): v is SortKey {
-  return SORT_OPTIONS.some(o => o.value === v);
+  return v === RELEVANCE_OPTION.value || SORT_OPTIONS.some(o => o.value === v);
+}
+
+/** The sort menu for a phrase: „Trafność” first while one is active (HA-3.15). */
+export function sortOptionsFor(q: string): SortOption[] {
+  return q.trim() ? [RELEVANCE_OPTION, ...SORT_OPTIONS] : SORT_OPTIONS;
+}
+
+/** The sort the customer gets without picking one: relevance with a phrase, else name A–Z. */
+export function defaultSort(q: string): SortKey {
+  return q.trim() ? 'relevance' : 'name_asc';
+}
+
+/** A sort that is valid for the phrase — relevance without a phrase is the default A–Z. */
+export function sortForQuery(sort: SortKey, q: string): SortKey {
+  return sort === 'relevance' && !q.trim() ? 'name_asc' : sort;
 }
 
 // URL value ↔ label for the universal "shippable / pickup only" filter (dostawa=).

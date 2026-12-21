@@ -10,6 +10,7 @@ import { categoryDisplayName } from '@/lib/shop/categoryLabel';
 import { isAdultOnly, mustPickup } from '@/lib/shop/cartAnalysis';
 import { productBreadcrumbs } from '@/lib/shop/breadcrumbs';
 import { sanitizeDescription } from '@/lib/shop/sanitizeDescription';
+import { publicFeatureEntries } from '@/lib/shop/publicFeatures';
 import Breadcrumbs from './Breadcrumbs';
 
 import ProductCard from './ProductCard';
@@ -17,7 +18,7 @@ import ProductCard from './ProductCard';
 /** One entry of the variant picker on a group page (HA-3.04). */
 export interface VariantOption {
   id: number;
-  /** BL „Wariant” label (else SKU) */
+  /** BL „Wariant” label (else „Wariant <id>”, never the SKU — HA-3.15) */
   label: string;
   /** stock > 0 — unavailable variants are greyed out but still selectable to view */
   available: boolean;
@@ -99,7 +100,7 @@ export default function ProductDetailClient({ product, categories, related, base
   if (product.requires_license) extraRows.push(['Wymagane zezwolenie', product.license_category ?? 'tak']);
   const allFeatureRows: [string, string][] = [
     ...(product.brand ? [['Producent', product.brand] as [string, string]] : []),
-    ...(features ? Object.entries(features) : []),
+    ...publicFeatureEntries(features),
     ...extraRows,
   ];
   const hasFeat = allFeatureRows.length > 0;
@@ -177,12 +178,6 @@ export default function ProductDetailClient({ product, categories, related, base
                 </>
               )}
 
-              {/* SKU watermark */}
-              {product.sku && (
-                <span className="absolute top-3 right-4 font-[var(--font-mono)] text-[9px] text-white/15 tracking-widest select-none">
-                  {product.sku}
-                </span>
-              )}
             </div>
 
             {/* Thumbnails */}
@@ -225,9 +220,10 @@ export default function ProductDetailClient({ product, categories, related, base
                 </Link>
               )}
               <h1 className="text-3xl md:text-4xl font-semibold text-white leading-tight">{product.name}</h1>
-              {product.sku && (
-                <p className="font-[var(--font-mono)] text-[11px] text-text-dim/60 tracking-[0.22em]" data-testid="pdp-sku">
-                  SKU: {product.sku}{product.ean ? ` · EAN: ${product.ean}` : ''}
+              {/* HA-3.15: no SKU on the page (supplier prefix, e.g. SPECHURT-…); EAN stays. */}
+              {product.ean && (
+                <p className="font-[var(--font-mono)] text-[11px] text-text-dim/60 tracking-[0.22em]" data-testid="pdp-ean">
+                  EAN: {product.ean}
                 </p>
               )}
             </div>

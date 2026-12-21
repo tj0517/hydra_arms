@@ -23,6 +23,7 @@ pr: null
 - Wybór wariantu na stronie grupy układa rozmiary odzieżowe XS, S, M, L, XL, XXL, 3XL… a rozmiary liczbowe rosnąco; wszystko inne zachowuje dzisiejszą kolejność.
 - Wyszukiwanie (pole nad listą, wyszukiwarka w nagłówku i jej podpowiedzi): produkt pasuje, jeśli jego nazwa lub SKU zawiera którekolwiek z wpisanych słów, w dowolnej kolejności. Produkty pasujące do większej liczby słów są pierwsze. Ta kolejność trafności działa tylko przy aktywnej frazie i gdy klient nie wybrał sortowania; wybrane sortowanie wygrywa. Bez frazy nic się nie zmienia.
 - Strona produktu: tabela „Dane techniczne” nie pokazuje wierszy `SKU Kolba`, `SKU Sharg`, `SKU Spechurt` i `Źródło opisu`. Strona nigdzie nie pokazuje SKU — ani linii „SKU: …”, ani bladego SKU na zdjęciu; linia EAN zostaje. Wariant bez etykiety „Wariant” nie pokazuje w wyborze swojego SKU.
+- Filtry na liście (panel na komputerze i arkusz na telefonie): parametry `SKU Kolba`, `SKU Sharg`, `SKU Spechurt` i `Źródło opisu` nie są oferowane jako filtr ani liczone; filtr z takim kluczem w adresie jest pomijany.
 - Arkusz filtrów na telefonie: przycisk mówi „Pokaż N wyników” z poprawną odmianą (1 wynik, 2–4 wyniki, 5+ wyników, 12–14 wyników, 22–24 wyniki).
 - Bez zmian: dane w BaseLinkerze i Supabase, adres grupy (`/sklep/grupa/spechurt-…`), zdjęcia, opisy, koszyk, checkout, e-maile.
 
@@ -34,6 +35,7 @@ pr: null
 - [ ] 5. Wyszukiwanie: migracja `023_…sql` zastępuje `shop_listing` — fraza dzielona na słowa (bez akcentów i wielkości liter, metaznaki LIKE nadal escapowane), dopasowanie na dowolne słowo w nazwie lub SKU, przy aktywnej frazie i bez wybranego sortowania kolejność po liczbie trafionych słów, potem dzisiejszy domyślny porządek; reszta funkcji bez zmian (filtry, liczniki, grupy, pickup_only, rozmiar strony, security definer, search_path, uprawnienia); podpowiedzi i wyszukiwarka w nagłówku tak samo; wąski zbiór roboczy (`work_mem` prod ~2 MB)
 - [ ] 6. Strona produktu: cztery parametry hurtowni ukryte w tabeli „Dane techniczne” jawną listą w jednym miejscu, bez linii SKU i bez SKU na zdjęciu, EAN zostaje
 - [ ] 7. Arkusz filtrów na telefonie: „Pokaż N wyników” z odmianą (istniejący helper liczby mnogiej, jeśli jest), test jednostkowy form, aktualizacja testów ze starym tekstem
+- [ ] 7a. Filtry listy: te same cztery parametry hurtowni wyłączone z filtrów i liczników w 023 (ta sama lista co strona produktu)
 - [ ] 8. Raport z dokładnym SQL 023 na prod i zapytaniem weryfikacyjnym; „najpierw migracja na prod, potem merge”
 
 ## Gotowe, gdy
@@ -44,6 +46,7 @@ pr: null
 - czas: drugie wywołanie `shop_listing` w sesji z frazą 3-słowną na seedzie 15k z HA-3.04, przed i po 023; bez zapisu na dysk (`EXPLAIN (ANALYZE, BUFFERS)` bez temp written) — **jak sprawdzić:** wklejone pomiary
 - strona produktu: test Playwright na produkcie z seeda z czterema parametrami hurtowni nie pokazuje żadnego z nich, tekstu „SKU” ani SKU na zdjęciu, a pokazuje EAN; red proof na `main` — **jak sprawdzić:** wynik testu
 - przycisk „Pokaż N wyników”: test jednostkowy form 0, 1, 2, 5, 12, 22, 902; testy ze starym tekstem zaktualizowane — **jak sprawdzić:** wynik testów
+- filtry listy: w kategorii z produktami o różnych `Źródło opisu` / `SKU …` żaden z czterech kluczy nie jest w `specs`, a `spec=Źródło opisu:…` nie zawęża wyników; red proof na `main` — **jak sprawdzić:** test RPC
 - `/api/shop/suggest` nadal przechodzi test białej listy pól (bez `price_purchase`)
 - `npm run test:unit` i zestaw Playwright sklepu zielone poza znanymi awariami z `docs/deferred-tasks.md` (wymienione z nazwy)
 
@@ -95,3 +98,4 @@ pr: null
 - 2026-12-21 tj: wyszukiwanie — dopasowanie na DOWOLNE słowo (nie wszystkie), więcej trafionych słów wyżej; dowód po 023: „dowolne słowo” + kolejność
 - 2026-12-21 tj: parametry hurtowni i EAN na jednym produkcie w lokalnym `seed.sql` — decyzja techniczna agenta
 - 2026-12-21 tj: `cli-latest` + `skip-worktree` — OK, wpis w deferred
+- 2026-12-21 tj: parametry hurtowni w filtrach listy (prod: `SKU Kolba` jako filtr w 40 kategoriach, `SKU Spechurt` 23, `SKU Sharg` 15, `Źródło opisu` 19) — ukryć w HA-3.15, w migracji 023
