@@ -12,8 +12,8 @@ depends_on: []
 blocked_by_questions: []
 touches_db: true
 touches_prod: false
-pipe: null
-conflicts_with: []
+pipe: C
+conflicts_with: [HA-3.17]
 pr: null
 ---
 
@@ -66,6 +66,7 @@ Uzgodnione z tj 2026-12-21. Wygląd: istniejące ekrany konta, podgląd u tj.
 - `docs/deferred-tasks.md` — wpis 2026-09-22 HA-1.03 (SMTP Supabase)
 
 ## Decyzje techniczne
+- 2026-12-21 · pipeline C, równolegle z A i B · blokada z HA-3.17 (oba zmieniają strony `/konto/zamowienia`); które skończy drugie, robi rebase na pierwsze
 
 ## Notatki z realizacji
 - 2026-12-21 tj: maile konta przygotowane teraz, przełączenie na nadawcę Hydry po weryfikacji domeny w Resend

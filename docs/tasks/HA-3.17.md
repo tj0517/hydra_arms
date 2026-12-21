@@ -12,8 +12,8 @@ depends_on: [HA-3.16]
 blocked_by_questions: []
 touches_db: true
 touches_prod: false
-pipe: null
-conflicts_with: [HA-3.16]
+pipe: A
+conflicts_with: [HA-3.16, HA-3.19]
 pr: null
 ---
 
@@ -66,6 +66,7 @@ Uzgodnione z tj 2026-12-21. Wygląd: istniejące ekrany zamówienia (HA-3.05), p
 - `legal/` — Regulamin § 3.3 i § 5
 
 ## Decyzje techniczne
+- 2026-12-21 · pipeline A po HA-3.16 · ta sama kasa i `cartAnalysis.ts` · blokada z HA-3.19 (strona zamówienia w `/konto`)
 - 2026-12-21 · rezerwacja osobno od HA-3.16 · zmienia, kto i kiedy płaci, i przechodzi bramkę tras fulfillmentu · odrzucono dołączenie do HA-3.16
 
 ## Notatki z realizacji

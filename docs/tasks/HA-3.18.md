@@ -12,8 +12,8 @@ depends_on: []
 blocked_by_questions: []
 touches_db: false
 touches_prod: false
-pipe: null
-conflicts_with: []
+pipe: B
+conflicts_with: [HA-3.08]
 pr: null
 ---
 
@@ -32,6 +32,7 @@ Uzgodnione z tj 2026-12-21. Wygląd należy do tj: każda zmiana na podglądzie.
 - **Stopka (audyt 26):** napisy „[ METODY PŁATNOŚCI ]” i „[ REALIZACJA … ]” mają treść albo znikają; linia „REALIZACJA” tj zostaje (decyzja z HA-3.10).
 - **Fonty (deferred 2026-12-17 HA-3.11):** strona używa Outfit i JetBrains Mono, jak zakłada projekt.
 - **Klawiatura i czytniki (audyt 27):** zamknięty koszyk nie łapie fokusu, otwarty go zatrzymuje, „×” i ikona menu mają nazwy, menu zamyka Escape, pola kontaktu mają etykiety.
+- **Nagłówek na telefonie (deferred 2026-12-17 HA-3.09):** nagłówek ma właściwą wysokość od razu po wczytaniu, także gdy klient przewinął stronę przed załadowaniem skryptów (nie zasłania paska „Filtry · Sortuj”).
 - **Konsola (audyt 29):** brak 404 dla `hero-video.webm` i `rain.webm`.
 
 **Czego nie będzie:** nowej strony bloga, nowej grafiki, podmiany zdjęcia w stopce (znak wodny, tj 2026-12-21: odłożone), zmian w sklepie i kasie (HA-3.16).
@@ -46,7 +47,7 @@ Uzgodnione z tj 2026-12-21. Wygląd należy do tj: każda zmiana na podglądzie.
 - [ ] przewijanie w bok (audyt 12, 23)
 - [ ] formularz kontaktowy i drobny tekst (audyt 20, 30)
 - [ ] domeny e-mail; treści z Sanity jako lista zmian dla tj, jeśli kod ich nie zmienia (audyt 21)
-- [ ] napisy w stopce, fonty, klawiatura, brakujące pliki wideo (audyt 26, 27, 29, deferred HA-3.11)
+- [ ] napisy w stopce, fonty, klawiatura, brakujące pliki wideo, wysokość nagłówka (audyt 26, 27, 29, deferred HA-3.11 i HA-3.09)
 
 ## Gotowe, gdy
 - **Linki i 404:** test: `/blog` i `/aktualnosci` bez wpisów → strona główna; nieistniejący adres → polska 404 z menu i linkami — **jak sprawdzić:** nazwy testów + zrzut; red proof na `origin/main`
@@ -54,7 +55,7 @@ Uzgodnione z tj 2026-12-21. Wygląd należy do tj: każda zmiana na podglądzie.
 - **Szerokość i fonty:** skrypt z audytu (31 stron × 13 szerokości) nie zgłasza przewijania w bok; wyliczony `font-family` nagłówka i tekstu to Outfit / JetBrains Mono — **jak sprawdzić:** wynik skryptu + wyliczone style w raporcie
 - **Czytelność:** kontrast etykiet formularza ≥ 4,5:1 i najmniejszy rozmiar tekstu na wszystkich stronach podany w raporcie — **jak sprawdzić:** pomiar skryptem + zrzuty
 - **Domeny i stopka:** `grep -rnE '@hydraarms\.com|@hydra-arms\.pl' src legal` pusto (lub lista miejsc w Sanity dla tj); napisów w nawiasach brak na produkcyjnym buildzie — **jak sprawdzić:** wyjście grep + zrzut stopki
-- **Klawiatura i konsola:** test klawiatury z audytu (nr 27) przechodzi; konsola bez 404 dla plików wideo — **jak sprawdzić:** test + log konsoli; podgląd u tj, „widziałem”
+- **Klawiatura, nagłówek i konsola:** test klawiatury z audytu (nr 27) przechodzi; test na 390 px: przewinięcie przed hydratacją → nagłówek ma wysokość „przewiniętą”, red proof na `origin/main`; konsola bez 404 dla plików wideo — **jak sprawdzić:** test + log konsoli; podgląd u tj, „widziałem”
 
 ## Poza zakresem
 - React #418 (`TacticalReadout`) → HA-3.08
@@ -67,11 +68,12 @@ Uzgodnione z tj 2026-12-21. Wygląd należy do tj: każda zmiana na podglądzie.
 
 ## Kontekst
 - `docs/audits/HA-3.13.md` (PR #87) — punkty 6–8, 11, 12, 20, 21, 23, 26, 27, 29, 30 i tabela pokrycia
-- `src/components/CookiesBanner.tsx`, `src/app/layout.tsx`, `src/app/globals.css`, `src/app/(main)/blog`, `src/app/(main)/aktualnosci`, `src/app/(main)/kontakt`
+- `src/components/CookiesBanner.tsx`, `src/components/Nav.tsx`, `src/app/layout.tsx`, `src/app/globals.css`, `src/app/(main)/blog`, `src/app/(main)/aktualnosci`, `src/app/(main)/kontakt`
 - `legal/`, `src/sanity/schemas/` (siteSettings), `COLORS.md`, `REFACTOR_PLAN.md`
 - `docs/deferred-tasks.md` — wpis 2026-12-17 HA-3.11 (fonty)
 
 ## Decyzje techniczne
+- 2026-12-21 · pipeline B, równolegle z A · zmienia strony firmowe i wspólne elementy serwisu, nie kasę; wysokość nagłówka przejęta z HA-3.16, żeby `Nav.tsx` zmieniało jedno zadanie naraz · blokada z HA-3.08 (lint w `Nav.tsx`)
 
 ## Notatki z realizacji
 - 2026-12-21 tj: Blog/Aktualności bez wpisów → strona główna; wszystkie adresy w domenie @hydra-arms.com; powiększyć drobny tekst i poprawić formularz kontaktowy; zdjęcie stopki ze znakiem wodnym odłożone

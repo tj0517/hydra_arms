@@ -12,8 +12,8 @@ depends_on: [HA-1.06, HA-1.07, HA-3.16]
 blocked_by_questions: []
 touches_db: false
 touches_prod: false
-pipe: null
-conflicts_with: [HA-3.16]
+pipe: A
+conflicts_with: [HA-3.16, HA-3.18]
 pr: null
 ---
 
@@ -66,7 +66,7 @@ Rozszerzenie zakresu zatwierdzone przez tj 2026-12-21. Bez widocznej zmiany dla 
 
 ## Decyzje techniczne
 - 2026-12-21 · rozszerzenie HA-3.08 zamiast nowego zadania technicznego · tj chce jak najmniej, jak najszerszych zadań, a lint i porządki dotykają tych samych plików · odrzucono osobne zadanie „CI i testy”
-- 2026-12-21 · po HA-3.16 · oba zadania zmieniają `CheckoutClient.tsx`, `SklepClient.tsx` i `Nav.tsx` · odrzucono pracę równoległą
+- 2026-12-21 · pipeline A po HA-3.16; blokada z HA-3.18 (`Nav.tsx`, `LoadingScreen.tsx`) · oba zadania zmieniają `CheckoutClient.tsx`, `SklepClient.tsx` i `Nav.tsx` · odrzucono pracę równoległą
 - 2026-12-21 · waga 100 kg tutaj, nie w HA-3.16 · poprawka dotyczy też importu (dane), a nie tylko ekranu · odrzucono samą poprawkę wyświetlania
 
 ## Notatki z realizacji
