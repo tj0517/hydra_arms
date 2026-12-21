@@ -1,12 +1,12 @@
 ---
 id: HA-3.16
 title: Sklep i kasa bez potknięć — wyszukiwanie, koszyk wszędzie, widoczne błędy na telefonie, spójne informacje o magazynie
-status: todo
+status: in_progress
 difficulty: XL
-model: null
+model: claude-fable-5-2
 model_approved: fable by tj 2026-12-21
-effort: null
-branch: null
+effort: xhigh
+branch: feat/ha-3.16-shop-checkout-flow
 due: null
 depends_on: [HA-3.15]
 blocked_by_questions: []
