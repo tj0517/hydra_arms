@@ -1,0 +1,97 @@
+---
+id: HA-3.15
+title: Luki sklepu po uwagach klientki — jedna pozycja na grupę wariantów w blokach Sanity, kolejność rozmiarów, wyszukiwanie wielu słów, bez nazwy hurtowni na stronie produktu, „Pokaż N wyników”
+status: in_progress
+difficulty: L
+model: claude-opus-5-5
+model_approved: null
+effort: high
+branch: feat/ha-3.15-shop-gaps
+due: null
+depends_on: [HA-3.04]
+blocked_by_questions: []
+touches_db: true
+touches_prod: false
+pr: null
+---
+
+## Cel
+21.12 porównano działający sklep z listą uwag klientki. Większość listy jest już w kodzie (slider HA-2.44, kafelki z ikonami HA-2.43, przyklejone filtry, chipy filtrów, pasek filtrów na telefonie, powrót „Wstecz” w to samo miejsce, podpowiedzi w nagłówku, jedna karta na grupę wariantów na liście) i czeka tylko na treści w Sanity Studio. W kodzie zostały luki: bloki produktów z Sanity pokazują każdy rozmiar jako osobny kafelek, wybór wariantu sortuje rozmiary odzieżowe alfabetycznie, wyszukiwanie kilku słów nic nie znajduje, jeśli słowa nie stoją obok siebie w tej kolejności („Bokserki Comfort”, „Templars Gear PT5” → „Brak wyników”), strona produktu pokazuje klientom nazwę hurtowni („SKU Spechurt”, „Źródło opisu: Spechurt”, „SKU: SPECHURT-48827-2”), a przycisk w arkuszu filtrów na telefonie mówi „Pokaż N produktów” zamiast „Pokaż N wyników”.
+
+## Jak ma wyglądać
+- Nowości, Polecane i każdy inny blok produktów z Sanity pokazują jeden kafelek na grupę wariantów — tę samą kartę grupy co na liście („od X zł”, „Wybierz wariant”, link do strony grupy `/sklep/grupa/{klucz grupy}`). Blok nigdy nie pokazuje dwóch rozmiarów tego samego produktu obok siebie; zwolnione miejsce dostaje następny produkt, który blok by pokazał.
+- Wybór wariantu na stronie grupy układa rozmiary odzieżowe XS, S, M, L, XL, XXL, 3XL… a rozmiary liczbowe rosnąco; wszystko inne zachowuje dzisiejszą kolejność.
+- Wyszukiwanie (pole nad listą, wyszukiwarka w nagłówku i jej podpowiedzi): produkt pasuje, jeśli jego nazwa lub SKU zawiera którekolwiek z wpisanych słów, w dowolnej kolejności. Produkty pasujące do większej liczby słów są pierwsze. Ta kolejność trafności działa tylko przy aktywnej frazie i gdy klient nie wybrał sortowania; wybrane sortowanie wygrywa. Bez frazy nic się nie zmienia.
+- Strona produktu: tabela „Dane techniczne” nie pokazuje wierszy `SKU Kolba`, `SKU Sharg`, `SKU Spechurt` i `Źródło opisu`. Strona nigdzie nie pokazuje SKU — ani linii „SKU: …”, ani bladego SKU na zdjęciu; linia EAN zostaje. Wariant bez etykiety „Wariant” nie pokazuje w wyborze swojego SKU.
+- Arkusz filtrów na telefonie: przycisk mówi „Pokaż N wyników” z poprawną odmianą (1 wynik, 2–4 wyniki, 5+ wyników, 12–14 wyników, 22–24 wyniki).
+- Bez zmian: dane w BaseLinkerze i Supabase, adres grupy (`/sklep/grupa/spechurt-…`), zdjęcia, opisy, koszyk, checkout, e-maile.
+
+## Zakres
+- [x] 1. Odczyt stanu: każda pozycja listy klientki — w kodzie / w kodzie, czeka na Sanity / brak, z dowodem (plik, typ bloku); grupa `spechurt-48827` na prod odczytem; luki 3–6 potwierdzone na `main`
+- [ ] 2. Ten plik + wiersz w `INDEX.md` (status `in_progress`, trudność L) w pierwszym commicie gałęzi
+- [ ] 3. Bloki: `resolveBlockProducts` składa produkty jednej grupy w jedną kartę grupy (te same dane karty co lista), wypełnia zwolnione miejsca, poza tym zachowuje kolejność przypiętą/ręczną
+- [ ] 4. Kolejność rozmiarów w `sortForPicker`; `pickerLabel` bez fallbacku na SKU (neutralny fallback bez danych hurtowni)
+- [ ] 5. Wyszukiwanie: migracja `023_…sql` zastępuje `shop_listing` — fraza dzielona na słowa (bez akcentów i wielkości liter, metaznaki LIKE nadal escapowane), dopasowanie na dowolne słowo w nazwie lub SKU, przy aktywnej frazie i bez wybranego sortowania kolejność po liczbie trafionych słów, potem dzisiejszy domyślny porządek; reszta funkcji bez zmian (filtry, liczniki, grupy, pickup_only, rozmiar strony, security definer, search_path, uprawnienia); podpowiedzi i wyszukiwarka w nagłówku tak samo; wąski zbiór roboczy (`work_mem` prod ~2 MB)
+- [ ] 6. Strona produktu: cztery parametry hurtowni ukryte w tabeli „Dane techniczne” jawną listą w jednym miejscu, bez linii SKU i bez SKU na zdjęciu, EAN zostaje
+- [ ] 7. Arkusz filtrów na telefonie: „Pokaż N wyników” z odmianą (istniejący helper liczby mnogiej, jeśli jest), test jednostkowy form, aktualizacja testów ze starym tekstem
+- [ ] 8. Raport z dokładnym SQL 023 na prod i zapytaniem weryfikacyjnym; „najpierw migracja na prod, potem merge”
+
+## Gotowe, gdy
+- tabela z kroku 1 z dowodem (plik/zapytanie) dla każdego wiersza — **jak sprawdzić:** raport
+- bloki: test na seedzie (grupa wariantów 315001–315003) pokazuje blok typu Nowości z jednym kafelkiem grupy, linkiem do `/sklep/grupa/{klucz grupy}` i następnym produktem w zwolnionym miejscu; red proof — ten sam test pada na `main` — **jak sprawdzić:** wklejone wyniki
+- wybór wariantu: test jednostkowy układa `["XL","L","M","S","XXL","XS"]` jako XS, S, M, L, XL, XXL, a wariant bez etykiety nie pokazuje SKU (red proof na `main` tylko dla tych dwóch); `["44","40","42"]` → 40, 42, 44 jako test-strażnik (na `main` już przechodzi) — **jak sprawdzić:** wynik `npm run test:unit`
+- wyszukiwanie: lokalnie dwusłowne zapytanie, którego słowa nie sąsiadują w nazwie („Plecak Multicam” → 302002), zwraca produkt na liście i w `/api/shop/suggest`; red proof na `main` (0 wyników); produkt pasujący do dwóch słów stoi wyżej niż pasujący do jednego, bez sortowania; z `sort=price_asc` wygrywa cena; wszystkie istniejące testy listy przechodzą, w tym liczniki (decyzja B) i karty grup — **jak sprawdzić:** wklejone wyniki
+- czas: drugie wywołanie `shop_listing` w sesji z frazą 3-słowną na seedzie 15k z HA-3.04, przed i po 023; bez zapisu na dysk (`EXPLAIN (ANALYZE, BUFFERS)` bez temp written) — **jak sprawdzić:** wklejone pomiary
+- strona produktu: test Playwright na produkcie z seeda z czterema parametrami hurtowni nie pokazuje żadnego z nich, tekstu „SKU” ani SKU na zdjęciu, a pokazuje EAN; red proof na `main` — **jak sprawdzić:** wynik testu
+- przycisk „Pokaż N wyników”: test jednostkowy form 0, 1, 2, 5, 12, 22, 902; testy ze starym tekstem zaktualizowane — **jak sprawdzić:** wynik testów
+- `/api/shop/suggest` nadal przechodzi test białej listy pól (bez `price_purchase`)
+- `npm run test:unit` i zestaw Playwright sklepu zielone poza znanymi awariami z `docs/deferred-tasks.md` (wymienione z nazwy)
+
+## Poza zakresem
+- dodanie slidera, ikon kafelków, banerów czy wyboru Nowości/Polecanych w Sanity Studio — treść (tj lub klientka)
+- ilustracje kategorii w stylu rysunku technicznego — projekt graficzny
+- wąskie, rotujące banery między sekcjami — osobne zadanie przez /wf-plan (wpis w deferred)
+- czyszczenie tekstu hurtowni z opisów, znaki wodne hurtowni, zdjęcia z `hurt.sharg.pl`, prefiks `SPECHURT-` w BaseLinkerze, nazwa hurtowni w adresie grupy — osobne zadanie o treściach hurtowni
+- SKU w koszyku, e-mailach zamówień i BaseLinkerze — lista miejsc w raporcie, wpis w deferred
+- tolerancja literówek / wyszukiwanie rozmyte, Meilisearch
+- poprawki mapowania kategorii (HA-2.45 zrobione)
+- kod przywracania przewijania po „Wstecz” — działa domyślnie (HA-2.44), pokryte testami
+
+## Bramki STOP
+- po kroku 1: tabela stanu → decyzja tj (2026-12-21: „go” ze zmianami, notatki niżej)
+- przed review: podgląd na żywo (port z `wf-pipe`), uwagi tj
+
+## Kontekst
+- `docs/deferred-tasks.md` (wpis HA-3.04 z 2026-12-09), `docs/tasks/HA-3.04.md`, `docs/tasks/HA-2.44.md`
+- `src/lib/shop/productBlocks.ts`, `src/lib/shop/variants.ts`, `supabase/migrations/022_pickup_only_sections.sql`, `src/app/api/shop/suggest/route.ts`, `src/components/shop/ProductDetailClient.tsx`, `src/components/shop/MobileFilterSheet.tsx`, `xml-integration/bl-match-key.ts`
+
+## Stan z kroku 1 (origin/main a4fbf21, 2026-12-21)
+- slider (`shopHeroSliderBlock`) — w kodzie, czeka na Sanity — `src/sanity/schemas/shop/shopHeroSliderBlock.ts:10`, `src/app/(main)/sklep/page.tsx:72-87`
+- kafelki z ikonami (`shopTileGridBlock`, wariant `icon`) — w kodzie, czeka na Sanity — `shopTileGridBlock.ts:66-72`, `ShopPageSections.tsx:366,386`
+- wyszukiwanie na żywo z miniaturą i ceną — w kodzie — `SearchSuggest.tsx:224,234`
+- jedna karta na grupę: lista — w kodzie (`022…sql:272-282`, `ProductCard.tsx:181,208`); bloki Sanity — brak (`productBlocks.ts:48-90`)
+- kafelki w stylu rysunku technicznego — brak (projekt graficzny, poza zakresem)
+- nazwa hurtowni u klienta — strona produktu: tabela bez filtra (`ProductDetailClient.tsx:100-103`), SKU na zdjęciu (`:180-184`), linia SKU/EAN (`:228-230`); opisy i zdjęcia — poza zakresem
+- przyklejony panel filtrów z wewnętrznym przewijaniem — w kodzie — `SklepClient.tsx:257`
+- chipy aktywnych filtrów — w kodzie — `ActiveFilterChips.tsx`, `SklepClient.tsx:306`
+- pasek „Filtry (n) / Sortuj” na telefonie — w kodzie — `MobileFilterSheet.tsx:120,130,143`; przycisk „Pokaż N produktów” (`:205`) → zmiana w tym zadaniu
+- wąskie rotujące banery — brak (osobne zadanie)
+- powrót „Wstecz”: filtry w URL (`SklepClient.tsx:122-131`); przewijanie — w kodzie (domyślne zachowanie Next.js), pokryte testami `tests/shop/mobile-bar-back-nav.spec.ts` i testem Wstecz w `npm run test:shop-prod` (`playwright.shop-prod.config.ts`)
+- Nowości vs Polecane — w kodzie, czeka na Sanity — `shopProductPickerBlock.ts:27-30`, `productBlocks.ts:44-87`
+- audyt mapowania kategorii (HA-2.45) — zrobione — `docs/tasks/HA-2.45.md:4`, PR #72
+- prod: grupa `spechurt-48827` = 3 aktywne (L, M, XL); 104 grupy, 131 aktywnych produktów w grupach
+- luka wyszukiwania na `main`: prod „Bokserki Comfort” 0 / „Templars Gear PT5” 0 (cała fraza); lokalnie `shop_listing(…'Plecak Multicam'…)` total 0 przy 302002 „Plecak taktyczny 40L Multicam”
+- wybór wariantu na `main`: `L,M,S,XL,XS,XXL`; wariant bez etykiety → `SPECHURT-48827-2`; liczbowe `40,42,44` już poprawne
+
+## Decyzje techniczne
+- 2026-12-21 · `supabase/.temp/cli-latest` w worktree pipeline’u B: przywrócony i `git update-index --skip-worktree` (tylko ten worktree) · Supabase CLI nadpisuje śledzony plik i `wf-pipe take` odmawia na brudnym `git status` · odrzucone: commit zmiany pliku, poprawka `wf-pipe`
+
+## Notatki z realizacji
+- 2026-12-21 tj: zadanie uzgodnione; tor B (A zajęty); model Opus 5.5, effort high
+- 2026-12-21 tj (bramka po kroku 1): przewijanie po „Wstecz” nie jest luką — działa domyślnie (HA-2.44), testy `mobile-bar-back-nav.spec.ts` i test Wstecz w `test:shop-prod`; bez kodu przewijania
+- 2026-12-21 tj: przycisk w arkuszu filtrów na telefonie — „Pokaż N wyników”
+- 2026-12-21 tj: wąskie rotujące banery — poza HA-3.15, osobne zadanie (wygląd najpierw do akceptacji tj), wpis w deferred
+- 2026-12-21 tj: rozmiary liczbowe — tylko test-strażnik; red proof wyboru wariantu tylko dla rozmiarów odzieżowych i fallbacku SKU
+- 2026-12-21 tj: wyszukiwanie — dopasowanie na DOWOLNE słowo (nie wszystkie), więcej trafionych słów wyżej; dowód po 023: „dowolne słowo” + kolejność
+- 2026-12-21 tj: parametry hurtowni i EAN na jednym produkcie w lokalnym `seed.sql` — decyzja techniczna agenta
+- 2026-12-21 tj: `cli-latest` + `skip-worktree` — OK, wpis w deferred

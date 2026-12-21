@@ -74,3 +74,4 @@ Etap 3: domknięcie importu, warianty, płatności i start sprzedaży
 | HA-3.08 | Poprawki React — 10 wyłączonych reguł lint (efekty, czystość renderu, komponenty w renderze) | todo | M | HA-1.06, HA-1.07 | — | — |
 | HA-3.09 | Sekcje 01/02 zawsze „tylko odbiór osobisty” — karta, koszyk i listing zgodne z checkoutem | done | M | — | — | fix/ha-3.09-pickup-sections, PR #84 |
 | HA-3.10 | llms.txt z treści strony + link w stopce | todo | S | — | — | — |
+| HA-3.15 | Luki sklepu po uwagach klientki — bloki Sanity per grupa, kolejność rozmiarów, wyszukiwanie wielu słów, bez nazwy hurtowni na stronie produktu, „Pokaż N wyników” | in_progress | L | HA-3.04 | — | — |
