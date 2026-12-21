@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import SubpageHero from "@/components/SubpageHero";
 import Link from "next/link";
-import { DEFAULT_TELEFON } from "@/lib/siteDefaults";
+import { DEFAULT_ADRES_SIEDZIBY, DEFAULT_ADRES_SKLEP, DEFAULT_COMPANY_NAME, DEFAULT_TELEFON } from "@/lib/siteDefaults";
 
 interface KontaktClientProps {
   companyName?: string;
@@ -29,7 +29,7 @@ interface KontaktClientProps {
 }
 
 export default function KontaktClient({
-  companyName = "HYDRA ARMS SP. Z O.O.",
+  companyName = DEFAULT_COMPANY_NAME,
   nip = "6793302181",
   regon = "528976880",
   koncesja = "B-117/2025",
@@ -38,8 +38,8 @@ export default function KontaktClient({
   duns = "665007622",
   bdo = "000654184",
   uei = "YUXMMDP8MNP4",
-  adresSiedziby = "ul. Cechowa 44B\n30-614 Kraków",
-  adresSklep = "ul. Gdańska 22\n31-411 Kraków",
+  adresSiedziby = DEFAULT_ADRES_SIEDZIBY,
+  adresSklep = DEFAULT_ADRES_SKLEP,
   telefon: telefonProp,
   emailRD = "office@hydra-arms.com",
   emailB2G = "office@hydra-arms.com",

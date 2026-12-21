@@ -13,6 +13,7 @@ import IntroBlock from "@/components/sections/IntroBlock";
 import TabPanel from "@/components/sections/TabPanel";
 import TwoColSection from "@/components/sections/TwoColSection";
 import TitleLeadSection from "@/components/sections/TitleLeadSection";
+import { DEFAULT_WSPOLPRACA_INTRO_TEXT } from "@/lib/siteDefaults";
 
 /* ──────────── DEFAULTS ──────────── */
 
@@ -41,7 +42,6 @@ const DEFAULT_ETHICS_ITEMS: EthicsItem[] = [
   { title: "Inżynieryjna rzetelność", desc: "Jako partner strategiczny, zobowiązujemy się do transparentności procesów badawczo-wytwórczych oraz ochrony interesu bezpieczeństwa państwa na każdym etapie cyklu życia produktu." },
 ];
 
-const DEFAULT_INTRO_TEXT = "Jesteśmy interdyscyplinarnym ośrodkiem inżynieryjnym specjalizującym się w projektowaniu, wytwarzaniu oraz obrocie zaawansowanymi rozwiązaniami dla sektora obronnego i służb porządku publicznego.";
 const DEFAULT_SECOND_TEXT = "Swoje usługi kierujemy do szerokiego spektrum odbiorców — od jednostek wojskowych i policyjnych, przez instytucje badawcze, aż po partnerów przemysłowych w modelu B2B. Każda relacja opiera się na dyskrecji, profesjonalizmie i dążeniu do doskonałości technicznej.";
 
 interface WspolpracaPageClientProps {
@@ -55,7 +55,7 @@ interface WspolpracaPageClientProps {
 /* ──────────── PAGE ──────────── */
 
 export default function WspolpracaPageClient({
-  introText = DEFAULT_INTRO_TEXT,
+  introText = DEFAULT_WSPOLPRACA_INTRO_TEXT,
   secondText = DEFAULT_SECOND_TEXT,
   fundamenty = DEFAULT_FUNDAMENTY,
   korzysciTabs = DEFAULT_KORZYSCI_TABS,
