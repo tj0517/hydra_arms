@@ -5,13 +5,13 @@ import { useRouter } from 'next/navigation';
 import type { ShopProduct } from '@/lib/supabase/types';
 import { categoryDisplayName, isWorkingCategory } from '@/lib/shop/categoryLabel';
 import ProductCard, { type ListingCardFields } from './ProductCard';
-import CartDrawer from './CartDrawer';
 import FiltersSidebar from './FiltersSidebar';
 import ActiveFilterChips from './ActiveFilterChips';
 import ListingToolbar from './ListingToolbar';
 import MobileFilterSheet from './MobileFilterSheet';
 import {
   DELIVERY_MODE_LABELS,
+  LISTING_RESULTS_ID,
   type ActiveChip,
   type CategoryTreeNode,
   type FilterActions,
@@ -241,9 +241,9 @@ export default function SklepClient({ data }: SklepClientProps) {
   }
   if (current.min !== '' || current.max !== '') {
     const label =
-      current.min !== '' && current.max !== '' ? `Cena: ${current.min}–${current.max} zł`
-      : current.min !== '' ? `Cena: od ${current.min} zł`
-      : `Cena: do ${current.max} zł`;
+      current.min !== '' && current.max !== '' ? `Cena: ${current.min}–${current.max} PLN`
+      : current.min !== '' ? `Cena: od ${current.min} PLN`
+      : `Cena: do ${current.max} PLN`;
     chips.push({ id: 'cena', label, onRemove: () => navigate({ min: '', max: '' }) });
   }
   if (current.marka) chips.push({ id: 'marka', label: `Marka: ${current.marka}`, onRemove: () => actions.setBrand(null) });
@@ -256,8 +256,6 @@ export default function SklepClient({ data }: SklepClientProps) {
   // ── Render ──────────────────────────────────────────────────────────────
   return (
     <>
-      <CartDrawer />
-
       <div className="max-w-[1400px] mx-auto px-[clamp(16px,5vw,64px)] py-10 lg:py-12">
         <div className="flex gap-10 xl:gap-14 items-start">
 
@@ -301,7 +299,7 @@ export default function SklepClient({ data }: SklepClientProps) {
             />
 
             {/* Below 1024 px the sticky bar (48 px) sits under the 76 px header: scroll target clears both */}
-            <div ref={toolbarRef} className="scroll-mt-[136px] lg:scroll-mt-24 mb-6">
+            <div ref={toolbarRef} id={LISTING_RESULTS_ID} className="scroll-mt-[136px] lg:scroll-mt-24 mb-6">
               <ListingToolbar
                 count={total}
                 searchInput={searchInput}

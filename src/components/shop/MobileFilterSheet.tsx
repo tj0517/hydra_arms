@@ -12,6 +12,8 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { CategoryTree, FilterSections, type CategoryTreeProps, type FilterSectionsProps } from './FiltersSidebar';
 import { pluralResults } from '@/lib/shop/plural';
 import { SORT_OPTIONS, type SortKey, type SortOption } from './listingFilters';
+import { TestModeBannerSpacer } from './TestModeBanner';
+import { useTestMode } from './TestModeContext';
 
 export interface MobileFilterSheetProps extends CategoryTreeProps, FilterSectionsProps {
   /** Active filters including the category — the number in "Filtry (n)". */
@@ -111,6 +113,7 @@ export default function MobileFilterSheet({
 }: MobileFilterSheetProps) {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [sortOpen, setSortOpen] = useState(false);
+  const testMode = useTestMode();
   const currentSort = sortOptions.find(o => o.value === sortBy) ?? sortOptions[0];
 
   return (
@@ -187,8 +190,11 @@ export default function MobileFilterSheet({
           </section>
         </div>
 
+        {/* HA-3.16: with the test-mode banner on, an invisible copy of it under the buttons keeps
+            „Pokaż N wyników” above the banner, however many lines the banner wraps to. */}
+        <div className="border-t border-white/10 bg-bg flex-shrink-0">
         <div
-          className="flex items-center gap-3 px-5 py-3 border-t border-white/10 bg-bg flex-shrink-0"
+          className="flex items-center gap-3 px-5 py-3"
           style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom))' }}
         >
           {activeFilterCount > 0 && (
@@ -207,6 +213,8 @@ export default function MobileFilterSheet({
           >
             Pokaż {pluralResults(resultCount)}
           </button>
+        </div>
+        {testMode && <TestModeBannerSpacer />}
         </div>
       </Sheet>
 
@@ -246,6 +254,8 @@ export default function MobileFilterSheet({
             );
           })}
         </ul>
+        {/* HA-3.16: the last option stays above the test-mode banner */}
+        {testMode && <TestModeBannerSpacer className="flex-shrink-0" />}
       </Sheet>
     </>
   );

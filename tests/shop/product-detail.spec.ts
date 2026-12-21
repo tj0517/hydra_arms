@@ -54,12 +54,12 @@ test.describe('/sklep/[id] — product detail page', () => {
     await expect(btn).toBeVisible({ timeout: 10_000 });
   });
 
+  // HA-3.16: the section lists products of the same category only, so the test needs a product
+  // that has one (301001 „Spodnie…” shares category 1002 with one other product). It used to
+  // pass for any product, because an empty category was filled with products of other categories.
   test('related products section is present', async ({ page }) => {
-    const res = await page.request.get('/api/shop/products?page=1');
-    const { products } = await res.json();
-
-    await page.goto(`/sklep/${products[0].id}`, { waitUntil: 'domcontentloaded' });
-    await page.waitForTimeout(1500);
+    await page.goto('/sklep/301001', { waitUntil: 'domcontentloaded' });
+    await expect(page.getByText(/Więcej z kategorii/)).toBeVisible({ timeout: 20_000 });
 
     const allLinks = page.locator('a[href^="/sklep/"]');
     expect(await allLinks.count()).toBeGreaterThanOrEqual(1);
@@ -195,7 +195,7 @@ test.describe('/sklep/[id] — shop header (HA-2.32)', () => {
     const field = page.getByTestId('header-search').getByRole('combobox', { name: 'Szukaj w sklepie' });
     await field.fill('test');
     await field.press('Enter');
-    await expect(page).toHaveURL(/\/sklep\?q=test$/, { timeout: 10_000 });
+    await expect(page).toHaveURL(/\/sklep\?q=test#wyniki$/, { timeout: 10_000 }); // HA-3.16: lands on the results
     await expect(page.getByTestId('active-filters').locator('[data-chip="q"]')).toBeVisible({ timeout: 20_000 });
     await expect(page.getByTestId('active-filters').locator('[data-chip="q"]')).toContainText('test');
     await page.locator('#catalog').evaluate(el => el.scrollIntoView());
@@ -208,7 +208,7 @@ test.describe('/sklep/[id] — shop header (HA-2.32)', () => {
     const field = page.getByTestId('header-search').getByRole('combobox', { name: 'Szukaj w sklepie' });
     await field.fill('broń <b>&x</b>');
     await field.press('Enter');
-    await expect(page).toHaveURL(/\/sklep\?q=bro%C5%84\+%3Cb%3E%26x%3C%2Fb%3E$/, { timeout: 10_000 });
+    await expect(page).toHaveURL(/\/sklep\?q=bro%C5%84\+%3Cb%3E%26x%3C%2Fb%3E#wyniki$/, { timeout: 10_000 });
     const chip = page.getByTestId('active-filters').locator('[data-chip="q"]');
     await expect(chip).toContainText('broń <b>&x</b>', { timeout: 20_000 });
     expect(await chip.locator('b').count()).toBe(0);
@@ -223,14 +223,14 @@ test.describe('/sklep/[id] — shop header (HA-2.32)', () => {
     const field = page.getByTestId('header-search').getByRole('combobox', { name: 'Szukaj w sklepie' });
     await field.fill('druga');
     await Promise.all([
-      page.waitForNavigation({ waitUntil: 'domcontentloaded', url: /\/sklep\?q=druga$/, timeout: 10_000 }),
+      page.waitForNavigation({ waitUntil: 'domcontentloaded', url: /\/sklep\?q=druga#wyniki$/, timeout: 10_000 }),
       field.press('Enter'),
     ]);
     await hideBanner(page);
-    await expect(page).toHaveURL(/\/sklep\?q=druga$/);
+    await expect(page).toHaveURL(/\/sklep\?q=druga#wyniki$/);
     await expect(page.getByTestId('active-filters').locator('[data-chip="q"]')).toContainText('druga', { timeout: 20_000 });
     await page.waitForTimeout(500);
-    await expect(page).toHaveURL(/\/sklep\?q=druga$/);
+    await expect(page).toHaveURL(/\/sklep\?q=druga#wyniki$/);
   });
 
   test('mobile magnifier expands the search field and navigates', async ({ page }) => {
@@ -245,7 +245,7 @@ test.describe('/sklep/[id] — shop header (HA-2.32)', () => {
     await page.screenshot({ path: `${SHOT_DIR}/ha-2.32-header-search-mobile-open.png` });
     await field.fill('test');
     await field.press('Enter');
-    await expect(page).toHaveURL(/\/sklep\?q=test$/, { timeout: 10_000 });
+    await expect(page).toHaveURL(/\/sklep\?q=test#wyniki$/, { timeout: 10_000 }); // HA-3.16: lands on the results
     await expect(page.getByTestId('active-filters').locator('[data-chip="q"]')).toBeVisible({ timeout: 20_000 });
   });
 

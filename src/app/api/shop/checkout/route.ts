@@ -11,6 +11,8 @@ import { getCheckoutGate } from '@/lib/shop/shopMode'
 import { isShippingMethod, normalizeLockerCode } from '@/lib/shop/shipping'
 import { getShippingPriceList } from '@/lib/shop/shippingPrices'
 import { shopBaseUrl } from '@/lib/siteUrl'
+import { MAX_QTY_PER_ITEM, quantityLimitMessage } from '@/lib/shop/cartLimits'
+import { normalizeShipping, validateShipping } from '@/lib/shop/checkoutValidation'
 
 interface CheckoutItem {
   product_id: number
@@ -19,15 +21,8 @@ interface CheckoutItem {
 
 interface CheckoutBody {
   items: CheckoutItem[]
-  shipping: {
-    firstName: string
-    lastName: string
-    email: string
-    phone: string
-    street: string
-    city: string
-    zip: string
-  }
+  /** Validated and narrowed to the seven known fields by normalizeShipping() (HA-3.16). */
+  shipping: unknown
   idempotency_key?: string
   fulfillment_route?: 'own' | 'sourced' | 'pickup'
   /** HA-2.06: customer confirms age/permits are checked at pickup. Required (=== true) for pickup. */
@@ -42,15 +37,9 @@ interface CheckoutBody {
 
 const FULFILLMENT_ROUTES = ['own', 'sourced', 'pickup']
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-const ZIP_RE = /^\d{2}-\d{3}$/
-// HA-2.02 (tj D3): phone required for every shipped method — InPost sends the pickup code by SMS.
-const PHONE_RE = /^\+?[0-9][0-9 -]{7,15}[0-9]$/
 // Client-generated key = crypto.randomUUID() (+ '-ship'/'-pickup' for split carts).
 // It doubles as the guest access token, so reject anything low-entropy.
 const IDEMPOTENCY_KEY_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(-ship|-pickup)?$/i
-
-const MAX_QTY_PER_ITEM = 20
 
 /** Informational Paczkomat fields from the Geowidget: strings only, trimmed, BL length limit. */
 function pointField(v: unknown): string | null {
@@ -85,7 +74,6 @@ export async function POST(req: NextRequest) {
     if (!body.items?.length) {
       return NextResponse.json({ error: 'Koszyk jest pusty' }, { status: 400 })
     }
-    const s = body.shipping
     const isPickup = body.fulfillment_route === 'pickup'
 
     if (body.fulfillment_route !== undefined && !FULFILLMENT_ROUTES.includes(body.fulfillment_route)) {
@@ -143,30 +131,25 @@ export async function POST(req: NextRequest) {
       freeThreshold = priceList.priceList.freeThreshold
     }
 
-    if (!s?.email || !s?.firstName || !s?.lastName) {
-      return NextResponse.json({ error: 'Brakuje wymaganych danych kontaktowych' }, { status: 400 })
+    // HA-3.16: the same rules the form applies, enforced here for every request. Values are
+    // trimmed (whitespace-only = missing), length-limited, and only the seven known fields are
+    // kept — `field` tells the form where to show the message.
+    const shipping = normalizeShipping(body.shipping)
+    if (!shipping) {
+      return NextResponse.json({ error: 'Nieprawidłowe dane kontaktowe' }, { status: 400 })
+    }
+    const [shippingError] = validateShipping(shipping, { pickup: isPickup })
+    if (shippingError) {
+      return NextResponse.json({ error: shippingError.message, field: shippingError.field }, { status: 400 })
     }
 
-    if (!isPickup && (!s?.street || !s?.city || !s?.zip)) {
-      return NextResponse.json({ error: 'Brakuje wymaganych danych adresowych' }, { status: 400 })
-    }
-
-    if (!EMAIL_RE.test(s.email)) {
-      return NextResponse.json({ error: 'Nieprawidłowy adres email' }, { status: 400 })
-    }
-
-    if (!isPickup && !ZIP_RE.test(s.zip)) {
-      return NextResponse.json({ error: 'Nieprawidłowy kod pocztowy (format: 00-000)' }, { status: 400 })
-    }
-
-    if (!isPickup && (typeof s.phone !== 'string' || !PHONE_RE.test(s.phone.trim()))) {
-      return NextResponse.json({ error: 'Podaj numer telefonu — przewoźnik wysyła na niego powiadomienia' }, { status: 400 })
-    }
-
+    // The per-product limit is checked below, once the product names are known.
+    const qtyByProduct = new Map<number, number>()
     for (const item of body.items) {
-      if (!Number.isInteger(item.quantity) || item.quantity <= 0 || item.quantity > MAX_QTY_PER_ITEM) {
+      if (!Number.isInteger(item.quantity) || item.quantity <= 0) {
         return NextResponse.json({ error: 'Nieprawidłowa ilość' }, { status: 400 })
       }
+      qtyByProduct.set(item.product_id, (qtyByProduct.get(item.product_id) ?? 0) + item.quantity)
     }
 
     // HA-2.08: acceptance of Regulamin + Polityka prywatności is enforced here, not only by the
@@ -255,6 +238,10 @@ export async function POST(req: NextRequest) {
       if (!product) {
         return NextResponse.json({ error: `Produkt ${item.product_id} nie istnieje lub jest nieaktywny` }, { status: 400 })
       }
+      // HA-3.16: summed per product, so two lines of one product cannot pass the limit together.
+      if ((qtyByProduct.get(item.product_id) ?? 0) > MAX_QTY_PER_ITEM) {
+        return NextResponse.json({ error: quantityLimitMessage(product.name) }, { status: 400 })
+      }
       // A product must be picked up in person when ANY restriction applies.
       // age_min >= 18 and requires_license are ALWAYS pickup-only — age and
       // license are verified in person at Hydra Arms. Online age verification
@@ -284,7 +271,7 @@ export async function POST(req: NextRequest) {
     const { data: rpcData, error: rpcError } = await supabase.rpc('checkout_create_order', {
       p_session_id: sessionId,
       p_user_id: user?.id ?? null,
-      p_shipping: body.shipping as unknown as Record<string, string>,
+      p_shipping: shipping,
       p_fulfillment_route: fulfillmentRoute,
       p_items: body.items,
       p_pickup_confirmed: isPickup && body.pickup_confirmed === true,
@@ -373,7 +360,6 @@ export async function POST(req: NextRequest) {
     }
 
     // Register a P24 payment attempt and get the redirect URL
-    const shipping = body.shipping
     const baseUrl = shopBaseUrl()
 
     let paymentUrl = `/sklep/zamowienie/${orderId}`

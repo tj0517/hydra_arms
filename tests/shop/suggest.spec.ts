@@ -88,7 +88,7 @@ test.describe('Header search suggestions (HA-2.44)', () => {
     for (let i = 0; i < n; i++) {
       await expect(items(page).nth(i).getByTestId('suggestion-thumb')).toBeVisible();
       await expect(items(page).nth(i).getByTestId('suggestion-name')).not.toBeEmpty();
-      await expect(items(page).nth(i).getByTestId('suggestion-price')).toHaveText(/\d+,\d{2} zł/);
+      await expect(items(page).nth(i).getByTestId('suggestion-price')).toHaveText(/\d+,\d{2} PLN/); // HA-3.16: one way of writing the currency
     }
     await page.waitForTimeout(500);
     await page.screenshot({ path: `${SHOT_DIR}/suggest-1440.png` });

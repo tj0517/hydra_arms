@@ -17,12 +17,71 @@ import {
 } from '@/lib/shop/shipping'
 import InpostLockerPicker, { type LockerPoint } from './InpostLockerPicker'
 import { cartLineName } from '@/lib/shop/variants';
+import {
+  EMPTY_SHIPPING,
+  SHIPPING_FIELDS,
+  SHIPPING_FIELD_MAX,
+  normalizeShipping,
+  validateShipping,
+  type ShippingField,
+  type ShippingForm,
+} from '@/lib/shop/checkoutValidation'
 
 const fmt = (n: number) =>
   new Intl.NumberFormat('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n)
 
 type Step = 'shipping' | 'processing' | 'error'
 type DeliveryMode = 'pickup_all' | 'split'
+
+/**
+ * HA-3.16: what the customer typed survives a refresh. Per-tab sessionStorage only — never a
+ * cookie, the URL or a log — and removed once the order is placed. The two consents (Regulamin,
+ * pickup check) are deliberately not kept: they are given again on every visit.
+ */
+const FORM_STORAGE_KEY = 'hydra-checkout-form'
+
+interface StoredCheckout {
+  form: ShippingForm
+  shippingMethod: ParcelMethod | null
+  lockerCode: string
+  lockerPoint: LockerPoint | null
+}
+
+const textOrNull = (v: unknown): string | null => (typeof v === 'string' ? v.slice(0, 100) : null)
+
+/** Reads the stored form; anything that is not what this page wrote is ignored. */
+function readStoredCheckout(): StoredCheckout | null {
+  if (typeof window === 'undefined') return null
+  try {
+    const raw = sessionStorage.getItem(FORM_STORAGE_KEY)
+    if (!raw) return null
+    const data = JSON.parse(raw) as Record<string, unknown>
+    const form = normalizeShipping(data.form)
+    if (!form) return null
+    for (const field of SHIPPING_FIELDS) form[field] = form[field].slice(0, SHIPPING_FIELD_MAX[field])
+    const point = (typeof data.lockerPoint === 'object' && data.lockerPoint !== null ? data.lockerPoint : null) as Record<string, unknown> | null
+    return {
+      form,
+      shippingMethod: PARCEL_METHODS.find(m => m === data.shippingMethod) ?? null,
+      lockerCode: typeof data.lockerCode === 'string' ? data.lockerCode.slice(0, 20) : '',
+      lockerPoint: point && typeof point.id === 'string'
+        ? {
+            id: point.id.slice(0, 20),
+            name: textOrNull(point.name),
+            address: textOrNull(point.address),
+            postcode: textOrNull(point.postcode),
+            city: textOrNull(point.city),
+          }
+        : null,
+    }
+  } catch {
+    return null
+  }
+}
+
+const CONTACT_FIELDS: ShippingField[] = ['firstName', 'lastName', 'email', 'phone']
+const ADDRESS_FIELDS: ShippingField[] = ['street', 'city', 'zip']
+const fieldId = (field: ShippingField) => `checkout-${field}`
 
 export default function CheckoutClient({
   priceList,
@@ -39,6 +98,13 @@ export default function CheckoutClient({
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
   const [idempotencyKey] = useState(() => crypto.randomUUID())
+  // Read once, while the first render still shows the empty-cart view (the cart loads from
+  // localStorage in an effect), so the server and browser markup stay the same.
+  const [stored] = useState(readStoredCheckout)
+  const orderPlaced = useRef(false)
+  const [fieldErrors, setFieldErrors] = useState<Partial<Record<ShippingField, string>>>({})
+  // Where the screen goes after the next render: an element id, or null for the top of the page.
+  const [scrollTarget, setScrollTarget] = useState<{ id: string | null } | null>(null)
   const [deliveryMode, setDeliveryMode] = useState<DeliveryMode>('pickup_all')
   // HA-2.06: customer confirms that age and permits are checked at personal pickup.
   // Required for every order (or order leg) with route 'pickup'; enforced again in
@@ -67,26 +133,20 @@ export default function CheckoutClient({
   const shipSubtotal = isSplit
     ? standardItems.reduce((sum, i) => sum + (i.product.price ?? 0) * i.quantity, 0)
     : total
-  const [shippingMethod, setShippingMethod] = useState<ParcelMethod | null>(null)
+  const [shippingMethod, setShippingMethod] = useState<ParcelMethod | null>(stored?.shippingMethod ?? null)
   const [methodError, setMethodError] = useState(false)
-  const [lockerCode, setLockerCode] = useState('')
-  const [lockerPoint, setLockerPoint] = useState<LockerPoint | null>(null)
+  const [lockerCode, setLockerCode] = useState(stored?.lockerCode ?? '')
+  const [lockerPoint, setLockerPoint] = useState<LockerPoint | null>(stored?.lockerPoint ?? null)
   const [lockerError, setLockerError] = useState(false)
   const deliveryCost = hasShipLeg && shippingMethod && priceList
     ? shippingCost(shippingMethod, shipSubtotal, priceList)
     : 0
   const missingForFree = priceList ? Math.max(0, priceList.freeThreshold - shipSubtotal) : 0
 
-  const [form, setForm] = useState({
-    firstName: '',
-    lastName: '',
-    email: '',
-    phone: '',
-    street: '',
-    city: '',
-    zip: '',
-  })
+  const [form, setForm] = useState<ShippingForm>(stored?.form ?? EMPTY_SHIPPING)
 
+  // Account data fills only the fields that are still empty, so it never replaces what the
+  // customer typed (or what a refresh brought back).
   useEffect(() => {
     const supabase = createClient()
     supabase.auth.getUser().then(({ data: { user } }) => {
@@ -96,13 +156,34 @@ export default function CheckoutClient({
       const parts = fullName.trim().split(' ')
       setForm(prev => ({
         ...prev,
-        email: user.email ?? prev.email,
-        firstName: m.first_name ?? m.given_name ?? parts[0] ?? prev.firstName,
-        lastName: m.last_name ?? m.family_name ?? parts.slice(1).join(' ') ?? prev.lastName,
-        phone: m.phone ?? prev.phone,
+        email: prev.email || (user.email ?? ''),
+        firstName: prev.firstName || (m.first_name ?? m.given_name ?? parts[0] ?? ''),
+        lastName: prev.lastName || (m.last_name ?? m.family_name ?? parts.slice(1).join(' ')),
+        phone: prev.phone || (m.phone ?? ''),
       }))
     })
   }, [])
+
+  useEffect(() => {
+    if (orderPlaced.current) return
+    try {
+      sessionStorage.setItem(FORM_STORAGE_KEY, JSON.stringify({ form, shippingMethod, lockerCode, lockerPoint }))
+    } catch { /* storage unavailable — the form still works */ }
+  }, [form, shippingMethod, lockerCode, lockerPoint])
+
+  // HA-3.16 (audit 3, 4): bring what the customer must see into view — the first invalid field,
+  // the error box, or the „Tworzenie zamówienia…” state at the top.
+  useEffect(() => {
+    if (!scrollTarget) return
+    if (scrollTarget.id === null) {
+      window.scrollTo({ top: 0, behavior: 'instant' })
+      return
+    }
+    const el = document.getElementById(scrollTarget.id) ?? document.getElementById('checkout-error')
+    if (!el) return
+    el.scrollIntoView({ block: 'center', behavior: 'instant' })
+    if (el instanceof HTMLInputElement) el.focus({ preventScroll: true })
+  }, [scrollTarget])
 
   // Reset delivery mode if cart stops being mixed (e.g. user removes restricted items)
   useEffect(() => {
@@ -150,36 +231,74 @@ export default function CheckoutClient({
       .catch(() => { /* silent — server validates at submit time */ })
   }, [items, syncCart])
 
-  function updateField(field: keyof typeof form, value: string) {
+  function updateField(field: ShippingField, value: string) {
     setForm(prev => ({ ...prev, [field]: value }))
+    if (fieldErrors[field]) setFieldErrors(prev => ({ ...prev, [field]: undefined }))
+  }
+
+  /** The order is placed: nothing typed stays behind in this tab. */
+  function forgetForm() {
+    orderPlaced.current = true
+    try { sessionStorage.removeItem(FORM_STORAGE_KEY) } catch { /* nothing stored */ }
+  }
+
+  /** A refused order: the message goes next to its field when the server names one, else into the box. */
+  function showRefusal(data: { error?: unknown; field?: unknown }, fallback: string, prefix = '') {
+    const message = typeof data.error === 'string' && data.error ? data.error : fallback
+    const field = SHIPPING_FIELDS.find(f => f === data.field)
+    setStep('error')
+    setSubmitting(false)
+    // Address fields are not on screen for an order collected in person.
+    if (field && !prefix && (CONTACT_FIELDS.includes(field) || hasShipLeg)) {
+      setFieldErrors({ [field]: message })
+      setScrollTarget({ id: fieldId(field) })
+    } else {
+      setError(prefix + message)
+      setScrollTarget({ id: 'checkout-error' })
+    }
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     if (!items.length || !termsAccepted) return
 
-    // Checked before any request: in split mode the ship leg is created first, so a
-    // refused pickup leg would otherwise leave a half-placed order.
-    if (analysis.pickup && !pickupConfirmed) {
-      setPickupConfirmError(true)
-      return
-    }
+    // Everything is checked before any request: in split mode the ship leg is created first, so
+    // a refused pickup leg would otherwise leave a half-placed order. All problems are marked at
+    // once and the screen goes to the first one, top to bottom (HA-3.16) — on a phone the form
+    // is several screens long.
+    const shipping = normalizeShipping(form) ?? EMPTY_SHIPPING
+    const invalid: Partial<Record<ShippingField, string>> = {}
+    for (const { field, message } of validateShipping(shipping, { pickup: !hasShipLeg })) invalid[field] = message
+    let firstProblem: string | null = null
+    const problem = (id: string) => { if (firstProblem === null) firstProblem = id }
+
+    for (const field of CONTACT_FIELDS) if (invalid[field]) problem(fieldId(field))
     let deliveryPoint: LockerPoint | null = null
     if (hasShipLeg) {
       if (!shippingMethod) {
         setMethodError(true)
-        return
-      }
-      if (shippingMethod === 'inpost_locker') {
+        problem('checkout-shipping-methods')
+      } else if (shippingMethod === 'inpost_locker') {
         const code = normalizeLockerCode(lockerCode)
         if (!code) {
           setLockerError(true)
-          return
+          problem('checkout-locker')
+        } else {
+          deliveryPoint = lockerPoint?.id === code
+            ? lockerPoint
+            : { id: code, name: null, address: null, postcode: null, city: null }
         }
-        deliveryPoint = lockerPoint?.id === code
-          ? lockerPoint
-          : { id: code, name: null, address: null, postcode: null, city: null }
       }
+      for (const field of ADDRESS_FIELDS) if (invalid[field]) problem(fieldId(field))
+    }
+    if (analysis.pickup && !pickupConfirmed) {
+      setPickupConfirmError(true)
+      problem('checkout-pickup-confirmation')
+    }
+    setFieldErrors(invalid)
+    if (firstProblem) {
+      setScrollTarget({ id: firstProblem })
+      return
     }
     // Method id and locker only — never an amount (HA-2.02).
     const delivery = { shipping_method: shippingMethod, ...(deliveryPoint ? { delivery_point: deliveryPoint } : {}) }
@@ -187,6 +306,7 @@ export default function CheckoutClient({
     setStep('processing')
     setSubmitting(true)
     setError('')
+    setScrollTarget({ id: null })
 
     try {
       if (analysis.isMixed && deliveryMode === 'split') {
@@ -196,7 +316,7 @@ export default function CheckoutClient({
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             items: standardItems.map(i => ({ product_id: i.product.id, quantity: i.quantity })),
-            shipping: form,
+            shipping,
             idempotency_key: idempotencyKey + '-ship',
             terms_accepted: true,
             fulfillment_route: shippingAnalysis.route,
@@ -206,9 +326,7 @@ export default function CheckoutClient({
 
         const shipData = await shipRes.json()
         if (!shipRes.ok) {
-          setStep('error')
-          setSubmitting(false)
-          setError(shipData.error || 'Błąd przy tworzeniu zamówienia wysyłkowego')
+          showRefusal(shipData, 'Błąd przy tworzeniu zamówienia wysyłkowego')
           return
         }
 
@@ -223,7 +341,7 @@ export default function CheckoutClient({
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             items: restrictedItems.map(i => ({ product_id: i.product.id, quantity: i.quantity })),
-            shipping: form,
+            shipping,
             idempotency_key: idempotencyKey + '-pickup',
             terms_accepted: true,
             fulfillment_route: 'pickup',
@@ -234,12 +352,11 @@ export default function CheckoutClient({
 
         const pickupData = await pickupRes.json()
         if (!pickupRes.ok) {
-          setStep('error')
-          setSubmitting(false)
-          setError(`Zamówienie wysyłkowe złożone, ale błąd przy zamówieniu odbioru: ${pickupData.error || 'Błąd'}`)
+          showRefusal(pickupData, 'Błąd', 'Zamówienie wysyłkowe złożone, ale błąd przy zamówieniu odbioru: ')
           return
         }
 
+        forgetForm()
         clearCart()
         router.push(shipData.payment_url ?? `/sklep/zamowienie/${shipData.order_id}`)
       } else {
@@ -249,7 +366,7 @@ export default function CheckoutClient({
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             items: items.map(i => ({ product_id: i.product.id, quantity: i.quantity })),
-            shipping: form,
+            shipping,
             idempotency_key: idempotencyKey,
             terms_accepted: true,
             fulfillment_route: analysis.route,
@@ -261,19 +378,16 @@ export default function CheckoutClient({
 
         const data = await res.json()
         if (!res.ok) {
-          setStep('error')
-          setSubmitting(false)
-          setError(data.error || 'Wystąpił błąd')
+          showRefusal(data, 'Wystąpił błąd')
           return
         }
 
+        forgetForm()
         clearCart()
         router.push(data.payment_url ?? `/sklep/zamowienie/${data.order_id}`)
       }
     } catch {
-      setStep('error')
-      setSubmitting(false)
-      setError('Brak połączenia z serwerem')
+      showRefusal({}, 'Brak połączenia z serwerem')
     }
   }
 
@@ -298,7 +412,7 @@ export default function CheckoutClient({
       <main className="min-h-screen pt-32 pb-20 px-6">
         <div className="max-w-lg mx-auto text-center space-y-6">
           <div className="w-12 h-12 border border-accent/40 border-t-accent rounded-full animate-spin mx-auto" />
-          <p className="font-[var(--font-mono)] text-xs text-text-dim tracking-[0.2em] uppercase">
+          <p role="status" data-testid="checkout-processing" className="font-[var(--font-mono)] text-xs text-text-dim tracking-[0.2em] uppercase">
             Tworzenie zamówienia...
           </p>
         </div>
@@ -343,7 +457,7 @@ export default function CheckoutClient({
         )}
 
         {error && (
-          <div className="mb-8 border border-red-500/30 bg-red-500/5 px-5 py-4 flex items-start gap-3">
+          <div id="checkout-error" role="alert" data-testid="checkout-error" className="mb-8 border border-red-500/30 bg-red-500/5 px-5 py-4 flex items-start gap-3">
             <span className="text-red-400 text-lg leading-none">!</span>
             <div>
               <p className="text-sm text-red-300">{error}</p>
@@ -420,7 +534,7 @@ export default function CheckoutClient({
             <span className={`w-2 h-2 rounded-full flex-shrink-0 ${
               analysis.route === 'pickup' ? 'bg-blue-400' : analysis.route === 'own' ? 'bg-green-400' : 'bg-yellow-400'
             }`} />
-            <div className="space-y-0.5">
+            <div className="space-y-0.5" data-testid="checkout-availability">
               <p className="font-[var(--font-mono)] text-[10px] text-white tracking-widest uppercase">{analysis.label}</p>
               <p className="font-[var(--font-mono)] text-[9px] text-text-dim tracking-wider">{analysis.timing}</p>
             </div>
@@ -435,17 +549,17 @@ export default function CheckoutClient({
                 Dane kontaktowe
               </h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <Field label="Imię" value={form.firstName} onChange={v => updateField('firstName', v)} required />
-                <Field label="Nazwisko" value={form.lastName} onChange={v => updateField('lastName', v)} required />
+                <Field field="firstName" label="Imię" value={form.firstName} error={fieldErrors.firstName} onChange={updateField} required />
+                <Field field="lastName" label="Nazwisko" value={form.lastName} error={fieldErrors.lastName} onChange={updateField} required />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <Field label="Email" type="email" value={form.email} onChange={v => updateField('email', v)} required />
-                <Field label="Telefon" type="tel" value={form.phone} onChange={v => updateField('phone', v)} required={hasShipLeg} />
+                <Field field="email" label="Email" type="email" value={form.email} error={fieldErrors.email} onChange={updateField} required />
+                <Field field="phone" label="Telefon" type="tel" value={form.phone} error={fieldErrors.phone} onChange={updateField} required={hasShipLeg} />
               </div>
             </section>
 
             {hasShipLeg && (
-              <section className="space-y-4" data-testid="shipping-methods">
+              <section id="checkout-shipping-methods" className="space-y-4" data-testid="shipping-methods">
                 <h2 className="font-[var(--font-mono)] text-[10px] text-text-dim tracking-[0.25em] uppercase border-b border-white/10 pb-3">
                   Sposób dostawy{isSplit ? ' — produkty wysyłkowe' : ''}
                 </h2>
@@ -490,14 +604,16 @@ export default function CheckoutClient({
                       </p>
                     )}
                     {shippingMethod === 'inpost_locker' && (
-                      <InpostLockerPicker
-                        token={geowidgetToken}
-                        code={lockerCode}
-                        point={lockerPoint}
-                        invalid={lockerError}
-                        onCodeChange={c => { setLockerCode(c); setLockerError(false) }}
-                        onPointSelected={p => { setLockerPoint(p); setLockerCode(p.id); setLockerError(false) }}
-                      />
+                      <div id="checkout-locker">
+                        <InpostLockerPicker
+                          token={geowidgetToken}
+                          code={lockerCode}
+                          point={lockerPoint}
+                          invalid={lockerError}
+                          onCodeChange={c => { setLockerCode(c); setLockerError(false) }}
+                          onPointSelected={p => { setLockerPoint(p); setLockerCode(p.id); setLockerError(false) }}
+                        />
+                      </div>
                     )}
                   </>
                 ) : (
@@ -537,16 +653,16 @@ export default function CheckoutClient({
                     </p>
                   </div>
                 )}
-                <Field label="Ulica i numer" value={form.street} onChange={v => updateField('street', v)} required />
+                <Field field="street" label="Ulica i numer" value={form.street} error={fieldErrors.street} onChange={updateField} required />
                 <div className="grid grid-cols-1 sm:grid-cols-[1fr_160px] gap-4">
-                  <Field label="Miasto" value={form.city} onChange={v => updateField('city', v)} required />
-                  <Field label="Kod pocztowy" value={form.zip} onChange={v => updateField('zip', v)} required placeholder="00-000" />
+                  <Field field="city" label="Miasto" value={form.city} error={fieldErrors.city} onChange={updateField} required />
+                  <Field field="zip" label="Kod pocztowy" value={form.zip} error={fieldErrors.zip} onChange={updateField} required placeholder="00-000" />
                 </div>
               </section>
             )}
 
             {analysis.pickup && (
-              <section className="space-y-3" data-testid="pickup-confirmation">
+              <section id="checkout-pickup-confirmation" className="space-y-3" data-testid="pickup-confirmation">
                 <label className="flex items-start gap-3 cursor-pointer">
                   <input
                     type="checkbox"
@@ -730,33 +846,54 @@ function SummaryItem({ product, quantity }: { product: import('@/lib/supabase/ty
 }
 
 function Field({
+  field,
   label,
   value,
   onChange,
+  error,
   type = 'text',
   required = false,
   placeholder,
 }: {
+  field: ShippingField
   label: string
   value: string
-  onChange: (v: string) => void
+  onChange: (field: ShippingField, value: string) => void
+  /** HA-3.16: shown under the input; the input is marked aria-invalid. */
+  error?: string
   type?: string
   required?: boolean
   placeholder?: string
 }) {
+  const id = fieldId(field)
+  // The message sits outside the <label>, so it is the field's description, not part of its name.
   return (
-    <label className="block space-y-1.5">
-      <span className="font-[var(--font-mono)] text-[10px] text-text-dim tracking-[0.15em] uppercase">
-        {label}{required && <span className="text-accent ml-1">*</span>}
-      </span>
-      <input
-        type={type}
-        value={value}
-        onChange={e => onChange(e.target.value)}
-        required={required}
-        placeholder={placeholder}
-        className="w-full bg-transparent border border-white/15 px-4 py-3 text-sm text-white placeholder:text-white/20 focus:border-accent focus:outline-none transition-colors"
-      />
-    </label>
+    <div>
+      <label className="block space-y-1.5">
+        <span className="font-[var(--font-mono)] text-[10px] text-text-dim tracking-[0.15em] uppercase">
+          {label}{required && <span className="text-accent ml-1">*</span>}
+        </span>
+        <input
+          id={id}
+          name={field}
+          type={type}
+          value={value}
+          onChange={e => onChange(field, e.target.value)}
+          required={required}
+          placeholder={placeholder}
+          maxLength={SHIPPING_FIELD_MAX[field]}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? `${id}-error` : undefined}
+          className={`w-full bg-transparent border px-4 py-3 text-sm text-white placeholder:text-white/20 focus:outline-none transition-colors ${
+            error ? 'border-red-400 focus:border-red-400' : 'border-white/15 focus:border-accent'
+          }`}
+        />
+      </label>
+      {error && (
+        <p id={`${id}-error`} role="alert" data-testid={`${id}-error`} className="mt-1.5 text-sm text-red-400">
+          {error}
+        </p>
+      )}
+    </div>
   )
 }

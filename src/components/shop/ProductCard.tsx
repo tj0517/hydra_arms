@@ -9,6 +9,7 @@ import type { ListingCategory } from './listingFilters';
 import { useCart } from './CartProvider';
 import { categoryDisplayName } from '@/lib/shop/categoryLabel';
 import { mustPickup } from '@/lib/shop/cartAnalysis';
+import { maxCartQuantity } from '@/lib/shop/cartLimits';
 import { groupBaseName, groupHref } from '@/lib/shop/variants';
 
 /** Card values from shop_listing() (HA-3.04) — absent when the card is fed a plain product. */
@@ -50,10 +51,13 @@ export function variantCountLabel(n: number): string {
   return `${n} wariantów`;
 }
 
+/** Permit information — the same text on the card and on the product page (HA-3.16). */
+export const LICENSE_TAG = 'Wymaga pozwolenia';
+
 /** Plain-word tags (HA-2.31). "Odbiór osobisty" only when neither licence nor age explains the pickup. */
 export function productTags(product: ShopProduct): string[] {
   const tags: string[] = [];
-  if (product.requires_license) tags.push('Wymaga pozwolenia');
+  if (product.requires_license) tags.push(LICENSE_TAG);
   if (product.age_min >= 18) tags.push('18+');
   if (tags.length === 0 && mustPickup(product)) tags.push('Odbiór osobisty');
   return tags;
@@ -88,7 +92,8 @@ export default function ProductCard({ product, categories }: ProductCardProps) {
   const stock = group !== null ? product.stock_total ?? product.stock : product.stock;
   const cartQty = items.find(i => i.product.id === product.id)?.quantity ?? 0;
   const outOfStock = stock <= 0;
-  const atStockLimit = !outOfStock && cartQty >= product.stock;
+  // HA-3.16: the stock, never above the per-product limit of the cart.
+  const atStockLimit = !outOfStock && cartQty >= maxCartQuantity(product.stock);
   const price = product.price ?? 0;
   const priceFrom = group !== null && product.price_from != null && product.price_to != null
     && product.price_from < product.price_to ? product.price_from : null;

@@ -5,17 +5,26 @@ import { useRouter } from 'next/navigation';
 import { useCart } from './CartProvider';
 import { analyzeCart } from '@/lib/shop/cartAnalysis';
 import { cartLineName } from '@/lib/shop/variants';
+import { MAX_QTY_PER_ITEM, QTY_LIMIT_NOTE, maxCartQuantity } from '@/lib/shop/cartLimits';
 
 const fmt = (n: number) =>
   new Intl.NumberFormat('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
 
+/**
+ * The cart drawer. Mounted once, in the main layout (HA-3.16), so the „Koszyk” button opens it
+ * on every page — checkout, orders and company pages included.
+ */
 export default function CartDrawer() {
   const { items, total, isOpen, closeCart, removeItem, updateQuantity, itemCount } = useCart();
   const router = useRouter();
 
+  // Only while open, and the previous value comes back: the drawer now lives on every page and
+  // must not clear a scroll lock another component set.
   useEffect(() => {
-    document.body.style.overflow = isOpen ? 'hidden' : '';
-    return () => { document.body.style.overflow = ''; };
+    if (!isOpen) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = previous; };
   }, [isOpen]);
 
   useEffect(() => {
@@ -34,8 +43,10 @@ export default function CartDrawer() {
         }`}
       />
 
-      {/* Panel */}
+      {/* Panel — inert while closed, so its buttons are not tab stops on every page of the site */}
       <div
+        data-testid="cart-drawer"
+        inert={!isOpen}
         className={`fixed right-0 top-0 h-full w-full max-w-[340px] sm:max-w-[400px] md:max-w-[440px] z-[9999] flex flex-col bg-bg border-l border-white/10 transition-transform duration-300 ease-in-out ${
           isOpen ? 'translate-x-0' : 'translate-x-full'
         }`}
@@ -50,6 +61,8 @@ export default function CartDrawer() {
           </div>
           <button
             onClick={closeCart}
+            aria-label="Zamknij koszyk"
+            data-testid="cart-close"
             className="w-8 h-8 flex items-center justify-center text-text-dim hover:text-accent transition-colors font-[var(--font-mono)] text-xl leading-none"
           >
             ×
@@ -70,6 +83,7 @@ export default function CartDrawer() {
             <ul className="divide-y divide-white/5">
               {items.map(({ product, quantity }) => {
                 const imgUrl = product.images ? Object.values(product.images)[0] : null;
+                const cap = maxCartQuantity(product.stock);
                 return (
                   <li key={product.id} className="flex gap-3 px-5 py-4">
                     {/* Thumbnail */}
@@ -93,6 +107,8 @@ export default function CartDrawer() {
                         <p className="flex-1 min-w-0 text-sm text-white font-medium leading-snug line-clamp-2" data-testid="cart-line-name">{cartLineName(product)}</p>
                         <button
                           onClick={() => removeItem(product.id)}
+                          aria-label="Usuń z koszyka"
+                          data-testid="cart-remove"
                           className="flex-shrink-0 w-5 h-5 flex items-center justify-center text-white/30 hover:text-accent transition-colors font-[var(--font-mono)] text-base leading-none mt-0.5"
                           title="Usuń"
                         >×</button>
@@ -106,14 +122,18 @@ export default function CartDrawer() {
                         <div className="flex items-center">
                           <button
                             onClick={() => updateQuantity(product.id, quantity - 1)}
+                            aria-label="Zmniejsz ilość"
+                            data-testid="cart-qty-minus"
                             className="w-7 h-7 border border-white/15 flex items-center justify-center text-text-dim hover:border-accent hover:text-accent transition-colors font-[var(--font-mono)] text-xs"
                           >−</button>
-                          <span className="w-8 text-center font-[var(--font-mono)] text-xs text-white border-t border-b border-white/15 h-7 flex items-center justify-center">
+                          <span data-testid="cart-qty" className="w-8 text-center font-[var(--font-mono)] text-xs text-white border-t border-b border-white/15 h-7 flex items-center justify-center">
                             {quantity}
                           </span>
                           <button
-                            onClick={() => updateQuantity(product.id, Math.min(quantity + 1, product.stock))}
-                            disabled={quantity >= product.stock}
+                            onClick={() => updateQuantity(product.id, Math.min(quantity + 1, cap))}
+                            disabled={quantity >= cap}
+                            aria-label="Zwiększ ilość"
+                            data-testid="cart-qty-plus"
                             className="w-7 h-7 border border-white/15 flex items-center justify-center text-text-dim hover:border-accent hover:text-accent transition-colors font-[var(--font-mono)] text-xs disabled:opacity-30 disabled:cursor-not-allowed"
                           >+</button>
                         </div>
@@ -121,6 +141,12 @@ export default function CartDrawer() {
                           {fmt((product.price ?? 0) * quantity)} PLN
                         </span>
                       </div>
+                      {/* HA-3.16: the per-product limit, shown where the customer reaches it */}
+                      {quantity >= MAX_QTY_PER_ITEM && (
+                        <p data-testid="cart-qty-limit" className="font-[var(--font-mono)] text-[9px] text-text-dim/50 tracking-wider mt-1.5">
+                          {QTY_LIMIT_NOTE}
+                        </p>
+                      )}
                     </div>
                   </li>
                 );
@@ -141,7 +167,7 @@ export default function CartDrawer() {
                       Możliwość podziału zamówienia przy składaniu
                     </p>
                   )}
-                  <div className="flex items-center gap-2 pb-3 border-b border-white/8">
+                  <div className="flex items-center gap-2 pb-3 border-b border-white/8" data-testid="cart-availability">
                     <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${analysis.fast ? 'bg-green-400' : 'bg-yellow-400'}`} />
                     <span className="font-[var(--font-mono)] text-[9px] text-text-dim tracking-[0.12em] uppercase flex-1 min-w-0 truncate">
                       {analysis.label}

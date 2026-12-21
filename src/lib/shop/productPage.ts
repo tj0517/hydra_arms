@@ -17,28 +17,21 @@ export async function fetchCategories(sb: PublicClient): Promise<ShopCategory[]>
   return (data ?? []) as ShopCategory[]
 }
 
-/** Up to 4 active products of the same category (else any), none of `excludeIds`. */
+/**
+ * Up to 4 active products of the product's own category, none of `excludeIds`. A category with
+ * no other product gives an empty list — the page then has no „Więcej z kategorii” section
+ * (HA-3.16; it used to fill the section with products of any category). Only a product without
+ * a category still gets any 4 products, under the heading „Inne produkty”.
+ */
 export async function fetchRelated(sb: PublicClient, product: ShopProduct, excludeIds: number[]): Promise<ShopProduct[]> {
   const exclude = `(${excludeIds.join(',')})`
-  let { data: related } = await sb
+  let query = sb
     .from('shop_products')
     .select(PUBLIC_PRODUCT_COLUMNS)
-    .eq('category_id', product.category_id ?? -1)
     .eq('is_active', true)
     .not('id', 'in', exclude)
-    .order('name', { ascending: true })
-    .limit(4)
-
-  if (!related?.length) {
-    const { data: fallback } = await sb
-      .from('shop_products')
-      .select(PUBLIC_PRODUCT_COLUMNS)
-      .eq('is_active', true)
-      .not('id', 'in', exclude)
-      .order('name', { ascending: true })
-      .limit(4)
-    related = fallback
-  }
+  if (product.category_id != null) query = query.eq('category_id', product.category_id)
+  const { data: related } = await query.order('name', { ascending: true }).limit(4)
   return (related ?? []) as unknown as ShopProduct[]
 }
 

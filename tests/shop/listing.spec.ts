@@ -601,7 +601,7 @@ test.describe('/sklep — listing page', () => {
     const input = page.getByTestId('header-search').locator('input[name="q"]');
     await input.fill('Spodnie');
     await input.press('Enter');
-    await expect(page).toHaveURL(/\/sklep\?q=Spodnie$/);
+    await expect(page).toHaveURL(/\/sklep\?q=Spodnie#wyniki$/); // HA-3.16: lands on the results
     await page.getByTestId('product-area').waitFor({ timeout: 20_000 });
     await expect(page.getByPlaceholder('Szukaj produktu…')).toHaveValue('Spodnie');
     await expect(chips(page).filter({ hasText: 'Szukaj: „Spodnie”' })).toHaveCount(1);

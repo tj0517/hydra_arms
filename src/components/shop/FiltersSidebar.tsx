@@ -226,7 +226,7 @@ function PriceFilter({
             className={PRICE_INPUT}
           />
         </label>
-        <span className="text-[13px] text-text-dim flex-shrink-0">zł</span>
+        <span className="text-[13px] text-text-dim flex-shrink-0">PLN</span>
       </div>
     </div>
   );

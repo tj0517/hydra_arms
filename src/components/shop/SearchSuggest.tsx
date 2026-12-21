@@ -232,7 +232,7 @@ export default function SearchSuggest({
                 {item.name}
               </span>
               <span className="flex-shrink-0 text-[13px] text-text tabular-nums whitespace-nowrap" data-testid="suggestion-price">
-                {item.price !== null ? `${formatPrice(item.price)} zł` : '—'}
+                {item.price !== null ? `${formatPrice(item.price)} PLN` : '—'}
               </span>
             </Link>
           ))}
