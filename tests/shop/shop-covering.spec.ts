@@ -13,7 +13,7 @@
  * Each measurement prints one line; screenshots go to .playwright-mcp/ha-3.16/.
  * Run: HYDRA_TEST_PORT=3401 npx playwright test tests/shop/shop-covering.spec.ts
  */
-import { test, expect, type Page, type APIRequestContext } from '@playwright/test'
+import { test, expect, type Page } from '@playwright/test'
 
 const SHOT_DIR = '.playwright-mcp/ha-3.16'
 const TEST_MODE = { 'x-ha-shop-fixture': 'test-mode-banner' }
