@@ -1,12 +1,12 @@
 ---
 id: HA-3.18
 title: Strony firmowe, wygląd i dostępność — 404, cookies, stopka, fonty, czytelny tekst i formularz
-status: todo
+status: in_progress
 difficulty: L
-model: null
+model: claude-opus-5-5
 model_approved: null
-effort: null
-branch: null
+effort: high
+branch: fix/ha-3.18-site-polish
 due: null
 depends_on: []
 blocked_by_questions: []
@@ -77,3 +77,5 @@ Uzgodnione z tj 2026-12-21. Wygląd należy do tj: każda zmiana na podglądzie.
 
 ## Notatki z realizacji
 - 2026-12-21 tj: Blog/Aktualności bez wpisów → strona główna; wszystkie adresy w domenie @hydra-arms.com; powiększyć drobny tekst i poprawić formularz kontaktowy; zdjęcie stopki ze znakiem wodnym odłożone
+- 2026-12-21 tj (decyzje przed startem): linia stopki „[ REALIZACJA … ]” zostaje bez zmian, z nawiasami (jak w HA-3.10); ramka-zaślepka znaków płatności P24 („[ metody płatności ]”) zostaje w trybie weryfikacji / demo (HA-2.08) i nie renderuje się na buildzie produkcyjnym; minimalny rozmiar tekstu 12 px; start dopiero po scaleniu PR #82 i #86 (oba MERGED w chwili startu)
+- 2026-12-21 tj: minimum 12 px obowiązuje wszędzie, także w sklepie, szufladzie koszyka, kasie i na stronach zamówień (odpowiedź na pytanie o zakres)
