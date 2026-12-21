@@ -84,7 +84,7 @@ export interface Database {
           shipping_class: string;
           // ── Filters (migration 014) ──────────────────────────────────────
           brand: string | null;
-          // ── Listing (migration 019) — GENERATED, mirror of mustPickup() ──
+          // ── Pickup (migration 022) — kept by DB triggers: flags or section 01/02; never written by the app ──
           pickup_only: boolean;
           /** HA-3.04 (migration 021): BL extra field „Grupa wariantów”; null = not grouped (or mixed group) */
           variant_group: string | null;
@@ -530,7 +530,7 @@ export type ShopCategory = Database['public']['Tables']['shop_categories']['Row'
 export type ShopListingItem = Omit<ShopProduct,
   | 'description' | 'inventory_id' | 'synced_at' | 'connector' | 'connector_product_id'
   | 'connector_sku' | 'primary_source' | 'review_flags' | 'completeness_score'
-  | 'notes_internal' | 'sync_locked_fields' | 'price_purchase' | 'pickup_only'> & {
+  | 'notes_internal' | 'sync_locked_fields' | 'price_purchase'> & {
   /** HA-3.04 (migration 021): card values over the group's filtered members; an ungrouped
    *  product has price_from = price_to = price, stock_total = stock, variant_count = 1. */
   price_from: number | null;

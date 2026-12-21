@@ -15,7 +15,7 @@ import ClientSegmentsGrid from "@/components/sections/ClientSegmentsGrid";
 import PostCard, { type PostCardData } from "@/components/PostCard";
 import TagBullets from "@/components/sections/TagBullets";
 import TitleLeadSection from "@/components/sections/TitleLeadSection";
-import { siteEmails, type SiteEmails } from "@/lib/siteDefaults";
+import { DEFAULT_HOME_ABOUT_TEXT, siteEmails, type SiteEmails } from "@/lib/siteDefaults";
 
 /* ──────────── DATA ──────────── */
 
@@ -84,7 +84,6 @@ const DEFAULT_FILARY: Filar[] = [
 const DEFAULT_HERO_TAGLINE1 = "Zaawansowana inżynieria obronna";
 const DEFAULT_HERO_TAGLINE2 = "Obrót nowoczesnym uzbrojeniem";
 const DEFAULT_HUD_LABEL = "// HYDRA ARMS - PL-2026";
-const DEFAULT_ABOUT_TEXT = "Realizujemy krytyczne projekty z zakresu wytwarzania uzbrojenia oraz technologii dual-use. Łączymy rygorystyczne standardy NATO z precyzją nowoczesnych technologii tworząc innowacje. Prowadzimy również działalność handlową na rynku cywilnym i specjalnym.";
 const DEFAULT_HERO_VIDEO = "/video/hero-overflow.mp4";
 const DEFAULT_AKTUALNOSCI_HEADING = "Aktualności";
 const DEFAULT_POTENCJAL_TITLE = "POTENCJAŁ I ODPOWIEDZIALNOŚĆ";
@@ -117,7 +116,7 @@ export default function HomePageClient({
   heroTagline1 = DEFAULT_HERO_TAGLINE1,
   heroTagline2 = DEFAULT_HERO_TAGLINE2,
   hudLabel = DEFAULT_HUD_LABEL,
-  aboutText = DEFAULT_ABOUT_TEXT,
+  aboutText = DEFAULT_HOME_ABOUT_TEXT,
   heroVideo = DEFAULT_HERO_VIDEO,
   aktualosciHeading = DEFAULT_AKTUALNOSCI_HEADING,
   potencjalTitle = DEFAULT_POTENCJAL_TITLE,

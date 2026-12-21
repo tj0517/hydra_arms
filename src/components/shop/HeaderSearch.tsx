@@ -8,7 +8,7 @@ import SearchSuggest from './SearchSuggest';
  * Shop search in the site header (HA-2.32). Mounted by Nav only on /sklep*.
  * Submitting navigates to /sklep?q=<phrase> — the same parameter the listing
  * reads (HA-2.30); the phrase goes into the URL only, via URLSearchParams.
- * Desktop: an inline field. Mobile: a magnifier that expands a field under the bar.
+ * From the `shopnav` width up (same switch as Nav, HA-3.11): an inline field. Below: a magnifier that expands a field under the bar.
  * On /sklep itself the submit is a full page load (decision tj 2026-10-20, A2): the
  * listing reads ?q= only when it mounts, and keying it by q made the toolbar search
  * remount the grid on every keystroke — so no listing files are touched.
@@ -51,7 +51,7 @@ export default function HeaderSearch() {
   return (
     <>
       {/* Desktop field */}
-      <form role="search" action="/sklep" method="get" onSubmit={submit} className="hidden lg:block w-[200px] xl:w-[240px] ml-auto mr-9" data-testid="header-search">
+      <form role="search" action="/sklep" method="get" onSubmit={submit} className="hidden shopnav:block w-[200px] xl:w-[240px] min-w-0 ml-auto mr-9" data-testid="header-search">
         <SearchSuggest
           id="header-search-q"
           name="q"
@@ -69,7 +69,7 @@ export default function HeaderSearch() {
       <button
         type="button"
         onClick={() => setOpen(v => !v)}
-        className="lg:hidden z-[101] ml-auto mr-5 text-accent hover:text-white transition-colors duration-300"
+        className="shopnav:hidden z-[101] ml-auto mr-5 text-accent hover:text-white transition-colors duration-300"
         aria-label={open ? 'Zamknij wyszukiwarkę' : 'Szukaj'}
         aria-expanded={open}
         aria-controls="header-search-mobile"
@@ -87,7 +87,7 @@ export default function HeaderSearch() {
         action="/sklep"
         method="get"
         onSubmit={submit}
-        className={`lg:hidden absolute left-0 right-0 top-full px-[clamp(32px,5vw,64px)] pb-4 bg-bg/95 backdrop-blur-sm border-b border-white/[0.06] transition-all duration-300 ${
+        className={`shopnav:hidden absolute left-0 right-0 top-full px-[clamp(32px,5vw,64px)] pb-4 bg-bg/95 backdrop-blur-sm border-b border-white/[0.06] transition-all duration-300 ${
           open ? 'opacity-100 translate-y-0 pointer-events-auto' : 'opacity-0 -translate-y-2 pointer-events-none'
         }`}
         data-testid="header-search-mobile"

@@ -548,10 +548,12 @@ test.describe('/sklep — listing page', () => {
     const brandSection = aside.getByRole('button', { name: /^Marka/ }).locator('xpath=..');
     const brandRows = brandSection.locator('label span span:first-child');
     await brandSection.getByRole('button', { name: /^Pokaż więcej/ }).click(); // > 6 brands shop-wide
+    await expect(brandRows.filter({ hasText: /^Test$/ })).toHaveCount(1); // wait for the list to expand before reading it
     const shopWide = await brandRows.allInnerTexts();
     expect(shopWide).toContain('Test');
     expect(shopWide).toContain('Seed Bulk A');
 
+    await openCategories(page); // collapsed by default
     await aside.getByRole('button', { name: /^seed-bulk/i }).click();
     await expect(page).toHaveURL(new RegExp(`[?&]cat=${BULK_CAT}(&|$)`));
     await expect(brandRows).toHaveText(['Seed Bulk A', 'Seed Bulk B']);

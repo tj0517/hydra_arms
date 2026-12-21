@@ -156,7 +156,7 @@ test.describe('/sklep/[id] — breadcrumbs (HA-2.32)', () => {
 /** HA-2.32 — shop header on the PDP: permanent „Sklep" link and the header search. */
 test.describe('/sklep/[id] — shop header (HA-2.32)', () => {
   const SHOT_DIR = '.playwright-mcp';
-  const mobileMenu = (page: Page) => page.locator('div.fixed.inset-0.lg\\:hidden');
+  const mobileMenu = (page: Page) => page.locator('div.fixed.inset-0.shopnav\\:hidden');
 
   async function openPdp(page: Page, width: number, url = '/sklep/312001') {
     await dismissCookies(page);
@@ -254,4 +254,46 @@ test.describe('/sklep/[id] — shop header (HA-2.32)', () => {
     await expect(page.getByTestId('header-search')).toHaveCount(0);
     await expect(page.getByTestId('header-search-mobile')).toHaveCount(0);
   });
+});
+
+/**
+ * HA-3.09 — age and pickup notices above the quantity, from mustPickup() and the age fields.
+ * Seed: 312001 section 01 without flags; 315005 standard type, permit + 18+; 301001 clean;
+ * 306001 age_restricted; 302001 pickup_only type without age.
+ */
+test.describe('/sklep/[id] — age and pickup notices (HA-3.09)', () => {
+  const SHOT_DIR = '.playwright-mcp';
+  const AGE = '⚠ PRODUKT PRZEZNACZONY DLA OSÓB PEŁNOLETNICH (18+)';
+  const PICKUP = '⚠ PRODUKT DOSTĘPNY WYŁĄCZNIE DO ODBIORU OSOBISTEGO';
+
+  const cases: Array<[id: number, what: string, notices: string[]]> = [
+    [312001, 'section 01 without flags → pickup only', [PICKUP]],
+    [315005, 'standard type, permit, 18+ → both, age first', [AGE, PICKUP]],
+    [301001, 'no restriction → no notice', []],
+    [306001, 'age_restricted type → both, age first', [AGE, PICKUP]],
+    [302001, 'pickup_only type without age → pickup only', [PICKUP]],
+  ];
+
+  for (const [id, what, notices] of cases) {
+    test(`${id}: ${what}`, async ({ page }) => {
+      await dismissCookies(page);
+      for (const [name, width, height] of [['desktop', 1280, 900], ['mobile', 390, 844]] as const) {
+        await page.setViewportSize({ width, height });
+        await page.goto(`/sklep/${id}`, { waitUntil: 'domcontentloaded' });
+        await hideBanner(page);
+        const add = page.getByTestId('pdp-add');
+        await add.waitFor({ timeout: 20_000 });
+        await add.evaluate(el => el.scrollIntoView({ block: 'center' }));
+        await page.waitForTimeout(2000);
+        await page.screenshot({ path: `${SHOT_DIR}/ha-3.09-pdp-${id}-${name}.png` });
+
+        await expect(page.getByText(/^⚠ PRODUKT/)).toHaveText(notices);
+        for (const n of notices) {
+          const box = await page.getByText(n, { exact: true }).boundingBox();
+          const qty = await page.getByText('ILOŚĆ', { exact: true }).boundingBox();
+          expect(box!.y + box!.height, `${n} is above the quantity`).toBeLessThan(qty!.y);
+        }
+      }
+    });
+  }
 });
