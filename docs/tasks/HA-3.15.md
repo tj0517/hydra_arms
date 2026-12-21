@@ -1,7 +1,7 @@
 ---
 id: HA-3.15
 title: Luki sklepu po uwagach klientki — jedna pozycja na grupę wariantów w blokach Sanity, kolejność rozmiarów, wyszukiwanie wielu słów, bez nazwy hurtowni na stronie produktu, „Pokaż N wyników”
-status: in_progress
+status: review
 difficulty: L
 model: claude-opus-5-5
 model_approved: null
@@ -12,7 +12,7 @@ depends_on: [HA-3.04]
 blocked_by_questions: []
 touches_db: true
 touches_prod: false
-pr: null
+pr: https://github.com/tj0517/hydra_arms/pull/89
 ---
 
 ## Cel
