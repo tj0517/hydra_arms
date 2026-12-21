@@ -7,7 +7,8 @@ import { test, expect, type Page } from '@playwright/test';
 import { createClient } from '@supabase/supabase-js';
 import { dismissCookies, hideBanner } from './fixtures';
 
-const SHOT_DIR = 'docs/screenshots/ha-2.44';
+// Test-run screenshots go to .playwright-mcp/ (ignored); docs/screenshots/ha-2.44 holds HA-2.44's committed evidence (HA-3.18).
+const SHOT_DIR = '.playwright-mcp/ha-2.44';
 const ALLOWED_KEYS = ['id', 'name', 'price', 'slug', 'thumbnail'];
 
 interface Suggestion { id: number; slug: string | null; name: string; price: number | null; thumbnail: string | null }
