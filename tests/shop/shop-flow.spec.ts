@@ -22,7 +22,7 @@
  * Local stack only (playwright.config.ts refuses prod). Orders and the test account created here
  * are removed again. Run: HYDRA_TEST_PORT=3401 npx playwright test tests/shop/shop-flow.spec.ts
  */
-import { test, expect, type Page, type APIRequestContext, type BrowserContext, type Locator } from '@playwright/test'
+import { test, expect, type Page, type APIRequestContext, type BrowserContext } from '@playwright/test'
 import { createClient } from '@supabase/supabase-js'
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'

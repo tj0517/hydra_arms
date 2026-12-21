@@ -117,7 +117,7 @@ export default function ProductDetailClient({ product, categories, related, base
         <div className="mb-10 flex flex-col gap-4 md:flex-row md:items-center md:gap-6">
           <Link
             href="/sklep"
-            className="self-start md:self-auto shrink-0 font-[var(--font-mono)] text-[11px] text-text-dim hover:text-accent transition-colors tracking-[0.2em] uppercase border border-white/10 hover:border-accent/30 px-4 py-2 inline-flex items-center"
+            className="self-start md:self-auto shrink-0 font-mono text-[12px] text-text-dim hover:text-accent transition-colors tracking-[0.2em] uppercase border border-white/10 hover:border-accent/30 px-4 py-2 inline-flex items-center"
           >
             ← Powrót do sklepu
           </Link>
@@ -157,14 +157,14 @@ export default function ProductDetailClient({ product, categories, related, base
                   <button
                     onClick={prevImg}
                     aria-label="Poprzednie zdjęcie"
-                    className="absolute left-2 top-1/2 -translate-y-1/2 w-9 h-9 flex items-center justify-center border border-white/15 bg-bg/80 text-text-dim hover:text-accent hover:border-accent/40 transition-all duration-200 opacity-0 group-hover:opacity-100 font-[var(--font-mono)] text-base"
+                    className="absolute left-2 top-1/2 -translate-y-1/2 w-9 h-9 flex items-center justify-center border border-white/15 bg-bg/80 text-text-dim hover:text-accent hover:border-accent/40 transition-all duration-200 opacity-0 group-hover:opacity-100 font-mono text-base"
                   >
                     ←
                   </button>
                   <button
                     onClick={nextImg}
                     aria-label="Następne zdjęcie"
-                    className="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 flex items-center justify-center border border-white/15 bg-bg/80 text-text-dim hover:text-accent hover:border-accent/40 transition-all duration-200 opacity-0 group-hover:opacity-100 font-[var(--font-mono)] text-base"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 flex items-center justify-center border border-white/15 bg-bg/80 text-text-dim hover:text-accent hover:border-accent/40 transition-all duration-200 opacity-0 group-hover:opacity-100 font-mono text-base"
                   >
                     →
                   </button>
@@ -216,15 +216,15 @@ export default function ProductDetailClient({ product, categories, related, base
               {category && (
                 <Link
                   href={`/sklep?cat=${category.id}`}
-                  className="font-[var(--font-mono)] text-[11px] text-text-dim tracking-[0.22em] uppercase hover:text-accent transition-colors block truncate"
+                  className="font-mono text-[12px] text-text-dim tracking-[0.22em] uppercase hover:text-accent transition-colors block truncate"
                 >
                   {parentCategory ? `${categoryDisplayName(parentCategory.name)} · ` : ''}{categoryDisplayName(category.name)}
                 </Link>
               )}
-              <h1 className="text-3xl md:text-4xl font-semibold text-white leading-tight">{product.name}</h1>
+              <h1 className="text-3xl md:text-4xl font-semibold text-white leading-tight [overflow-wrap:anywhere]">{product.name}</h1>
               {/* HA-3.15: no SKU on the page (supplier prefix, e.g. SPECHURT-…); EAN stays. */}
               {product.ean && (
-                <p className="font-[var(--font-mono)] text-[11px] text-text-dim/60 tracking-[0.22em]" data-testid="pdp-ean">
+                <p className="font-mono text-[12px] text-text-dim/60 tracking-[0.22em]" data-testid="pdp-ean">
                   EAN: {product.ean}
                 </p>
               )}
@@ -233,7 +233,7 @@ export default function ProductDetailClient({ product, categories, related, base
             {/* Variant picker (HA-3.04) — every value below belongs to the selected variant */}
             {variants && variants.length > 1 && (
               <nav aria-label="Wybierz wariant" data-testid="variant-picker" className="space-y-2">
-                <span className="font-[var(--font-mono)] text-xs text-text-dim tracking-[0.2em] block">WARIANT</span>
+                <span className="font-mono text-xs text-text-dim tracking-[0.2em] block">WARIANT</span>
                 <ul className="flex flex-wrap gap-2">
                   {variants.map(v => {
                     const selected = v.id === product.id;
@@ -248,7 +248,7 @@ export default function ProductDetailClient({ product, categories, related, base
                           data-variant-id={v.id}
                           data-available={v.available ? 'true' : 'false'}
                           title={v.available ? undefined : 'Niedostępny'}
-                          className={`inline-flex items-center min-w-12 h-10 px-3 border text-sm font-[var(--font-mono)] transition-colors ${
+                          className={`inline-flex items-center min-w-12 h-10 px-3 border text-sm font-mono transition-colors ${
                             selected
                               ? v.available
                                 ? 'border-accent text-accent bg-accent/10'
@@ -269,17 +269,17 @@ export default function ProductDetailClient({ product, categories, related, base
 
             {/* Price */}
             <div className="py-4 border-t border-b border-white/8 flex items-end gap-3 flex-wrap">
-              <span className="font-[var(--font-mono)] text-4xl text-accent leading-none" data-testid="pdp-price">
+              <span className="font-mono text-4xl text-accent leading-none" data-testid="pdp-price">
                 {fmt(product.price ?? 0)}
               </span>
-              <span className="font-[var(--font-mono)] text-base text-text-dim mb-0.5">PLN</span>
+              <span className="font-mono text-base text-text-dim mb-0.5">PLN</span>
               {product.tax_rate ? (
-                <span className="font-[var(--font-mono)] text-[11px] text-text-dim/60 tracking-wider mb-0.5">
+                <span className="font-mono text-[12px] text-text-dim/60 tracking-wider mb-0.5">
                   brutto (VAT {product.tax_rate}%)
                 </span>
               ) : null}
               {product.price_compare && product.price_compare > (product.price ?? 0) && (
-                <span className="font-[var(--font-mono)] text-sm text-text-dim/40 line-through mb-0.5">
+                <span className="font-mono text-sm text-text-dim/40 line-through mb-0.5">
                   {fmt(product.price_compare)} PLN
                 </span>
               )}
@@ -289,7 +289,7 @@ export default function ProductDetailClient({ product, categories, related, base
             <div className="flex items-center gap-2">
               <span className={`w-2 h-2 rounded-full flex-shrink-0 ${outOfStock ? 'bg-white/15' : ownStock ? 'bg-accent' : 'bg-yellow-400'}`} />
               <span
-                className="font-[var(--font-mono)] text-xs text-text-dim tracking-[0.18em]"
+                className="font-mono text-xs text-text-dim tracking-[0.18em]"
                 data-testid="pdp-stock"
                 data-stock-source={outOfStock ? undefined : ownStock ? 'own' : 'supplier'}
               >
@@ -311,7 +311,7 @@ export default function ProductDetailClient({ product, categories, related, base
             {/* Age and pickup notices (HA-3.09) — same rule as the card, the cart and checkout */}
             {isAdultOnly(product) && (
               <div className="border border-accent/30 bg-accent/5 px-4 py-3">
-                <p className="font-[var(--font-mono)] text-xs text-accent tracking-widest">
+                <p className="font-mono text-xs text-accent tracking-widest">
                   ⚠ PRODUKT PRZEZNACZONY DLA OSÓB PEŁNOLETNICH (18+)
                 </p>
               </div>
@@ -319,14 +319,14 @@ export default function ProductDetailClient({ product, categories, related, base
             {/* HA-3.16: the permit information of the card, on the product page too */}
             {product.requires_license && (
               <div className="border border-white/15 bg-white/3 px-4 py-3" data-testid="pdp-license">
-                <p className="font-[var(--font-mono)] text-xs text-text-dim tracking-widest uppercase">
+                <p className="font-mono text-xs text-text-dim tracking-widest uppercase">
                   ⚠ {LICENSE_TAG}
                 </p>
               </div>
             )}
             {mustPickup(product) && (
               <div className="border border-white/15 bg-white/3 px-4 py-3">
-                <p className="font-[var(--font-mono)] text-xs text-text-dim tracking-widest">
+                <p className="font-mono text-xs text-text-dim tracking-widest">
                   ⚠ PRODUKT DOSTĘPNY WYŁĄCZNIE DO ODBIORU OSOBISTEGO
                 </p>
               </div>
@@ -335,23 +335,23 @@ export default function ProductDetailClient({ product, categories, related, base
             {/* Quantity + Add */}
             <div className="space-y-3 pt-1">
               <div className="flex items-center gap-4">
-                <span className="font-[var(--font-mono)] text-xs text-text-dim tracking-[0.2em] w-14">ILOŚĆ</span>
+                <span className="font-mono text-xs text-text-dim tracking-[0.2em] w-14">ILOŚĆ</span>
                 <div className="flex items-stretch border border-white/15">
                   <button
                     onClick={() => setQuantity(q => Math.max(1, q - 1))}
                     disabled={outOfStock}
-                    className="w-10 h-10 flex items-center justify-center text-text-dim hover:text-accent transition-colors font-[var(--font-mono)] border-r border-white/15 disabled:opacity-30"
+                    className="w-10 h-10 flex items-center justify-center text-text-dim hover:text-accent transition-colors font-mono border-r border-white/15 disabled:opacity-30"
                   >−</button>
-                  <span className="w-12 flex items-center justify-center font-[var(--font-mono)] text-sm text-white">
+                  <span className="w-12 flex items-center justify-center font-mono text-sm text-white">
                     {quantity}
                   </span>
                   <button
                     onClick={() => setQuantity(q => Math.min(q + 1, Math.max(1, maxCartQuantity(product.stock))))}
                     disabled={outOfStock}
-                    className="w-10 h-10 flex items-center justify-center text-text-dim hover:text-accent transition-colors font-[var(--font-mono)] border-l border-white/15 disabled:opacity-30"
+                    className="w-10 h-10 flex items-center justify-center text-text-dim hover:text-accent transition-colors font-mono border-l border-white/15 disabled:opacity-30"
                   >+</button>
                 </div>
-                <span className="font-[var(--font-mono)] text-sm text-text-dim">
+                <span className="font-mono text-sm text-text-dim">
                   = {fmt((product.price ?? 0) * quantity)} PLN
                 </span>
               </div>
@@ -360,7 +360,7 @@ export default function ProductDetailClient({ product, categories, related, base
                 onClick={handleAdd}
                 data-testid="pdp-add"
                 disabled={outOfStock || adding || atStockLimit || atQtyLimit}
-                className={`w-full py-4 font-[var(--font-mono)] text-xs tracking-[0.2em] border transition-all duration-300 ${
+                className={`w-full py-4 font-mono text-xs tracking-[0.2em] border transition-all duration-300 ${
                   outOfStock || atStockLimit || atQtyLimit
                     ? 'border-white/8 text-white/15 cursor-not-allowed'
                     : adding
@@ -382,7 +382,7 @@ export default function ProductDetailClient({ product, categories, related, base
               {hasDesc && (
                 <div>
                   <div className="pb-4 mb-6 border-b border-white/8 flex items-center gap-3">
-                    <span className="font-[var(--font-mono)] text-xs text-text-dim/60 tracking-[0.25em] uppercase">Opis produktu</span>
+                    <span className="font-mono text-xs text-text-dim/60 tracking-[0.25em] uppercase">Opis produktu</span>
                   </div>
                   <div
                     className="shop-description text-text-dim text-base leading-relaxed space-y-4"
@@ -393,14 +393,14 @@ export default function ProductDetailClient({ product, categories, related, base
               {hasFeat && (
                 <div>
                   <div className="pb-4 mb-6 border-b border-white/8 flex items-center gap-3">
-                    <span className="font-[var(--font-mono)] text-xs text-text-dim/60 tracking-[0.25em] uppercase">Dane techniczne</span>
-                    <span className="font-[var(--font-mono)] text-[9px] text-text-dim/30 tracking-widest">{allFeatureRows.length} PARAMETRÓW</span>
+                    <span className="font-mono text-xs text-text-dim/60 tracking-[0.25em] uppercase">Dane techniczne</span>
+                    <span className="font-mono text-[12px] text-text-dim/30 tracking-widest">{allFeatureRows.length} PARAMETRÓW</span>
                   </div>
                   <table className="w-full">
                     <tbody>
                       {allFeatureRows.map(([k, v]) => (
                         <tr key={k} className="border-b border-white/5 last:border-0 group/row">
-                          <td className="py-2.5 pr-4 font-[var(--font-mono)] text-[11px] text-text-dim/70 tracking-wider align-top w-[45%] group-hover/row:text-text-dim transition-colors">
+                          <td className="py-2.5 pr-4 font-mono text-[12px] text-text-dim/70 tracking-wider align-top w-[45%] group-hover/row:text-text-dim transition-colors">
                             {k}
                           </td>
                           <td className="py-2.5 text-sm text-white/80 align-top group-hover/row:text-white transition-colors">
@@ -420,7 +420,7 @@ export default function ProductDetailClient({ product, categories, related, base
         {related.length > 0 && (
           <div className="mt-16 pt-10 border-t border-white/8" data-testid="pdp-related">
             <div className="pb-4 mb-8 border-b border-white/8">
-              <span className="font-[var(--font-mono)] text-xs text-text-dim/60 tracking-[0.25em] uppercase">
+              <span className="font-mono text-xs text-text-dim/60 tracking-[0.25em] uppercase">
                 {category ? `Więcej z kategorii: ${categoryDisplayName(category.name)}` : 'Inne produkty'}
               </span>
             </div>

@@ -11,13 +11,13 @@ function RodoKlauzula() {
       <button
         type="button"
         onClick={() => setOpen(o => !o)}
-        className="w-full flex items-center justify-between px-4 py-3 font-[var(--font-mono)] text-[10px] text-accent/40 hover:text-accent/70 transition-colors tracking-[0.2em] uppercase text-left"
+        className="w-full flex items-center justify-between px-4 py-3 font-mono text-[12px] text-accent/40 hover:text-accent/70 transition-colors tracking-[0.2em] uppercase text-left"
       >
         <span>{'// Klauzula informacyjna RODO'}</span>
         <span className="ml-2 shrink-0">{open ? '[ − ]' : '[ + ]'}</span>
       </button>
       {open && (
-        <div className="px-4 pb-4 space-y-2 font-[var(--font-mono)] text-[11px] text-accent/40 leading-[1.8] border-t border-accent/10">
+        <div className="px-4 pb-4 space-y-2 font-mono text-[12px] text-accent/40 leading-[1.8] border-t border-accent/10">
           <p className="pt-3">
             <span className="text-accent/60">Administrator:</span>{' '}
             HYDRA ARMS Sp. z o.o., ul. Cechowa 44B, 30-614 Kraków, KRS: 0001111593.
@@ -112,7 +112,7 @@ export default function RegisterPage() {
     return (
       <main className="min-h-screen pt-32 pb-20 px-6">
         <div className="max-w-md mx-auto space-y-6">
-          <p className="font-[var(--font-mono)] text-[10px] text-text-dim tracking-[0.3em] uppercase">
+          <p className="font-mono text-[12px] text-text-dim tracking-[0.3em] uppercase">
             Konto utworzone
           </p>
           <h1 className="text-2xl font-bold text-white">Sprawdź email</h1>
@@ -123,7 +123,7 @@ export default function RegisterPage() {
           </p>
           <Link
             href="/konto/login"
-            className="inline-block font-[var(--font-mono)] text-[10px] text-accent hover:text-white transition-colors tracking-wider"
+            className="inline-block font-mono text-[12px] text-accent hover:text-white transition-colors tracking-wider"
           >
             ← Wróć do logowania
           </Link>
@@ -136,7 +136,7 @@ export default function RegisterPage() {
     <main className="min-h-screen pt-32 pb-20 px-6">
       <div className="max-w-md mx-auto">
         <div className="mb-10">
-          <p className="font-[var(--font-mono)] text-[10px] text-text-dim tracking-[0.3em] uppercase mb-3">
+          <p className="font-mono text-[12px] text-text-dim tracking-[0.3em] uppercase mb-3">
             HYDRA ARMS / Konto
           </p>
           <h1 className="text-2xl font-bold text-white tracking-tight">Rejestracja</h1>
@@ -144,7 +144,7 @@ export default function RegisterPage() {
 
         {error && (
           <div className="mb-6 border border-red-500/30 bg-red-500/5 px-5 py-4">
-            <p className="font-[var(--font-mono)] text-xs text-red-300">{error}</p>
+            <p className="font-mono text-xs text-red-300">{error}</p>
           </div>
         )}
 
@@ -162,7 +162,7 @@ export default function RegisterPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-4 bg-accent text-black font-[var(--font-mono)] text-xs tracking-[0.2em] uppercase hover:bg-accent/90 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+            className="w-full py-4 bg-accent text-black font-mono text-xs tracking-[0.2em] uppercase hover:bg-accent/90 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
           >
             {loading ? 'TWORZENIE KONTA...' : 'UTWÓRZ KONTO'}
           </button>
@@ -171,7 +171,7 @@ export default function RegisterPage() {
         <div className="mt-8 pt-6 border-t border-white/10">
           <Link
             href="/konto/login"
-            className="font-[var(--font-mono)] text-[10px] text-text-dim hover:text-accent transition-colors tracking-wider"
+            className="font-mono text-[12px] text-text-dim hover:text-accent transition-colors tracking-wider"
           >
             ← Masz już konto? Zaloguj się
           </Link>
@@ -196,7 +196,7 @@ function Field({
 }) {
   return (
     <label className="block space-y-1.5">
-      <span className="font-[var(--font-mono)] text-[10px] text-text-dim tracking-[0.15em] uppercase">
+      <span className="font-mono text-[12px] text-text-dim tracking-[0.15em] uppercase">
         {label}{required && <span className="text-accent ml-1">*</span>}
       </span>
       <input

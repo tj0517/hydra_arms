@@ -162,7 +162,7 @@ export default function ONasPageClient({
               >
                 <div className="flex flex-col gap-2.5">
                   <span className="inline-block border border-white/15 px-2 py-1 w-fit">
-                    <span className="font-[var(--font-mono)] text-[14px] text-accent tracking-[0.28px]">
+                    <span className="font-mono text-[14px] text-accent tracking-[0.28px]">
                       {card.tag}
                     </span>
                   </span>
@@ -258,7 +258,7 @@ export default function ONasPageClient({
                   >
                     {item.title}
                   </span>
-                  <span className="font-[var(--font-mono)] text-[20px] tracking-[0.2px] shrink-0">
+                  <span className="font-mono text-[20px] tracking-[0.2px] shrink-0">
                     <span className="text-text-dim text-2xl">[</span>
                     <span className="text-accent">
                       {openFundament === i ? "−" : "+"}

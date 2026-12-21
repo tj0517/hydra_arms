@@ -13,7 +13,7 @@ export default function PolitykJakosciPage() {
       />
 
       <section className="px-[clamp(32px,5vw,64px)] py-20 max-w-4xl mx-auto">
-        <div className="font-[var(--font-mono)] text-xs text-accent uppercase tracking-[0.25em] mb-8">
+        <div className="font-mono text-xs text-accent uppercase tracking-[0.25em] mb-8">
           PN-EN ISO 9001:2015 · AQAP 2110:2016
         </div>
 
@@ -25,7 +25,7 @@ export default function PolitykJakosciPage() {
           </p>
 
           <div>
-            <h2 className="font-[var(--font-mono)] text-white text-xs uppercase tracking-[0.2em] mb-4">
+            <h2 className="font-mono text-white text-xs uppercase tracking-[0.2em] mb-4">
               Zakres systemu zarządzania jakością
             </h2>
             <ul className="space-y-2 border-l border-accent/20 pl-6">
@@ -45,7 +45,7 @@ export default function PolitykJakosciPage() {
           </div>
 
           <div>
-            <h2 className="font-[var(--font-mono)] text-white text-xs uppercase tracking-[0.2em] mb-3">
+            <h2 className="font-mono text-white text-xs uppercase tracking-[0.2em] mb-3">
               Misja i cel strategiczny
             </h2>
             <p>
@@ -59,7 +59,7 @@ export default function PolitykJakosciPage() {
           </div>
 
           <div>
-            <h2 className="font-[var(--font-mono)] text-white text-xs uppercase tracking-[0.2em] mb-4">
+            <h2 className="font-mono text-white text-xs uppercase tracking-[0.2em] mb-4">
               Podstawowe cele operacyjne
             </h2>
             <ul className="space-y-2 border-l border-accent/20 pl-6">
@@ -90,8 +90,8 @@ export default function PolitykJakosciPage() {
           </p>
 
           <div className="border-t border-white/10 pt-8 mt-8">
-            <p className="font-[var(--font-mono)] text-xs text-text-dim/60 uppercase tracking-[0.2em]">Prezes Zarządu</p>
-            <p className="font-[var(--font-mono)] text-white text-sm mt-1">Łukasz Sekuła</p>
+            <p className="font-mono text-xs text-text-dim/60 uppercase tracking-[0.2em]">Prezes Zarządu</p>
+            <p className="font-mono text-white text-sm mt-1">Łukasz Sekuła</p>
           </div>
         </div>
       </section>

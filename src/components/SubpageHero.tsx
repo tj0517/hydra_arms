@@ -4,6 +4,7 @@ import { useRef, useEffect } from "react";
 import { gsap } from "@/lib/gsap";
 import TypewriterTitle from "@/components/TypewriterTitle";
 import { useGraphicsCapability } from "@/lib/GraphicsCapabilityContext";
+import { webmFor } from "@/lib/videoSources";
 
 interface SubpageHeroProps {
   subtitle: string;
@@ -16,6 +17,7 @@ export default function SubpageHero({ subtitle, title, titleClass, video }: Subp
   const { lowGraphicsMode } = useGraphicsCapability();
   const heroRef = useRef<HTMLElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const webm = webmFor(video);
   const overlayRef = useRef<HTMLDivElement>(null);
   const crosshairRef = useRef<HTMLDivElement>(null);
   const coordRef = useRef<HTMLSpanElement>(null);
@@ -140,7 +142,7 @@ export default function SubpageHero({ subtitle, title, titleClass, video }: Subp
         poster="/video/hero-poster.jpg"
         className="absolute inset-0 w-full h-full object-cover z-0"
       >
-        <source src={video.replace('.mp4', '.webm')} type="video/webm" />
+        {webm && <source src={webm} type="video/webm" />}
         <source src={video} type="video/mp4" />
       </video>
 
@@ -197,7 +199,7 @@ export default function SubpageHero({ subtitle, title, titleClass, video }: Subp
             </svg>
             <span
               ref={coordRef}
-              className="absolute bottom-[6px] left-[8px] font-[var(--font-mono)] text-[9px] text-accent/60 tracking-[0.1em]"
+              className="absolute bottom-[6px] left-[8px] font-mono text-[12px] text-accent/60 tracking-[0.1em]"
             >
               X:0000  Y:0000
             </span>
@@ -214,7 +216,7 @@ export default function SubpageHero({ subtitle, title, titleClass, video }: Subp
       />
       <TypewriterTitle
         as="span"
-        className="font-[var(--font-mono)] text-[14px] text-accent tracking-[1.12px] uppercase mb-2.5 relative z-[6] block"
+        className="font-mono text-[14px] text-accent tracking-[1.12px] uppercase mb-2.5 relative z-[6] block"
         speed={40}
         delay={300}
       >

@@ -37,7 +37,7 @@ export default function LoginPage() {
     <main className="min-h-screen pt-32 pb-20 px-6">
       <div className="max-w-md mx-auto">
         <div className="mb-10">
-          <p className="font-[var(--font-mono)] text-[10px] text-text-dim tracking-[0.3em] uppercase mb-3">
+          <p className="font-mono text-[12px] text-text-dim tracking-[0.3em] uppercase mb-3">
             HYDRA ARMS / Konto
           </p>
           <h1 className="text-2xl font-bold text-white tracking-tight">Logowanie</h1>
@@ -45,7 +45,7 @@ export default function LoginPage() {
 
         {error && (
           <div className="mb-6 border border-red-500/30 bg-red-500/5 px-5 py-4">
-            <p className="font-[var(--font-mono)] text-xs text-red-300">{error}</p>
+            <p className="font-mono text-xs text-red-300">{error}</p>
           </div>
         )}
 
@@ -68,7 +68,7 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-4 bg-accent text-black font-[var(--font-mono)] text-xs tracking-[0.2em] uppercase hover:bg-accent/90 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+            className="w-full py-4 bg-accent text-black font-mono text-xs tracking-[0.2em] uppercase hover:bg-accent/90 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
           >
             {loading ? 'LOGOWANIE...' : 'ZALOGUJ SIĘ'}
           </button>
@@ -77,7 +77,7 @@ export default function LoginPage() {
         <div className="mt-8 pt-6 border-t border-white/10">
           <Link
             href="/konto/rejestracja"
-            className="font-[var(--font-mono)] text-[10px] text-text-dim hover:text-accent transition-colors tracking-wider"
+            className="font-mono text-[12px] text-text-dim hover:text-accent transition-colors tracking-wider"
           >
             Nie masz konta? Zarejestruj się →
           </Link>
@@ -102,7 +102,7 @@ function Field({
 }) {
   return (
     <label className="block space-y-1.5">
-      <span className="font-[var(--font-mono)] text-[10px] text-text-dim tracking-[0.15em] uppercase">
+      <span className="font-mono text-[12px] text-text-dim tracking-[0.15em] uppercase">
         {label}{required && <span className="text-accent ml-1">*</span>}
       </span>
       <input

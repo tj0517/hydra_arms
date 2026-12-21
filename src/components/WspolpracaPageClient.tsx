@@ -185,7 +185,7 @@ export default function WspolpracaPageClient({
                 <div className="mt-auto flex items-start gap-4 pt-6">
                   <span className="w-6 h-px bg-text-dim/40 mt-2.5 shrink-0" />
                   <div>
-                    <span className="font-[var(--font-mono)] text-accent text-[14px] tracking-[1px]">
+                    <span className="font-mono text-accent text-[14px] tracking-[1px]">
                       {item.id}
                     </span>
                     <h3 className="text-text-dim text-[16px] font-medium leading-[22px] mt-1">

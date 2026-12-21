@@ -52,7 +52,7 @@ export default function MermaidBlock({ code, caption }: Props) {
   if (error) {
     return (
       <div className="my-6 border border-red-800/60 bg-red-950/30 rounded px-4 py-3">
-        <p className="font-[var(--font-mono)] text-xs text-red-400 uppercase tracking-widest mb-1">
+        <p className="font-mono text-xs text-red-400 uppercase tracking-widest mb-1">
           Błąd diagramu
         </p>
         <pre className="text-red-300 text-xs whitespace-pre-wrap">{error}</pre>
@@ -67,7 +67,7 @@ export default function MermaidBlock({ code, caption }: Props) {
         className="overflow-x-auto rounded border border-white/10 bg-[#0d0d0d] p-4 flex justify-center"
       />
       {caption && (
-        <figcaption className="mt-2 text-center font-[var(--font-mono)] text-xs text-text-dim tracking-widest">
+        <figcaption className="mt-2 text-center font-mono text-xs text-text-dim tracking-widest">
           {caption}
         </figcaption>
       )}

@@ -47,14 +47,14 @@ export default function GuestOrdersClient() {
     <main className="min-h-screen pt-32 pb-20 px-6 md:px-16">
       <div className="max-w-4xl mx-auto">
         <div className="mb-10">
-          <p className="font-[var(--font-mono)] text-[10px] text-text-dim tracking-[0.3em] uppercase mb-3">
+          <p className="font-mono text-[12px] text-text-dim tracking-[0.3em] uppercase mb-3">
             HYDRA ARMS / Sklep
           </p>
           <div className="flex items-end justify-between">
             <h1 className="text-2xl md:text-3xl font-bold text-white tracking-tight">Moje zamówienia</h1>
             <Link
               href="/sklep"
-              className="font-[var(--font-mono)] text-[10px] text-text-dim hover:text-accent transition-colors tracking-wider"
+              className="font-mono text-[12px] text-text-dim hover:text-accent transition-colors tracking-wider"
             >
               ← Sklep
             </Link>
@@ -70,12 +70,12 @@ export default function GuestOrdersClient() {
           </div>
         ) : !orders.length ? (
           <div className="py-16 text-center space-y-4">
-            <p className="font-[var(--font-mono)] text-xs text-text-dim tracking-wider">
+            <p className="font-mono text-xs text-text-dim tracking-wider">
               Brak zamówień powiązanych z tą przeglądarką
             </p>
             <Link
               href="/sklep"
-              className="inline-block font-[var(--font-mono)] text-[10px] text-accent hover:text-white transition-colors tracking-wider"
+              className="inline-block font-mono text-[12px] text-accent hover:text-white transition-colors tracking-wider"
             >
               Przejdź do sklepu →
             </Link>
@@ -94,10 +94,10 @@ export default function GuestOrdersClient() {
                       <div className="min-w-0">
                         <div className="flex items-center gap-3 mb-1">
                           <span className={`w-2 h-2 rounded-full ${STATUS_COLORS[order.status] ?? 'bg-white/30'}`} />
-                          <p className="font-[var(--font-mono)] text-[10px] text-text-dim tracking-wider">
+                          <p className="font-mono text-[12px] text-text-dim tracking-wider">
                             #{order.id.slice(0, 8).toUpperCase()}
                           </p>
-                          <p className="font-[var(--font-mono)] text-[10px] text-text-dim/60 tracking-wider uppercase">
+                          <p className="font-mono text-[12px] text-text-dim/60 tracking-wider uppercase">
                             {STATUS_LABELS[order.status] ?? order.status}
                           </p>
                         </div>
@@ -117,10 +117,10 @@ export default function GuestOrdersClient() {
                         )}
                       </div>
                       <div className="text-right flex items-center gap-4">
-                        <p className="font-[var(--font-mono)] text-sm text-accent">
+                        <p className="font-mono text-sm text-accent">
                           {order.total ? `${fmt(order.total)} PLN` : '—'}
                         </p>
-                        <span className="font-[var(--font-mono)] text-[10px] text-text-dim/40 group-hover:text-accent transition-colors">
+                        <span className="font-mono text-[12px] text-text-dim/40 group-hover:text-accent transition-colors">
                           →
                         </span>
                       </div>

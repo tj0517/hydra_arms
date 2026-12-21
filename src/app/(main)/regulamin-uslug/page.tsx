@@ -13,7 +13,7 @@ export default function RegulaminUslugPage() {
       />
 
       <section className="px-[clamp(32px,5vw,64px)] py-20 max-w-4xl mx-auto">
-        <div className="font-[var(--font-mono)] text-xs text-accent uppercase tracking-[0.25em] mb-8">
+        <div className="font-mono text-xs text-accent uppercase tracking-[0.25em] mb-8">
           REGULAMIN ŚWIADCZENIA USŁUG ZDALNYCH — HYDRA ARMS SP. Z O.O.
         </div>
 
@@ -119,8 +119,8 @@ export default function RegulaminUslugPage() {
           </Section>
 
           <div className="border-t border-white/10 pt-8 mt-8">
-            <p className="font-[var(--font-mono)] text-xs text-text-dim/60 uppercase tracking-[0.2em]">Data wejścia w życie</p>
-            <p className="font-[var(--font-mono)] text-white text-sm mt-1">18 czerwca 2026</p>
+            <p className="font-mono text-xs text-text-dim/60 uppercase tracking-[0.2em]">Data wejścia w życie</p>
+            <p className="font-mono text-white text-sm mt-1">18 czerwca 2026</p>
           </div>
 
         </div>
@@ -132,7 +132,7 @@ export default function RegulaminUslugPage() {
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div>
-      <h2 className="font-[var(--font-mono)] text-white text-xs uppercase tracking-[0.2em] mb-4">
+      <h2 className="font-mono text-white text-xs uppercase tracking-[0.2em] mb-4">
         {title}
       </h2>
       {children}

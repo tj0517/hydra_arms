@@ -223,7 +223,7 @@ function BannerSection({ block }: { block: BannerBlock }) {
         {block.ctaText && block.ctaLink && (
           <Link
             href={block.ctaLink}
-            className="inline-block border border-accent text-accent font-[var(--font-mono)] text-xs tracking-[0.2em] px-8 py-3 hover:bg-accent hover:text-black transition-all duration-200"
+            className="inline-block border border-accent text-accent font-mono text-xs tracking-[0.2em] px-8 py-3 hover:bg-accent hover:text-black transition-all duration-200"
           >
             {block.ctaText}
           </Link>
@@ -284,7 +284,7 @@ function ProductPickerSection({
         <div className="flex items-end justify-between mb-6">
           <div>
             {block.subtitle && (
-              <p className="font-[var(--font-mono)] text-[10px] text-text-dim tracking-[0.3em] uppercase mb-1.5">
+              <p className="font-mono text-[12px] text-text-dim tracking-[0.3em] uppercase mb-1.5">
                 {block.subtitle}
               </p>
             )}
@@ -298,7 +298,7 @@ function ProductPickerSection({
             {block.ctaText && block.ctaLink && (
               <Link
                 href={block.ctaLink}
-                className="font-[var(--font-mono)] text-[10px] text-text-dim hover:text-accent tracking-[0.2em] transition-colors"
+                className="font-mono text-[12px] text-text-dim hover:text-accent tracking-[0.2em] transition-colors"
               >
                 {block.ctaText} →
               </Link>
@@ -370,7 +370,7 @@ function TileGridSection({ block }: { block: TileGridBlock }) {
       {(block.heading || block.subtitle) && (
         <div className="mb-6">
           {block.subtitle && (
-            <p className="font-[var(--font-mono)] text-[10px] text-text-dim tracking-[0.3em] uppercase mb-1.5">
+            <p className="font-mono text-[12px] text-text-dim tracking-[0.3em] uppercase mb-1.5">
               {block.subtitle}
             </p>
           )}
@@ -412,7 +412,7 @@ function TileGridSection({ block }: { block: TileGridBlock }) {
                   </p>
                 )}
                 {tile.description && (
-                  <p className="font-[var(--font-mono)] text-[9px] text-white/50 mt-1 tracking-wider">
+                  <p className="font-mono text-[12px] text-white/50 mt-1 tracking-wider">
                     {tile.description}
                   </p>
                 )}
@@ -486,7 +486,7 @@ function IconTile({ tile }: { tile: NonNullable<TileGridBlock['tiles']>[number] 
             </p>
           )}
           {tile.description && (
-            <p className="font-[var(--font-mono)] text-[9px] text-white/50 mt-1 tracking-wider line-clamp-2">
+            <p className="font-mono text-[12px] text-white/50 mt-1 tracking-wider line-clamp-2">
               {tile.description}
             </p>
           )}
@@ -532,7 +532,7 @@ function TextCtaSection({ block }: { block: TextCtaBlock }) {
               {block.ctaText && block.ctaLink && (
                 <Link
                   href={block.ctaLink}
-                  className="inline-block border border-accent text-accent font-[var(--font-mono)] text-xs tracking-[0.2em] px-8 py-3 hover:bg-accent hover:text-black transition-all duration-200"
+                  className="inline-block border border-accent text-accent font-mono text-xs tracking-[0.2em] px-8 py-3 hover:bg-accent hover:text-black transition-all duration-200"
                 >
                   {block.ctaText}
                 </Link>
@@ -540,7 +540,7 @@ function TextCtaSection({ block }: { block: TextCtaBlock }) {
               {block.ctaSecondaryText && block.ctaSecondaryLink && (
                 <Link
                   href={block.ctaSecondaryLink}
-                  className="inline-block border border-white/20 text-text-dim font-[var(--font-mono)] text-xs tracking-[0.2em] px-8 py-3 hover:border-white/40 hover:text-white transition-all duration-200"
+                  className="inline-block border border-white/20 text-text-dim font-mono text-xs tracking-[0.2em] px-8 py-3 hover:border-white/40 hover:text-white transition-all duration-200"
                 >
                   {block.ctaSecondaryText}
                 </Link>
@@ -567,7 +567,7 @@ function IconStripSection({ block }: { block: IconStripBlock }) {
     <section className={`${bg} py-10 md:py-12`}>
       <div className="max-w-[1400px] mx-auto px-[clamp(32px,5vw,64px)]">
         {block.heading && (
-          <p className="font-[var(--font-mono)] text-[10px] text-text-dim tracking-[0.3em] uppercase mb-6 text-center">
+          <p className="font-mono text-[12px] text-text-dim tracking-[0.3em] uppercase mb-6 text-center">
             {block.heading}
           </p>
         )}
@@ -594,7 +594,7 @@ function IconStripSection({ block }: { block: IconStripBlock }) {
                 <span className="text-sm font-medium text-white/80">{item.label}</span>
               )}
               {item.subtext && (
-                <span className="font-[var(--font-mono)] text-[10px] text-text-dim">{item.subtext}</span>
+                <span className="font-mono text-[12px] text-text-dim">{item.subtext}</span>
               )}
             </div>
           ))}
@@ -639,7 +639,7 @@ function FaqSection({ block }: { block: FaqBlock }) {
       {hasHeader && (
         <div className="max-w-[1400px] mx-auto px-[clamp(32px,5vw,64px)] mb-10">
           {block.subtitle && (
-            <p className="font-[var(--font-mono)] text-[10px] text-text-dim tracking-[0.3em] uppercase mb-2">
+            <p className="font-mono text-[12px] text-text-dim tracking-[0.3em] uppercase mb-2">
               {block.subtitle}
             </p>
           )}
@@ -676,7 +676,7 @@ function StatItem({ item, borderLeft }: { item: NonNullable<StatsBlock['items']>
         <span className="text-sm font-semibold text-white/80 mt-3">{item.label}</span>
       )}
       {item.subtext && (
-        <span className="font-[var(--font-mono)] text-[10px] text-text-dim mt-1">{item.subtext}</span>
+        <span className="font-mono text-[12px] text-text-dim mt-1">{item.subtext}</span>
       )}
     </div>
   )
@@ -695,7 +695,7 @@ function StatsSection({ block }: { block: StatsBlock }) {
   return (
     <section className={`${bg} py-14 md:py-20`}>
       {block.heading && (
-        <p className="font-[var(--font-mono)] text-[10px] text-text-dim tracking-[0.3em] uppercase mb-10 text-center">
+        <p className="font-mono text-[12px] text-text-dim tracking-[0.3em] uppercase mb-10 text-center">
           {block.heading}
         </p>
       )}
@@ -734,7 +734,7 @@ function BrandsSection({ block }: { block: BrandsBlock }) {
     <section className={`${bg} border-y border-white/[0.07] py-12 md:py-16`}>
       <div className="max-w-[1400px] mx-auto px-[clamp(32px,5vw,64px)]">
         {block.heading && (
-        <p className="font-[var(--font-mono)] text-[10px] text-text-dim tracking-[0.3em] uppercase mb-3">
+        <p className="font-mono text-[12px] text-text-dim tracking-[0.3em] uppercase mb-3">
           Producenci
         </p>
       )}
@@ -824,11 +824,11 @@ function AlertSection({ block }: { block: AlertBlock }) {
   return (
     <div className={`w-full border-y ${style} py-4`}>
       <div className="max-w-[1400px] mx-auto px-[clamp(32px,5vw,64px)] flex items-center justify-center gap-4 flex-wrap text-center">
-        <span className="font-[var(--font-mono)] text-[11px] tracking-wider leading-relaxed">{block.message}</span>
+        <span className="font-mono text-[12px] tracking-wider leading-relaxed">{block.message}</span>
         {block.link && block.linkText && (
           <Link
             href={block.link}
-            className="font-[var(--font-mono)] text-[11px] tracking-wider underline underline-offset-2 hover:no-underline flex-shrink-0 whitespace-nowrap"
+            className="font-mono text-[12px] tracking-wider underline underline-offset-2 hover:no-underline flex-shrink-0 whitespace-nowrap"
           >
             {block.linkText} →
           </Link>
