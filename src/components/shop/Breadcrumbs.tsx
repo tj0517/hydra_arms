@@ -12,15 +12,15 @@ import { breadcrumbJsonLd, type Crumb } from '@/lib/shop/breadcrumbs';
 export default function Breadcrumbs({ items, currentPath, baseUrl }: { items: Crumb[]; currentPath: string; baseUrl: string }) {
   const jsonLd = JSON.stringify(breadcrumbJsonLd(items, currentPath, baseUrl)).replace(/</g, '\\u003c');
   return (
-    <nav aria-label="Breadcrumb" data-testid="breadcrumbs">
+    <nav aria-label="Breadcrumb" data-testid="breadcrumbs" className="min-w-0">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
       <ol className="flex flex-wrap items-center gap-x-2 gap-y-1 font-[var(--font-mono)] text-[11px] tracking-[0.2em] uppercase text-text-dim">
         {items.map((item, i) => {
           const last = i === items.length - 1;
           return (
-            <li key={`${item.href ?? 'current'}-${i}`} className="flex items-center gap-x-2 min-w-0">
+            <li key={`${item.href ?? 'current'}-${i}`} className="flex items-center gap-x-2 min-w-0 max-w-full">
               {item.href && !last ? (
-                <Link href={item.href} className="hover:text-accent transition-colors whitespace-nowrap">
+                <Link href={item.href} className="hover:text-accent transition-colors min-w-0 break-words">
                   {item.label}
                 </Link>
               ) : (
@@ -28,7 +28,7 @@ export default function Breadcrumbs({ items, currentPath, baseUrl }: { items: Cr
                   {item.label}
                 </span>
               )}
-              {!last && <span aria-hidden="true" className="text-text-dim/50">›</span>}
+              {!last && <span aria-hidden="true" className="shrink-0 text-text-dim/50">›</span>}
             </li>
           );
         })}

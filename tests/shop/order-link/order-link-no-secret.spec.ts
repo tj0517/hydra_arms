@@ -57,7 +57,7 @@ test('no secret: e-mail is sent without a status link; page and API refuse any t
   const file = join(process.cwd(), 'test-results', 'mock-emails', `${orderId}-order_received.html`)
   expect(existsSync(file)).toBe(true)
   const html = readFileSync(file, 'utf8')
-  expect(html).toContain('Czeka na płatność')
+  expect(html).toContain('CZEKA NA PŁATNOŚĆ')
   expect(html).not.toContain('/sklep/status/')
 
   // A token signed with any key is refused: there is no server-side secret to match.
