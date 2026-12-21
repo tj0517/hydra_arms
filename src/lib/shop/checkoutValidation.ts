@@ -38,6 +38,25 @@ const FIELD_NAMES: Record<ShippingField, string> = {
   zip: 'Kod pocztowy',
 }
 
+/** What the customer is asked for when a required field is empty (in the accusative). */
+const ASKED_FOR: Record<ShippingField, string> = {
+  firstName: 'imię',
+  lastName: 'nazwisko',
+  email: 'adres email',
+  phone: 'numer telefonu',
+  street: 'ulicę i numer',
+  city: 'miasto',
+  zip: 'kod pocztowy',
+}
+
+/**
+ * The one message for an empty required field — „Podaj imię”, „Podaj miasto”… The form shows it
+ * next to the field instead of the browser's bubble (tj 2026-12-21), and the server sends the same.
+ */
+export function requiredMessage(field: ShippingField): string {
+  return `Podaj ${ASKED_FOR[field]}`
+}
+
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const ZIP_RE = /^\d{2}-\d{3}$/
 // HA-2.02 (tj D3): phone required for every shipped method — InPost sends the pickup code by SMS.
@@ -77,21 +96,23 @@ export function validateShipping(s: ShippingForm, { pickup }: { pickup: boolean 
   const add = (field: ShippingField, message: string) => errors.push({ field, message })
   const longMessage = (field: ShippingField) =>
     `${FIELD_NAMES[field]}: najwyżej ${SHIPPING_FIELD_MAX[field]} znaków`
+  /** Empty (after trimming) → the required message; too long → the length message. */
+  const filledIn = (field: ShippingField) => {
+    if (!s[field]) add(field, requiredMessage(field))
+    else if (tooLong(field)) add(field, longMessage(field))
+    else return true
+    return false
+  }
 
-  if (!s.firstName) add('firstName', 'Podaj imię')
-  else if (tooLong('firstName')) add('firstName', longMessage('firstName'))
-
-  if (!s.lastName) add('lastName', 'Podaj nazwisko')
-  else if (tooLong('lastName')) add('lastName', longMessage('lastName'))
-
-  if (!s.email) add('email', 'Podaj adres email')
-  else if (tooLong('email')) add('email', longMessage('email'))
-  else if (!EMAIL_RE.test(s.email)) add('email', 'Nieprawidłowy adres email')
+  filledIn('firstName')
+  filledIn('lastName')
+  if (filledIn('email') && !EMAIL_RE.test(s.email)) add('email', 'Nieprawidłowy adres email')
 
   if (pickup) {
     if (tooLong('phone')) add('phone', longMessage('phone'))
   } else if (!PHONE_RE.test(s.phone)) {
-    add('phone', 'Podaj numer telefonu — przewoźnik wysyła na niego powiadomienia')
+    // empty or not a phone number: the same request, with the reason it is needed
+    add('phone', `${requiredMessage('phone')} — przewoźnik wysyła na niego powiadomienia`)
   }
 
   if (pickup) {
@@ -99,13 +120,11 @@ export function validateShipping(s: ShippingForm, { pickup }: { pickup: boolean 
       if (tooLong(field)) add(field, longMessage(field))
     }
   } else {
-    if (!s.street) add('street', 'Podaj ulicę i numer')
-    else if (tooLong('street')) add('street', longMessage('street'))
-
-    if (!s.city) add('city', 'Podaj miasto')
-    else if (tooLong('city')) add('city', longMessage('city'))
-
-    if (!ZIP_RE.test(s.zip)) add('zip', 'Nieprawidłowy kod pocztowy (format: 00-000)')
+    filledIn('street')
+    filledIn('city')
+    // the format bounds the length, so a postcode is either missing or in the wrong format
+    if (!s.zip) add('zip', requiredMessage('zip'))
+    else if (!ZIP_RE.test(s.zip)) add('zip', 'Nieprawidłowy kod pocztowy (format: 00-000)')
   }
 
   return errors

@@ -543,7 +543,10 @@ export default function CheckoutClient({
 
         <div className="grid grid-cols-1 lg:grid-cols-[1fr_380px] gap-12">
           {/* Form */}
-          <form onSubmit={handleSubmit} id="checkout-form" className="space-y-8">
+          {/* noValidate: an empty required field gets the form's own message next to it, like every
+              other problem, instead of the browser's bubble (tj 2026-12-21); `required` stays on
+              the fields for the asterisk and for screen readers. */}
+          <form onSubmit={handleSubmit} id="checkout-form" className="space-y-8" noValidate>
             <section className="space-y-5">
               <h2 className="font-mono text-[12px] text-text-dim tracking-[0.25em] uppercase border-b border-white/10 pb-3">
                 Dane kontaktowe

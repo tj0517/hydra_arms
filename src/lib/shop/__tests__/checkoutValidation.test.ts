@@ -5,7 +5,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { SHIPPING_FIELD_MAX, SHIPPING_FIELDS, normalizeShipping, validateShipping } from '../checkoutValidation';
+import { SHIPPING_FIELD_MAX, SHIPPING_FIELDS, normalizeShipping, requiredMessage, validateShipping } from '../checkoutValidation';
 import { MAX_QTY_PER_ITEM, QTY_LIMIT_NOTE, maxCartQuantity, quantityLimitMessage } from '../cartLimits';
 
 const valid = {
@@ -40,6 +40,22 @@ test('whitespace-only first name, last name, street and city are empty', () => {
     { field: 'street', message: 'Podaj ulicę i numer' },
     { field: 'city', message: 'Podaj miasto' },
   ]);
+});
+
+test('an empty required field gets the one required message — the form and the server say the same', () => {
+  const empty = { firstName: '', lastName: '', email: '', phone: '', street: '', city: '', zip: '' };
+  assert.deepEqual(errors(empty), [
+    { field: 'firstName', message: 'Podaj imię' },
+    { field: 'lastName', message: 'Podaj nazwisko' },
+    { field: 'email', message: 'Podaj adres email' },
+    { field: 'phone', message: 'Podaj numer telefonu — przewoźnik wysyła na niego powiadomienia' },
+    { field: 'street', message: 'Podaj ulicę i numer' },
+    { field: 'city', message: 'Podaj miasto' },
+    { field: 'zip', message: 'Podaj kod pocztowy' },
+  ]);
+  for (const { field, message } of errors(empty)) assert.ok(message.startsWith(requiredMessage(field)), field);
+  // pickup: only the contact fields without the phone are required
+  assert.deepEqual(errors(empty, true).map(e => e.field), ['firstName', 'lastName', 'email']);
 });
 
 test('errors come in the order of the form, so the first one is the first on screen', () => {

@@ -424,6 +424,54 @@ test.describe('HA-3.16 — checkout errors at 390 px', () => {
     await expect(page.getByTestId('checkout-city-error')).toHaveText('Podaj miasto')
     await expect(page.getByTestId('checkout-city-error')).toBeInViewport({ ratio: 1 })
   })
+
+  // Review round 1 (tj 2026-12-21, point 4): an empty required field gets the form's own message,
+  // not the browser's bubble — the submit has to reach the form for the field to be marked.
+  test('delivery, empty city: own message next to the field, marked, in view, nothing sent', async ({ page, context, request }) => {
+    await seedCart(context, request, [[OWN, 1]])
+    let sent = 0
+    await page.route('**/api/shop/checkout', route => { sent++; return route.abort() })
+    await openCheckout(page, 390)
+    await fillCheckout(page, { city: '' })
+    await page.getByTestId('place-order').click()
+
+    const city = field(page, 'city')
+    await expect(city).toHaveAttribute('aria-invalid', 'true')
+    await expect(city).toBeInViewport({ ratio: 1 })
+    const message = page.getByTestId('checkout-city-error')
+    await expect(message).toHaveText('Podaj miasto')
+    await expect(message).toBeInViewport({ ratio: 1 })
+    expect(await city.getAttribute('aria-describedby')).toBe(await message.getAttribute('id'))
+    // the other fields are filled in, so only the city is marked
+    await expect(form(page).locator('[aria-invalid="true"]')).toHaveCount(1)
+    await shot(page, 'checkout-empty-city-390')
+    expect(sent, 'no order while a required field is empty').toBe(0)
+  })
+
+  test('pickup, empty first name: own message next to the field, marked, in view, nothing sent', async ({ page, context, request }) => {
+    await seedCart(context, request, [[LICENSE, 1]])
+    let sent = 0
+    await page.route('**/api/shop/checkout', route => { sent++; return route.abort() })
+    await openCheckout(page, 390)
+    await expect(page.getByTestId('pickup-confirmation')).toBeVisible()
+    await expect(page.getByTestId('shipping-methods')).toHaveCount(0)
+    await field(page, 'lastName').fill(VALID.lastName)
+    await field(page, 'email').fill(VALID.email)
+    await page.getByTestId('pickup-confirmation').locator('input').check()
+    await page.getByTestId('terms-acceptance').locator('input').check()
+    await page.getByTestId('place-order').scrollIntoViewIfNeeded()
+    await page.getByTestId('place-order').click()
+
+    const firstName = field(page, 'firstName')
+    await expect(firstName).toHaveAttribute('aria-invalid', 'true')
+    await expect(firstName).toBeInViewport({ ratio: 1 })
+    const message = page.getByTestId('checkout-firstName-error')
+    await expect(message).toHaveText('Podaj imię')
+    await expect(message).toBeInViewport({ ratio: 1 })
+    await expect(form(page).locator('[aria-invalid="true"]')).toHaveCount(1)
+    await shot(page, 'checkout-empty-first-name-pickup-390')
+    expect(sent, 'no order while a required field is empty').toBe(0)
+  })
 })
 
 // ── 4. Server-side validation and the kept form ──────────────────────────────────────────────
@@ -659,6 +707,35 @@ test.describe('HA-3.16 — one availability message', () => {
       await expect(page.getByTestId('checkout-availability')).toContainText(cart)
       await page.getByTestId('checkout-availability').scrollIntoViewIfNeeded()
       await shot(page, `availability-checkout-${source}-390`)
+    })
+  }
+
+  // Review round 1 (tj 2026-12-21, point 3): the pickup row — the mixed-cart notice included —
+  // is shown in full like the supplier row: whole label, timing on the line below.
+  const PICKUP_ROWS: { name: string; lines: [SeedProduct, number][]; label: string; file: string; mixed: boolean }[] = [
+    { name: 'pickup-only product', lines: [[LICENSE, 1]], label: 'Odbiór osobisty w Hydra Arms', file: 'cart-pickup-390', mixed: false },
+    { name: 'mixed cart', lines: [[LICENSE, 1], [OWN, 1]], label: 'Część produktów wymaga odbioru osobistego w Hydra Arms', file: 'cart-mixed-390', mixed: true },
+  ]
+  for (const { name, lines, label, file, mixed } of PICKUP_ROWS) {
+    test(`${name}: the drawer shows the pickup message in full at 390 px, timing under it`, async ({ page, context, request }) => {
+      await seedCart(context, request, lines)
+      await page.setViewportSize({ width: 390, height: 800 })
+      await page.goto('/sklep', { waitUntil: 'domcontentloaded' })
+      await hideDevOverlay(page)
+      await openDrawer(page)
+
+      const row = page.getByTestId('cart-availability')
+      const text = row.getByText(label, { exact: true })
+      const time = row.getByText('Do uzgodnienia', { exact: true })
+      const parts = [text, time]
+      if (mixed) parts.push(page.getByTestId('cart-drawer').getByText('Możliwość podziału zamówienia przy składaniu', { exact: true }))
+      for (const part of parts) {
+        await expect(part).toBeInViewport({ ratio: 1 })
+        expect(await part.evaluate(el => el.scrollWidth <= el.clientWidth && getComputedStyle(el).textOverflow !== 'ellipsis'), `"${await part.textContent()}" shown in full`).toBe(true)
+      }
+      const [textBox, timeBox] = [await text.boundingBox(), await time.boundingBox()]
+      expect(timeBox!.y, 'timing under the label').toBeGreaterThanOrEqual(textBox!.y + textBox!.height - 1)
+      await shot(page, file)
     })
   }
 })

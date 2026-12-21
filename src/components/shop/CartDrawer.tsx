@@ -194,34 +194,22 @@ export default function CartDrawer() {
                       Możliwość podziału zamówienia przy składaniu
                     </p>
                   )}
-                  {analysis.pickup ? (
-                    // Pickup rows keep the one-line look — the cut mixed-cart notice stays (tj 2026-12-21).
-                    <div className="flex items-center gap-2 pb-3 border-b border-white/8" data-testid="cart-availability">
-                      <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${analysis.fast ? 'bg-green-400' : 'bg-yellow-400'}`} />
-                      <span className="font-mono text-[12px] text-text-dim tracking-[0.12em] uppercase flex-1 min-w-0 truncate">
+                  {/* HA-3.16 (tj 2026-12-21): the availability message in full for every route —
+                      pickup and the mixed-cart notice included (review round 1). It wraps instead
+                      of being shortened, and the timing stands on its own line under it. */}
+                  <div className="flex items-start gap-2 pb-3 border-b border-white/8" data-testid="cart-availability">
+                    <span className={`mt-1.5 w-1.5 h-1.5 rounded-full flex-shrink-0 ${analysis.fast ? 'bg-green-400' : 'bg-yellow-400'}`} />
+                    <div className="min-w-0">
+                      <p className="font-mono text-[12px] text-text-dim tracking-[0.12em] uppercase" data-testid="cart-availability-label">
                         {analysis.label}
-                      </span>
-                      <span className={`font-mono text-[12px] tracking-[0.12em] uppercase flex-shrink-0 ${analysis.fast ? 'text-green-400' : 'text-yellow-400'}`}>
-                        {analysis.timing}
-                      </span>
-                    </div>
-                  ) : (
-                    // HA-3.16 (tj 2026-12-21): the availability message in full — it wraps instead of
-                    // being shortened, and the timing stands on its own line under it, as in checkout.
-                    <div className="flex items-start gap-2 pb-3 border-b border-white/8" data-testid="cart-availability">
-                      <span className={`mt-1.5 w-1.5 h-1.5 rounded-full flex-shrink-0 ${analysis.fast ? 'bg-green-400' : 'bg-yellow-400'}`} />
-                      <div className="min-w-0">
-                        <p className="font-mono text-[12px] text-text-dim tracking-[0.12em] uppercase" data-testid="cart-availability-label">
-                          {analysis.label}
+                      </p>
+                      {analysis.timing && (
+                        <p className={`font-mono text-[12px] tracking-[0.12em] uppercase ${analysis.fast ? 'text-green-400' : 'text-yellow-400'}`} data-testid="cart-availability-timing">
+                          {analysis.timing}
                         </p>
-                        {analysis.timing && (
-                          <p className={`font-mono text-[12px] tracking-[0.12em] uppercase ${analysis.fast ? 'text-green-400' : 'text-yellow-400'}`} data-testid="cart-availability-timing">
-                            {analysis.timing}
-                          </p>
-                        )}
-                      </div>
+                      )}
                     </div>
-                  )}
+                  </div>
                 </>
               );
             })()}
