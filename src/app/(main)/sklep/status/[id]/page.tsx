@@ -22,7 +22,7 @@ const STATUS_LABELS: Record<string, string> = {
   cancelled: 'Anulowane',
 }
 
-const monoLabel = 'font-[var(--font-mono)] text-[10px] text-text-dim tracking-[0.25em] uppercase'
+const monoLabel = 'font-mono text-[12px] text-text-dim tracking-[0.25em] uppercase'
 
 function Notice({ testId, title, text }: { testId: string; title: string; text: string }) {
   return (
@@ -32,7 +32,7 @@ function Notice({ testId, title, text }: { testId: string; title: string; text: 
         <p className="text-sm text-text-dim">{text}</p>
         <Link
           href="/sklep"
-          className="inline-block border border-white/15 px-6 py-3 font-[var(--font-mono)] text-xs text-white/70 hover:border-accent hover:text-accent transition-colors tracking-widest"
+          className="inline-block border border-white/15 px-6 py-3 font-mono text-xs text-white/70 hover:border-accent hover:text-accent transition-colors tracking-widest"
         >
           WRÓĆ DO SKLEPU
         </Link>
@@ -84,7 +84,7 @@ export default async function GuestOrderStatusPage({
       <div className="max-w-2xl mx-auto space-y-10" data-testid="order-status-ok">
         <div className="text-center space-y-4">
           <h1 className="text-2xl md:text-3xl font-bold text-white tracking-tight">Status zamówienia</h1>
-          <p className="font-[var(--font-mono)] text-xs text-text-dim tracking-[0.15em]">
+          <p className="font-mono text-xs text-text-dim tracking-[0.15em]">
             Nr zamówienia: <span className="text-accent">{order.id.slice(0, 8).toUpperCase()}</span>
           </p>
         </div>
@@ -107,11 +107,11 @@ export default async function GuestOrderStatusPage({
             <div key={i} className="px-6 py-3 flex items-center justify-between gap-4">
               <div className="min-w-0">
                 <p className="text-sm text-white leading-snug">{item.name}</p>
-                <p className="font-[var(--font-mono)] text-[10px] text-text-dim mt-0.5">
+                <p className="font-mono text-[12px] text-text-dim mt-0.5">
                   {item.quantity} × {fmt(item.unit_price)} PLN
                 </p>
               </div>
-              <p className="font-[var(--font-mono)] text-sm text-accent whitespace-nowrap">
+              <p className="font-mono text-sm text-accent whitespace-nowrap">
                 {fmt(item.unit_price * item.quantity)} PLN
               </p>
             </div>
@@ -119,12 +119,12 @@ export default async function GuestOrderStatusPage({
           {hasDeliveryCost && (
             <div className="px-6 py-3 flex justify-between items-center" data-testid="order-status-delivery">
               <span className={monoLabel}>Dostawa · {delivery}</span>
-              <span className="font-[var(--font-mono)] text-sm text-white">{fmt(order.shipping_cost ?? 0)} PLN</span>
+              <span className="font-mono text-sm text-white">{fmt(order.shipping_cost ?? 0)} PLN</span>
             </div>
           )}
           <div className="px-6 py-4 flex justify-between items-center">
             <span className={monoLabel}>Razem</span>
-            <span className="font-[var(--font-mono)] text-xl text-accent">{fmt(order.total)} PLN</span>
+            <span className="font-mono text-xl text-accent">{fmt(order.total)} PLN</span>
           </div>
         </section>
 

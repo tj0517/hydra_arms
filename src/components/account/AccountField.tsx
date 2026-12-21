@@ -20,7 +20,7 @@ export function AccountField({
 }) {
   return (
     <label className="block space-y-1.5">
-      <span className="font-[var(--font-mono)] text-[10px] text-text-dim tracking-[0.15em] uppercase">
+      <span className="font-mono text-[12px] text-text-dim tracking-[0.15em] uppercase">
         {label}{required && <span className="text-accent ml-1">*</span>}
       </span>
       <input
@@ -40,7 +40,7 @@ export function AccountField({
 export function AccountAlert({ text }: { text: string }) {
   return (
     <div role="alert" className="mb-6 border border-red-500/30 bg-red-500/5 px-5 py-4">
-      <p className="font-[var(--font-mono)] text-xs text-red-300">{text}</p>
+      <p className="font-mono text-xs text-red-300">{text}</p>
     </div>
   )
 }
@@ -48,7 +48,7 @@ export function AccountAlert({ text }: { text: string }) {
 export function AccountNotice({ text }: { text: string }) {
   return (
     <div role="status" className="mb-6 border border-accent/30 bg-accent/5 px-5 py-4">
-      <p className="font-[var(--font-mono)] text-xs text-accent">{text}</p>
+      <p className="font-mono text-xs text-accent">{text}</p>
     </div>
   )
 }
@@ -57,7 +57,7 @@ export function AccountNotice({ text }: { text: string }) {
 export function AccountHeading({ title }: { title: string }) {
   return (
     <div className="mb-10">
-      <p className="font-[var(--font-mono)] text-[10px] text-text-dim tracking-[0.3em] uppercase mb-3">
+      <p className="font-mono text-[12px] text-text-dim tracking-[0.3em] uppercase mb-3">
         HYDRA ARMS / Konto
       </p>
       <h1 className="text-2xl font-bold text-white tracking-tight">{title}</h1>
@@ -66,7 +66,7 @@ export function AccountHeading({ title }: { title: string }) {
 }
 
 export const submitClass =
-  'w-full py-4 bg-accent text-black font-[var(--font-mono)] text-xs tracking-[0.2em] uppercase hover:bg-accent/90 transition-colors disabled:opacity-40 disabled:cursor-not-allowed'
+  'w-full py-4 bg-accent text-black font-mono text-xs tracking-[0.2em] uppercase hover:bg-accent/90 transition-colors disabled:opacity-40 disabled:cursor-not-allowed'
 
 export const smallLinkClass =
-  'font-[var(--font-mono)] text-[10px] text-text-dim hover:text-accent transition-colors tracking-wider'
+  'font-mono text-[12px] text-text-dim hover:text-accent transition-colors tracking-wider'

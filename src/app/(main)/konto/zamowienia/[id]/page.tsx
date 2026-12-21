@@ -55,7 +55,7 @@ export default async function OrderDetailPage({
       <div className="max-w-3xl mx-auto space-y-8">
         {/* Breadcrumb */}
         <div>
-          <p className="font-[var(--font-mono)] text-[10px] text-text-dim tracking-[0.3em] uppercase mb-3">
+          <p className="font-mono text-[12px] text-text-dim tracking-[0.3em] uppercase mb-3">
             HYDRA ARMS / Konto
           </p>
           <div className="flex items-end justify-between">
@@ -64,7 +64,7 @@ export default async function OrderDetailPage({
             </h1>
             <Link
               href="/konto/zamowienia"
-              className="font-[var(--font-mono)] text-[10px] text-text-dim hover:text-accent transition-colors tracking-wider"
+              className="font-mono text-[12px] text-text-dim hover:text-accent transition-colors tracking-wider"
             >
               ← Zamówienia
             </Link>
@@ -75,7 +75,7 @@ export default async function OrderDetailPage({
         {relatedOrder && (
           <div className="border border-blue-500/25 bg-blue-500/5 px-6 py-4 flex items-center justify-between gap-4 flex-wrap">
             <div>
-              <p className="font-[var(--font-mono)] text-[10px] text-blue-300 tracking-[0.2em] uppercase mb-1">
+              <p className="font-mono text-[12px] text-blue-300 tracking-[0.2em] uppercase mb-1">
                 Zamówienie podzielone na dwie części
               </p>
               <p className="text-sm text-text-dim">
@@ -86,7 +86,7 @@ export default async function OrderDetailPage({
             </div>
             <Link
               href={`/konto/zamowienia/${relatedOrder.id}`}
-              className="flex-shrink-0 border border-blue-400/40 px-4 py-2 font-[var(--font-mono)] text-[10px] text-blue-300 hover:border-blue-300 hover:text-white transition-colors tracking-widest"
+              className="flex-shrink-0 border border-blue-400/40 px-4 py-2 font-mono text-[12px] text-blue-300 hover:border-blue-300 hover:text-white transition-colors tracking-widest"
             >
               ZOBACZ #{relatedOrder.id.slice(0, 8).toUpperCase()}
             </Link>
@@ -96,22 +96,22 @@ export default async function OrderDetailPage({
         {/* Summary bar */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-px bg-white/5">
           <div className="bg-bg-card px-5 py-4">
-            <p className="font-[var(--font-mono)] text-[10px] text-text-dim tracking-[0.2em] uppercase mb-1">Status</p>
+            <p className="font-mono text-[12px] text-text-dim tracking-[0.2em] uppercase mb-1">Status</p>
             <div className="flex items-center gap-2">
               <span className={`w-2 h-2 rounded-full ${ORDER_STATUS_COLORS[order.status] ?? 'bg-white/30'}`} />
               <span className="text-sm text-white">{orderStatusLabel(order.status)}</span>
             </div>
           </div>
           <div className="bg-bg-card px-5 py-4">
-            <p className="font-[var(--font-mono)] text-[10px] text-text-dim tracking-[0.2em] uppercase mb-1">Kwota</p>
-            <p className="font-[var(--font-mono)] text-sm text-accent">{fmt(order.total ?? 0)} PLN</p>
+            <p className="font-mono text-[12px] text-text-dim tracking-[0.2em] uppercase mb-1">Kwota</p>
+            <p className="font-mono text-sm text-accent">{fmt(order.total ?? 0)} PLN</p>
           </div>
           <div className="bg-bg-card px-5 py-4">
-            <p className="font-[var(--font-mono)] text-[10px] text-text-dim tracking-[0.2em] uppercase mb-1">Produkty</p>
+            <p className="font-mono text-[12px] text-text-dim tracking-[0.2em] uppercase mb-1">Produkty</p>
             <p className="text-sm text-white">{itemCount} szt.</p>
           </div>
           <div className="bg-bg-card px-5 py-4">
-            <p className="font-[var(--font-mono)] text-[10px] text-text-dim tracking-[0.2em] uppercase mb-1">Data</p>
+            <p className="font-mono text-[12px] text-text-dim tracking-[0.2em] uppercase mb-1">Data</p>
             <p className="text-sm text-white">
               {new Date(order.created_at).toLocaleDateString('pl-PL', {
                 day: 'numeric',
@@ -125,7 +125,7 @@ export default async function OrderDetailPage({
         {/* Status timeline / cancelled banner */}
         {order.status === 'cancelled' ? (
           <div className="border border-red-400/30 bg-red-400/5 px-6 py-4">
-            <p className="font-[var(--font-mono)] text-[10px] text-red-400 tracking-[0.25em] uppercase">
+            <p className="font-mono text-[12px] text-red-400 tracking-[0.25em] uppercase">
               Zamówienie anulowane
             </p>
           </div>
@@ -158,7 +158,7 @@ export default async function OrderDetailPage({
                             }`}
                           />
                           <span
-                            className={`font-[var(--font-mono)] text-[9px] tracking-wider whitespace-nowrap ${
+                            className={`font-mono text-[12px] tracking-wider whitespace-nowrap ${
                               active ? 'text-accent' : done ? 'text-white/50' : 'text-text-dim/40'
                             }`}
                           >
@@ -182,16 +182,16 @@ export default async function OrderDetailPage({
         {/* Tracking block */}
         {order.tracking_number && (
           <section className="border border-white/10 px-6 py-5">
-            <h2 className="font-[var(--font-mono)] text-[10px] text-text-dim tracking-[0.25em] uppercase mb-3">
+            <h2 className="font-mono text-[12px] text-text-dim tracking-[0.25em] uppercase mb-3">
               Śledzenie przesyłki
             </h2>
             <div className="flex items-center gap-3 flex-wrap">
               {order.shipping_carrier && (
-                <span className="font-[var(--font-mono)] text-[10px] text-accent/80 tracking-wider border border-accent/30 px-2 py-0.5">
+                <span className="font-mono text-[12px] text-accent/80 tracking-wider border border-accent/30 px-2 py-0.5">
                   {order.shipping_carrier}
                 </span>
               )}
-              <span className="font-[var(--font-mono)] text-sm text-white tracking-wide">
+              <span className="font-mono text-sm text-white tracking-wide">
                 {order.tracking_number}
               </span>
             </div>
@@ -201,7 +201,7 @@ export default async function OrderDetailPage({
         {/* Items */}
         <section className="border border-white/10 divide-y divide-white/10">
           <div className="px-6 py-4">
-            <h2 className="font-[var(--font-mono)] text-[10px] text-text-dim tracking-[0.25em] uppercase">Produkty</h2>
+            <h2 className="font-mono text-[12px] text-text-dim tracking-[0.25em] uppercase">Produkty</h2>
           </div>
           {orderItems.map((item, i) => {
             const snap = item.product_snapshot as Record<string, unknown> | null
@@ -224,26 +224,26 @@ export default async function OrderDetailPage({
                   >
                     {(snap?.name as string) || 'Produkt'}
                   </Link>
-                  <p className="font-[var(--font-mono)] text-[10px] text-text-dim mt-0.5">
+                  <p className="font-mono text-[12px] text-text-dim mt-0.5">
                     {snap?.sku ? `SKU: ${snap.sku} · ` : ''}{item.quantity} × {fmt(item.unit_price)} PLN
                   </p>
                 </div>
-                <p className="font-[var(--font-mono)] text-sm text-accent whitespace-nowrap">
+                <p className="font-mono text-sm text-accent whitespace-nowrap">
                   {fmt(item.unit_price * item.quantity)} PLN
                 </p>
               </div>
             )
           })}
           <div className="px-6 py-4 flex justify-between items-center">
-            <span className="font-[var(--font-mono)] text-[10px] text-text-dim tracking-widest uppercase">Razem</span>
-            <span className="font-[var(--font-mono)] text-xl text-accent">{fmt(order.total ?? 0)} PLN</span>
+            <span className="font-mono text-[12px] text-text-dim tracking-widest uppercase">Razem</span>
+            <span className="font-mono text-xl text-accent">{fmt(order.total ?? 0)} PLN</span>
           </div>
         </section>
 
         {/* Address / pickup notice */}
         {addr && order.fulfillment_route === 'pickup' ? (
           <section className="border border-blue-500/20 bg-blue-500/5 px-6 py-5 space-y-2">
-            <h2 className="font-[var(--font-mono)] text-[10px] text-blue-300 tracking-[0.25em] uppercase mb-3">Odbiór osobisty</h2>
+            <h2 className="font-mono text-[12px] text-blue-300 tracking-[0.25em] uppercase mb-3">Odbiór osobisty</h2>
             <p className="text-sm text-text-dim">
               Zamówienie przygotowane do odbioru osobistego w siedzibie HYDRA ARMS. Skontaktujemy się z Tobą w celu ustalenia terminu.
             </p>
@@ -255,7 +255,7 @@ export default async function OrderDetailPage({
           </section>
         ) : addr && (
           <section className="border border-white/10 px-6 py-5 space-y-2">
-            <h2 className="font-[var(--font-mono)] text-[10px] text-text-dim tracking-[0.25em] uppercase mb-3">Adres dostawy</h2>
+            <h2 className="font-mono text-[12px] text-text-dim tracking-[0.25em] uppercase mb-3">Adres dostawy</h2>
             <p className="text-sm text-white">{addr.firstName} {addr.lastName}</p>
             <p className="text-sm text-text-dim">{addr.street}</p>
             <p className="text-sm text-text-dim">{addr.zip} {addr.city}</p>
@@ -267,7 +267,7 @@ export default async function OrderDetailPage({
         {/* Fulfillment info */}
         {order.fulfillment_route && (
           <section className="border border-white/10 px-6 py-5">
-            <h2 className="font-[var(--font-mono)] text-[10px] text-text-dim tracking-[0.25em] uppercase mb-3">Realizacja</h2>
+            <h2 className="font-mono text-[12px] text-text-dim tracking-[0.25em] uppercase mb-3">Realizacja</h2>
             <p className="text-sm text-white">
               {order.fulfillment_route === 'own' && 'Wysyłka z magazynu własnego'}
               {order.fulfillment_route === 'sourced' && 'Zamówienie u dostawcy — wysyłka przez Hydra Arms'}
@@ -279,13 +279,13 @@ export default async function OrderDetailPage({
         <div className="flex items-center justify-center gap-6 pt-4">
           <Link
             href="/konto/zamowienia"
-            className="border border-white/15 px-6 py-3 font-[var(--font-mono)] text-xs text-white/70 hover:border-accent hover:text-accent transition-colors tracking-[0.15em]"
+            className="border border-white/15 px-6 py-3 font-mono text-xs text-white/70 hover:border-accent hover:text-accent transition-colors tracking-[0.15em]"
           >
             ZAMÓWIENIA
           </Link>
           <Link
             href="/sklep"
-            className="border border-white/15 px-6 py-3 font-[var(--font-mono)] text-xs text-white/70 hover:border-accent hover:text-accent transition-colors tracking-[0.15em]"
+            className="border border-white/15 px-6 py-3 font-mono text-xs text-white/70 hover:border-accent hover:text-accent transition-colors tracking-[0.15em]"
           >
             SKLEP
           </Link>

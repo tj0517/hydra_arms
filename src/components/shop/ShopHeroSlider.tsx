@@ -138,7 +138,7 @@ export default function ShopHeroSlider({ block }: { block: HeroSliderBlock }) {
                     <Link
                       href={slide.ctaLink}
                       draggable={false}
-                      className="inline-block border border-accent text-accent font-[var(--font-mono)] text-xs tracking-[0.2em] px-6 py-2.5 hover:bg-accent hover:text-black transition-all duration-200"
+                      className="inline-block border border-accent text-accent font-mono text-xs tracking-[0.2em] px-6 py-2.5 hover:bg-accent hover:text-black transition-all duration-200"
                     >
                       {slide.ctaText}
                     </Link>

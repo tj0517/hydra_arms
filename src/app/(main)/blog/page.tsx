@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { notFound } from 'next/navigation'
+import { redirect } from 'next/navigation'
 import SubpageHero from '@/components/SubpageHero'
 import PostListClient from '@/components/PostListClient'
 import { sanityFetch } from '@/sanity/client'
@@ -54,7 +54,9 @@ export default async function BlogPage() {
     posts = []
   }
 
-  if (posts.length === 0) notFound()
+  // No posts yet: the footer link stays, the visitor lands on the home page instead of a 404
+  // (tj 2026-12-21, HA-3.18). redirect() is a temporary 307, so it ends once posts exist.
+  if (posts.length === 0) redirect('/')
 
   return (
     <main>

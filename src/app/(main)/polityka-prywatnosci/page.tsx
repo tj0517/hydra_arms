@@ -13,7 +13,7 @@ export default function PolitykaPrywatnosciPage() {
       />
 
       <section className="px-[clamp(32px,5vw,64px)] py-20 max-w-4xl mx-auto">
-        <div className="font-[var(--font-mono)] text-xs text-accent uppercase tracking-[0.25em] mb-8">
+        <div className="font-mono text-xs text-accent uppercase tracking-[0.25em] mb-8">
           POLITYKA PRYWATNOŚCI HYDRA ARMS SP. Z O.O. W KRAKOWIE
         </div>
 
@@ -25,7 +25,7 @@ export default function PolitykaPrywatnosciPage() {
               <Li n="2">
                 Kontakt z Administratorem w sprawach związanych z ochroną danych osobowych oraz realizacją praw osób, których dane dotyczą, jest możliwy za pośrednictwem:
                 <ul className="mt-2 space-y-2 border-l border-accent/20 pl-6">
-                  <SubLi l="a">adresu poczty elektronicznej: <span className="text-accent">rodo@hydra-arms.pl</span></SubLi>
+                  <SubLi l="a">adresu poczty elektronicznej: <span className="text-accent">rodo@hydra-arms.com</span></SubLi>
                   <SubLi l="b">formularzy kontaktowych w ramach Serwisu.</SubLi>
                   <SubLi l="c">poczty tradycyjnej na adres siedziby: ul. Cechowa 44B, 30-614 Kraków.</SubLi>
                 </ul>
@@ -134,7 +134,7 @@ export default function PolitykaPrywatnosciPage() {
               ))}
               <li className="flex gap-3">
                 <span className="text-accent/50 select-none shrink-0">8.</span>
-                <span>W celu realizacji swoich praw Użytkownik może skontaktować się pod następującym adresem poczty elektronicznej: <span className="text-accent">rodo@hydra-arms.pl</span>.</span>
+                <span>W celu realizacji swoich praw Użytkownik może skontaktować się pod następującym adresem poczty elektronicznej: <span className="text-accent">rodo@hydra-arms.com</span>.</span>
               </li>
               <li className="flex gap-3">
                 <span className="text-accent/50 select-none shrink-0">9.</span>
@@ -144,8 +144,8 @@ export default function PolitykaPrywatnosciPage() {
           </Section>
 
           <div className="border-t border-white/10 pt-8 mt-8">
-            <p className="font-[var(--font-mono)] text-xs text-text-dim/60 uppercase tracking-[0.2em]">Data wejścia w życie</p>
-            <p className="font-[var(--font-mono)] text-white text-sm mt-1">18 czerwca 2026</p>
+            <p className="font-mono text-xs text-text-dim/60 uppercase tracking-[0.2em]">Data wejścia w życie</p>
+            <p className="font-mono text-white text-sm mt-1">18 czerwca 2026</p>
           </div>
 
         </div>
@@ -157,7 +157,7 @@ export default function PolitykaPrywatnosciPage() {
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div>
-      <h2 className="font-[var(--font-mono)] text-white text-xs uppercase tracking-[0.2em] mb-4">
+      <h2 className="font-mono text-white text-xs uppercase tracking-[0.2em] mb-4">
         {title}
       </h2>
       {children}
@@ -168,7 +168,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 function ProcessBlock({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div className="border border-accent/10 p-4 space-y-2">
-      <p className="font-[var(--font-mono)] text-white text-xs uppercase tracking-[0.15em] mb-3">{title}</p>
+      <p className="font-mono text-white text-xs uppercase tracking-[0.15em] mb-3">{title}</p>
       {children}
     </div>
   );
@@ -177,8 +177,8 @@ function ProcessBlock({ title, children }: { title: string; children: React.Reac
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex gap-3 text-sm">
-      <span className="font-[var(--font-mono)] text-accent/60 text-xs shrink-0 w-32 pt-0.5 uppercase tracking-wide">{label}:</span>
-      <span className="text-text-dim leading-relaxed">{children}</span>
+      <span className="font-mono text-accent/60 text-xs shrink-0 w-32 pt-0.5 uppercase tracking-wide">{label}:</span>
+      <span className="min-w-0 text-text-dim leading-relaxed [overflow-wrap:anywhere]">{children}</span>
     </div>
   );
 }

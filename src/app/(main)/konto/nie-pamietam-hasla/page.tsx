@@ -37,7 +37,7 @@ export default function ForgotPasswordPage() {
     return (
       <main className="min-h-screen pt-32 pb-20 px-6">
         <div className="max-w-md mx-auto space-y-6">
-          <p className="font-[var(--font-mono)] text-[10px] text-text-dim tracking-[0.3em] uppercase">
+          <p className="font-mono text-[12px] text-text-dim tracking-[0.3em] uppercase">
             Reset hasła
           </p>
           <h1 className="text-2xl font-bold text-white">Sprawdź email</h1>
@@ -45,7 +45,7 @@ export default function ForgotPasswordPage() {
             Wysłaliśmy link do ustawienia nowego hasła na adres{' '}
             <span className="text-white">{sentTo}</span>.
           </p>
-          <Link href="/konto/login" className="inline-block font-[var(--font-mono)] text-[10px] text-accent hover:text-white transition-colors tracking-wider">
+          <Link href="/konto/login" className="inline-block font-mono text-[12px] text-accent hover:text-white transition-colors tracking-wider">
             ← Wróć do logowania
           </Link>
         </div>

@@ -30,8 +30,16 @@ html[data-cookies-ok] .cookies-banner {
   --color-text-dim: #c0c8c7;
   --color-accent: #13FF15;
   --color-white: #ffffff;
-  --font-main: var(--font-outfit);
-  --font-mono: var(--font-jetbrains-mono);
+}
+
+/* Fonts (HA-3.18). next/font puts --font-outfit / --font-jetbrains-mono on <html> (layout.tsx),
+   and these are emitted on :root (not `inline`), so `var(--font-main)` / `var(--font-mono)` resolve
+   everywhere. Before, the next/font variables sat on <body> while --font-main was never emitted,
+   so the whole site fell back to the system font. --font-sans drives Tailwind's preflight default. */
+@theme static {
+  --font-sans: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
+  --font-main: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 @utility scrollbar-hide {
@@ -241,7 +249,7 @@ body:not(:has([data-studio])) input[type="submit"] {
 /* Terminal blinking cursor */
 .terminal-blink {
   animation: termBlink 1s step-end infinite;
-  font-size: 0.85em;
+  font-size: 1em; /* was 0.85em → 10.2 px next to 12 px text; 12 px minimum (HA-3.18) */
 }
 @keyframes termBlink {
   0%, 100% { opacity: 1; }
@@ -621,6 +629,8 @@ html[data-skip-loading] .ls {
 }
 
 /* ── Shop description HTML ── */
+/* Supplier HTML glues words with &nbsp; into runs wider than a 320 px phone (HA-3.18, audit 23). */
+.shop-description { overflow-wrap: anywhere; }
 .shop-description h1, .shop-description h2, .shop-description h3 {
   color: var(--color-text);
   font-family: var(--font-main);

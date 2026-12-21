@@ -56,12 +56,12 @@ export default function TacticalReadout() {
   return (
     <div
       ref={ref}
-      className="font-[var(--font-mono)] select-none mt-12 w-full"
+      className="font-mono select-none mt-12 w-full"
       style={{ opacity: active ? 1 : 0, transition: "opacity 0.6s ease-out" }}
     >
       {/* Header */}
       <div
-        className="text-[9px] text-text/25 tracking-[0.2em] mb-6 flex justify-between"
+        className="text-[12px] text-text/25 tracking-[0.2em] mb-6 flex justify-between"
         style={{
           opacity: active ? 1 : 0,
           transition: "opacity 0.4s ease-out 0.2s",
@@ -80,8 +80,8 @@ export default function TacticalReadout() {
           transition: "all 0.4s ease-out 0.3s",
         }}
       >
-        <div className="text-[8px] text-text/25 tracking-[0.15em] mb-1">SERIA PRODUKCYJNA</div>
-        <div className="text-[11px] text-accent/50">{batch}</div>
+        <div className="text-[12px] text-text/25 tracking-[0.15em] mb-1">SERIA PRODUKCYJNA</div>
+        <div className="text-[12px] text-accent/50">{batch}</div>
       </div>
 
       {/* Metrics */}
@@ -93,20 +93,20 @@ export default function TacticalReadout() {
         }}
       >
         <div>
-          <div className="text-[8px] text-text/25 tracking-[0.15em] mb-[2px]">TOLERANCJA</div>
-          <div className="text-[10px] text-text/45">±{tolerance} mm</div>
+          <div className="text-[12px] text-text/25 tracking-[0.15em] mb-[2px]">TOLERANCJA</div>
+          <div className="text-[12px] text-text/45">±{tolerance} mm</div>
         </div>
         <div>
-          <div className="text-[8px] text-text/25 tracking-[0.15em] mb-[2px]">WYDAJNOŚĆ</div>
-          <div className="text-[10px] text-text/45">{yield_}%</div>
+          <div className="text-[12px] text-text/25 tracking-[0.15em] mb-[2px]">WYDAJNOŚĆ</div>
+          <div className="text-[12px] text-text/45">{yield_}%</div>
         </div>
         <div>
-          <div className="text-[8px] text-text/25 tracking-[0.15em] mb-[2px]">NORMA</div>
-          <div className="text-[10px] text-text/45">STANAG</div>
+          <div className="text-[12px] text-text/25 tracking-[0.15em] mb-[2px]">NORMA</div>
+          <div className="text-[12px] text-text/45">STANAG</div>
         </div>
         <div>
-          <div className="text-[8px] text-text/25 tracking-[0.15em] mb-[2px]">CERT</div>
-          <div className="text-[10px] text-text/45">NATO {rngHex(4)}</div>
+          <div className="text-[12px] text-text/25 tracking-[0.15em] mb-[2px]">CERT</div>
+          <div className="text-[12px] text-text/45">NATO {rngHex(4)}</div>
         </div>
       </div>
 
@@ -117,11 +117,11 @@ export default function TacticalReadout() {
           transition: "opacity 0.4s ease-out 0.7s",
         }}
       >
-        <div className="text-[8px] text-text/25 tracking-[0.15em] mb-2">OBCIĄŻENIE MODUŁÓW</div>
+        <div className="text-[12px] text-text/25 tracking-[0.15em] mb-2">OBCIĄŻENIE MODUŁÓW</div>
         <div className="flex flex-col gap-[5px]">
           {modules.map((mod, i) => (
             <div key={mod.id} className="flex items-center gap-2">
-              <span className="text-[8px] text-text/25 w-[22px] shrink-0">{mod.id}</span>
+              <span className="text-[12px] text-text/25 w-[22px] shrink-0">{mod.id}</span>
               <div className="flex-1 h-[5px] bg-white/[0.03] relative overflow-hidden">
                 <div
                   className="h-full absolute left-0 top-0"
@@ -135,7 +135,7 @@ export default function TacticalReadout() {
                   }}
                 />
               </div>
-              <span className="text-[8px] text-text/20 w-[24px] text-right">{loads[i]}%</span>
+              <span className="text-[12px] text-text/20 w-[24px] text-right">{loads[i]}%</span>
             </div>
           ))}
         </div>
@@ -143,7 +143,7 @@ export default function TacticalReadout() {
 
       {/* Footer */}
       <div
-        className="mt-5 text-[8px] text-text/15 tracking-[0.1em]"
+        className="mt-5 text-[12px] text-text/15 tracking-[0.1em]"
         style={{
           opacity: active ? 1 : 0,
           transition: "opacity 0.4s ease-out 0.9s",

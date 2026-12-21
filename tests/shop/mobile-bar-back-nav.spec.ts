@@ -6,7 +6,8 @@
 import { test, expect, type Page } from '@playwright/test';
 import { dismissCookies, hideBanner } from './fixtures';
 
-const SHOT_DIR = 'docs/screenshots/ha-2.44';
+// Test-run screenshots go to .playwright-mcp/ (ignored); docs/screenshots/ha-2.44 holds HA-2.44's committed evidence (HA-3.18).
+const SHOT_DIR = '.playwright-mcp/ha-2.44';
 
 async function open(page: Page, url: string, width: number, height: number) {
   await page.setViewportSize({ width, height });

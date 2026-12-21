@@ -37,16 +37,16 @@ export default async function KontoPage({
         {/* Header */}
         <div className="mb-12 flex flex-col md:flex-row md:items-end md:justify-between gap-4">
           <div>
-            <p className="font-[var(--font-mono)] text-[10px] text-text-dim tracking-[0.3em] uppercase mb-3">
+            <p className="font-mono text-[12px] text-text-dim tracking-[0.3em] uppercase mb-3">
               HYDRA ARMS / Konto
             </p>
             <h1 className="text-2xl md:text-3xl font-bold text-white tracking-tight">{displayName}</h1>
-            <p className="font-[var(--font-mono)] text-xs text-text-dim mt-1">{user.email}</p>
+            <p className="font-mono text-xs text-text-dim mt-1">{user.email}</p>
           </div>
           <form action={logout}>
             <button
               type="submit"
-              className="font-[var(--font-mono)] text-[10px] text-text-dim hover:text-accent transition-colors tracking-[0.2em] uppercase"
+              className="font-mono text-[12px] text-text-dim hover:text-accent transition-colors tracking-[0.2em] uppercase"
             >
               [ WYLOGUJ ]
             </button>
@@ -56,7 +56,7 @@ export default async function KontoPage({
         {/* HA-3.19: after setting a new password from the reset e-mail */}
         {haslo === 'zmienione' && (
           <div role="status" className="mb-8 border border-accent/30 bg-accent/5 px-5 py-4">
-            <p className="font-[var(--font-mono)] text-xs text-accent">Hasło zostało zmienione</p>
+            <p className="font-mono text-xs text-accent">Hasło zostało zmienione</p>
           </div>
         )}
 
@@ -66,14 +66,14 @@ export default async function KontoPage({
             href="/sklep"
             className="bg-bg-card px-6 py-5 group hover:bg-white/[0.03] transition-colors"
           >
-            <p className="font-[var(--font-mono)] text-[10px] text-accent tracking-[0.25em] mb-1">SKLEP</p>
+            <p className="font-mono text-[12px] text-accent tracking-[0.25em] mb-1">SKLEP</p>
             <p className="text-sm text-text-dim group-hover:text-white transition-colors">Kontynuuj zakupy</p>
           </Link>
           <Link
             href="/konto/zamowienia"
             className="bg-bg-card px-6 py-5 group hover:bg-white/[0.03] transition-colors"
           >
-            <p className="font-[var(--font-mono)] text-[10px] text-accent tracking-[0.25em] mb-1">ZAMÓWIENIA</p>
+            <p className="font-mono text-[12px] text-accent tracking-[0.25em] mb-1">ZAMÓWIENIA</p>
             <p className="text-sm text-text-dim group-hover:text-white transition-colors">
               {orders?.length ? `${orders.length} ostatnich` : 'Historia zamówień'}
             </p>
@@ -82,7 +82,7 @@ export default async function KontoPage({
             href="/konto/profil"
             className="bg-bg-card px-6 py-5 group hover:bg-white/[0.03] transition-colors"
           >
-            <p className="font-[var(--font-mono)] text-[10px] text-accent tracking-[0.25em] mb-1">PROFIL</p>
+            <p className="font-mono text-[12px] text-accent tracking-[0.25em] mb-1">PROFIL</p>
             <p className="text-sm text-text-dim group-hover:text-white transition-colors">Dane i hasło</p>
           </Link>
         </div>
@@ -90,13 +90,13 @@ export default async function KontoPage({
         {/* Orders */}
         <section>
           <div className="flex items-center justify-between border-b border-white/10 pb-3 mb-6">
-            <h2 className="font-[var(--font-mono)] text-[10px] text-text-dim tracking-[0.25em] uppercase">
+            <h2 className="font-mono text-[12px] text-text-dim tracking-[0.25em] uppercase">
               Ostatnie zamówienia
             </h2>
             {orders && orders.length > 0 && (
               <Link
                 href="/konto/zamowienia"
-                className="font-[var(--font-mono)] text-[10px] text-text-dim hover:text-accent transition-colors tracking-wider"
+                className="font-mono text-[12px] text-text-dim hover:text-accent transition-colors tracking-wider"
               >
                 Zobacz wszystkie →
               </Link>
@@ -105,10 +105,10 @@ export default async function KontoPage({
 
           {!orders?.length ? (
             <div className="py-12 text-center space-y-3">
-              <p className="font-[var(--font-mono)] text-xs text-text-dim tracking-wider">Brak zamówień</p>
+              <p className="font-mono text-xs text-text-dim tracking-wider">Brak zamówień</p>
               <Link
                 href="/sklep"
-                className="inline-block font-[var(--font-mono)] text-[10px] text-accent hover:text-white transition-colors tracking-wider"
+                className="inline-block font-mono text-[12px] text-accent hover:text-white transition-colors tracking-wider"
               >
                 Przejdź do sklepu →
               </Link>
@@ -122,7 +122,7 @@ export default async function KontoPage({
                     className="flex items-center justify-between px-5 py-4 border border-white/10 hover:border-white/20 transition-colors group"
                   >
                     <div>
-                      <p className="font-[var(--font-mono)] text-[10px] text-text-dim tracking-wider mb-1">
+                      <p className="font-mono text-[12px] text-text-dim tracking-wider mb-1">
                         #{order.id.slice(0, 8).toUpperCase()}
                       </p>
                       <p className="text-xs text-text-dim">
@@ -131,14 +131,14 @@ export default async function KontoPage({
                     </div>
                     <div className="text-right flex items-center gap-4">
                       <div>
-                        <p className="font-[var(--font-mono)] text-sm text-accent">
+                        <p className="font-mono text-sm text-accent">
                           {order.total ? `${fmt(order.total)} PLN` : '—'}
                         </p>
-                        <p className="font-[var(--font-mono)] text-[10px] text-text-dim tracking-wider mt-0.5 uppercase">
+                        <p className="font-mono text-[12px] text-text-dim tracking-wider mt-0.5 uppercase">
                           {orderStatusLabel(order.status)}
                         </p>
                       </div>
-                      <span className="font-[var(--font-mono)] text-[10px] text-text-dim/40 group-hover:text-accent transition-colors">
+                      <span className="font-mono text-[12px] text-text-dim/40 group-hover:text-accent transition-colors">
                         →
                       </span>
                     </div>

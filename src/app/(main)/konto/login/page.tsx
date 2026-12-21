@@ -73,13 +73,13 @@ function LoginForm() {
 
         {error && (
           <div role="alert" className="mb-6 border border-red-500/30 bg-red-500/5 px-5 py-4 space-y-3">
-            <p className="font-[var(--font-mono)] text-xs text-red-300">{error}</p>
+            <p className="font-mono text-xs text-red-300">{error}</p>
             {unconfirmed && (
               <button
                 type="button"
                 onClick={resendActivation}
                 disabled={loading}
-                className="font-[var(--font-mono)] text-[10px] text-accent hover:text-white transition-colors tracking-wider disabled:opacity-40"
+                className="font-mono text-[12px] text-accent hover:text-white transition-colors tracking-wider disabled:opacity-40"
               >
                 Wyślij link aktywacyjny ponownie →
               </button>
