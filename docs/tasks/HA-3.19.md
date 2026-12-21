@@ -1,7 +1,7 @@
 ---
 id: HA-3.19
 title: Konto klienta — rejestracja, logowanie, reset hasła, zamówienia i maile konta w stylu sklepu
-status: in_progress
+status: review
 difficulty: L
 model: claude-opus-5-5
 model_approved: null
@@ -14,7 +14,7 @@ touches_db: true
 touches_prod: false
 pipe: C
 conflicts_with: [HA-3.17]
-pr: null
+pr: 91
 ---
 
 ## Cel
