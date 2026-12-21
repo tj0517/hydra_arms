@@ -117,12 +117,14 @@ telefonu) rejestracja na istniejący adres zwraca 422, przy `true` — neutraln�
 1. Sign In / Providers → **Phone**: jeśli provider jest włączony, **Confirm phone** ma być
    **włączone**. Jeśli provider jest wyłączony, a test w punkcie 2 i tak zwraca 422 — **STOP**.
 2. Test (Mac, terminal). `ANON` to publiczny klucz anon projektu (Settings → API), `REF` — id
-   projektu. Adres: Twoje własne konto w sklepie (już istniejące), hasło dowolne nowe:
+   projektu. Adres: Twoje własne konto w sklepie (już istniejące); hasło generuje polecenie:
 
    ```bash
+   EMAIL='<Twój adres z kontem>'
+   PW="$(openssl rand -base64 18)"   # losowe, jednorazowe — przy istniejącym koncie nic nie zmienia
    curl -s -X POST "https://$REF.supabase.co/auth/v1/signup" \
      -H "apikey: $ANON" -H "Content-Type: application/json" \
-     -d '{"email":"<Twój adres z kontem>","password":"Dowolne-Haslo-123"}' \
+     -d "{\"email\":\"$EMAIL\",\"password\":\"$PW\"}" \
      | python3 -c 'import json,sys; d=json.load(sys.stdin); print("error_code:", d.get("error_code") or d.get("code"), "| identities:", len(d.get("identities") or []))'
    ```
 
