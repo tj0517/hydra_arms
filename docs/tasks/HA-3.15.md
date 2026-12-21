@@ -1,7 +1,7 @@
 ---
 id: HA-3.15
 title: Luki sklepu po uwagach klientki — jedna pozycja na grupę wariantów w blokach Sanity, kolejność rozmiarów, wyszukiwanie wielu słów, bez nazwy hurtowni na stronie produktu, „Pokaż N wyników”
-status: review
+status: done
 difficulty: L
 model: claude-opus-5-5
 model_approved: null
@@ -114,3 +114,4 @@ pr: https://github.com/tj0517/hydra_arms/pull/89
 - 2026-12-21 tj: parametry hurtowni w filtrach listy (prod: `SKU Kolba` jako filtr w 40 kategoriach, `SKU Spechurt` 23, `SKU Sharg` 15, `Źródło opisu` 19) — ukryć w HA-3.15, w migracji 023
 - 2026-12-21 tj: menu sortowania przy aktywnej frazie — nowa pierwsza opcja „Trafność”, domyślnie wybrana; wybrane „Nazwa A–Z” naprawdę sortuje A–Z; bez frazy menu jak dziś
 - 2026-12-21 tj: podgląd obejrzany i przyjęty
+- 2026-12-21 tj (wf-review): odbiór PR #89. Migracja 023 wgrana na prod przez SQL Editor przed merge'em; weryfikacja odczytem: md5 538077f0ade9dc8d66f5dafd585c1eba, proacl {postgres=X/postgres,service_role=X/postgres}, proconfig {"search_path=public, extensions"}, secdef true, „Bokserki Comfort” = 6 wyników (na 022: 0), filtry hurtowni w kategorii 9755763 = brak. Vercel Preview na bazie prod: Nowości — jedna karta na grupę wariantów („3 warianty · Wybierz wariant”) zamiast osobnych rozmiarów; „Bokserki Comfort” z sortowaniem „Trafność”; strona grupy spechurt-48827 — rozmiary M, L, XL, bez SKU; /sklep/712791545 — bez „SKU Kolba”, „Źródło opisu” i linii SKU, EAN zostaje. Podgląd lokalny przyjęty wcześniej. Model: Opus high.
