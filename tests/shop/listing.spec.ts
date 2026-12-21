@@ -302,7 +302,11 @@ test.describe('/sklep — listing page', () => {
 
     await aside.getByText('Wysyłka kurierem', { exact: true }).click();
     await page.waitForTimeout(300);
-    await expect(page.getByText('Brak wyników')).toBeVisible();
+    // HA-3.15: search matches any word, so „taktyczna” still finds shippable products here —
+    // the pickup-only vest itself (302001) is what must never appear under this filter.
+    await expect(page).toHaveURL(/dostawa=wysylka/);
+    await expect(page.locator('[data-testid="product-card"][data-product-id="302001"]')).toHaveCount(0);
+    await expect(productNames(page).filter({ hasText: 'Kamizelka taktyczna JPC' })).toHaveCount(0);
 
     await aside.getByText('Wysyłka kurierem', { exact: true }).click(); // deselect
     await aside.getByText('Tylko odbiór osobisty', { exact: true }).click();
