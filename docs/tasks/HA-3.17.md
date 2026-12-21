@@ -83,6 +83,15 @@ Uzgodnione z tj 2026-12-21 (druga tura, zastępuje pierwszą). Wygląd: istniej�
 ## Decyzje techniczne
 - 2026-12-21 · pipeline A po HA-3.16 · ta sama kasa i `cartAnalysis.ts` · blokada z HA-3.19 (strona zamówienia w `/konto`)
 - 2026-12-21 · rezerwacja osobno od HA-3.16 · zmienia, kto i kiedy płaci, i przechodzi bramkę tras fulfillmentu · odrzucono dołączenie do HA-3.16
+- 2026-12-21 · rezerwacja = status `reservation` + trwała kolumna `is_reservation` z więzem w bazie · po odbiorze lub anulowaniu nadal wiadomo, czym było zamówienie, a „opłacone” jest niemożliwe · odrzucono sam status
+- 2026-12-21 · zajęty towar liczy jeden widok `shop_reserved_stock` (kasa, listing, strona produktu, koszyk) · jedna reguła zamiast czterech kopii · odrzucono osobne zapytania
+- 2026-12-21 · rezerwacja trzyma towar także po wysłaniu do BL; po odbiorze do pierwszego pobrania stanu późniejszego niż odbiór + 10 min · dokumentacja BL nie mówi, że stan jest pomniejszony o rezerwacje · odrzucono zwalnianie po wysłaniu
+- 2026-12-21 · kasa blokuje wiersze produktów na czas składania zamówienia · bez tego dwie osoby mogą zarezerwować ostatnią sztukę · odrzucono samo liczenie bez blokady
+- 2026-12-21 · P24 `channel` = 12547 (1 + 2 + 256 + 4096 + 8192) · karty, przelewy, portfele, BLIK · odrzucono 16 i 16384 (przywracają przelew tradycyjny); raty (128) poza uzgodnioną listą
+- 2026-12-21 · adres powrotu z P24 ma `powrot=1`, który wybiera tylko tekst nieopłaconego zamówienia · P24 nie odróżnia odrzucenia od przelewu w drodze · odrzucono zgadywanie po czasie
+- 2026-12-21 · kasa podmienia swój wpis w historii na stronę zamówienia przed wyjściem do P24 · działa też dla strony przywróconej z pamięci przeglądarki · odrzucono przechwytywanie „Wstecz”
+- 2026-12-21 · okresowe sprawdzanie: próby płatności w wieku od 10 min do 7 dni, najwyżej 300 i 120 s na przebieg, przed innymi krokami synchronizacji · nie zależy od aktywnych zamówień w BL · odrzucono osobny cron
+- 2026-12-21 · brak `BASELINKER_STATUS_RESERVATION` = rezerwacja nie idzie do BL i czeka na sync bez limitu wieku · inny status wyglądałby dla obsługi jak opłacone · odrzucono status zastępczy
 
 ## Notatki z realizacji
 - 2026-12-21 tj: po „Wstecz” z P24 strona zamówienia; przy przelewie w drodze ekran oczekiwania bez „Zapłać ponownie”; odbiór osobisty zwykłych produktów tylko przez P24, Regulaminu nie zmieniamy, rozbieżność do klienta (O-39)

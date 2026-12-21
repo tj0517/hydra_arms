@@ -226,7 +226,11 @@ test.describe('checkout layout', () => {
   for (const width of [375, 1280]) {
     test(`${width} px: line prices end where the totals do, also when a long list scrolls`, async ({ page, request }) => {
       const json = await (await request.get('/api/shop/products?in_stock=true')).json();
-      const products = (json.products as ApiProduct[]).filter(p => p.product_type === 'standard').slice(0, 10);
+      const standard = (json.products as ApiProduct[]).filter(p => p.product_type === 'standard');
+      // HA-3.17: the cart drops products taken by other orders; this API still reports the raw stock.
+      const checked = await (await request.post('/api/shop/cart/validate', { data: { ids: standard.map(p => p.id) } })).json();
+      const free = new Set((checked.products as { id: number; stock: number }[]).filter(p => p.stock > 0).map(p => p.id));
+      const products = standard.filter(p => free.has(p.id)).slice(0, 10);
       expect(products.length).toBeGreaterThanOrEqual(4);
       await page.setViewportSize({ width, height: 400 });
       await page.goto('/sklep', { waitUntil: 'domcontentloaded' });
