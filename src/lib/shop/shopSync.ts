@@ -223,8 +223,9 @@ export interface MixedGroup {
 }
 
 /**
- * pickup_only as the generated column computes it (migration 019, mirror of mustPickup() in
- * cartAnalysis.ts): non-standard type, permit, no delivery (sections 01/02) or 18+.
+ * The flag part of pickup_only (product_pickup_only(), migration 022): non-standard type,
+ * permit, no delivery or 18+. The section part of that rule is the separate „section 01/02”
+ * check in ungroupMixedGroups(); the column itself is written by the database, not the sync.
  */
 export function rowPickupOnly(r: Pick<ShopProductRow, 'requires_license' | 'delivery_allowed' | 'age_min'>, type: ProductType): boolean {
   return type !== 'standard' || r.requires_license || !r.delivery_allowed || r.age_min >= 18;

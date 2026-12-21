@@ -15,14 +15,21 @@ interface AnalysableProduct {
   requires_license: boolean
   delivery_allowed: boolean
   age_min: number
+  /** shop_products.pickup_only (migration 022); absent in a cart saved before HA-3.09 */
+  pickup_only?: boolean
 }
 
 /**
  * Returns true when a product cannot be shipped and requires personal pickup
- * at Hydra Arms. Mirrors the mustPickup check in /api/shop/checkout — both
- * must stay in sync.
+ * at Hydra Arms.
  *
- * Rules (confirmed 2026-08):
+ * pickup_only comes from the database (product_pickup_only(), migration 022): every
+ * rule below plus Hydra section 01/02 of the category, which the product's own
+ * columns do not show. The flags are still checked here, so an item without the
+ * field (a cart saved earlier) is never less restricted than its flags say.
+ * Display only — /api/shop/checkout and checkout_create_order refuse on their own.
+ *
+ * Flag rules (confirmed 2026-08), the same as in product_pickup_only():
  * - product_type !== 'standard'  → age_restricted / pickup_only
  * - requires_license             → license verified in person at pickup
  * - !delivery_allowed            → physical/legal delivery restriction
@@ -30,11 +37,17 @@ interface AnalysableProduct {
  */
 export function mustPickup(p: AnalysableProduct): boolean {
   return (
+    p.pickup_only === true ||
     p.product_type !== 'standard' ||
     p.requires_license ||
     !p.delivery_allowed ||
     p.age_min >= 18
   )
+}
+
+/** Returns true for an 18+ product: the age notice on the product page (HA-3.09). */
+export function isAdultOnly(p: Pick<AnalysableProduct, 'product_type' | 'age_min'>): boolean {
+  return p.age_min >= 18 || p.product_type === 'age_restricted'
 }
 
 export function analyzeCart(

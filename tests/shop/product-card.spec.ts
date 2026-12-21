@@ -10,6 +10,7 @@
  *   302001 Crye JPC vest      — pickup_only, no licence, no age          → "Odbiór osobisty"
  *   306001 Gerber knife       — age_restricted, age_min 18                → "18+"
  *   307001 Blackhawk holster  — requires_license TRUE (category 7005)    → "Wymaga pozwolenia"
+ *   312001 section-01 product — no flags at all, category under "01. …" (HA-3.09) → pickup by section
  *   313001 backpack           — price_compare 349 > price 299             → struck-through price
  *   313002 gloves             — stock 0                                   → "Niedostępny", button disabled
  *   313003 pouch              — images → /img/seed/packshot-test.png      → whole packshot, 1:1 box
@@ -23,6 +24,7 @@ const CLEAN = 301001;
 const PICKUP_ONLY = 302001;
 const ADULT = 306001;
 const LICENCE = 307001;
+const SECTION_01 = 312001;
 const COMPARE = 313001;
 const OUT_OF_STOCK = 313002;
 const WITH_IMAGE = 313003;
@@ -150,6 +152,28 @@ test.describe('product card — availability line and tags', () => {
     await expect(card.getByTestId('availability')).toHaveText('Tylko odbiór osobisty w Krakowie');
     await expect(tagsOf(card)).toHaveText(['Odbiór osobisty']);
     await expect(card.getByRole('button', { name: 'Do koszyka' })).toBeEnabled();
+  });
+
+  // HA-3.09: the section alone (no flag) makes the product pickup-only — and adds no 18+/licence tag.
+  test('RED: section 01 product without flags: "Tylko odbiór osobisty w Krakowie", never courier', async ({ page }) => {
+    await goToShop(page);
+    const card = await showCard(page, 'Produkt testowy sekcji 01', SECTION_01);
+    await page.waitForTimeout(2000);
+    await card.screenshot({ path: `${SHOT_DIR}/ha-3.09-card-312001.png` });
+    await expect(card.getByTestId('availability')).toHaveText('Tylko odbiór osobisty w Krakowie');
+    await expect(card.getByText(/wysyłka kurierem/)).toHaveCount(0);
+    await expect(tagsOf(card)).toHaveText(['Odbiór osobisty']);
+  });
+
+  test('RED: section 01 product is on the "odbior" listing and not on "wysylka"', async ({ page }) => {
+    await goToShop(page, '/sklep?dostawa=odbior&q=sekcji');
+    await expect(cardById(page, SECTION_01)).toBeVisible();
+    await cardById(page, SECTION_01).scrollIntoViewIfNeeded();
+    await page.waitForTimeout(2000);
+    await page.screenshot({ path: `${SHOT_DIR}/ha-3.09-listing-odbior.png` });
+    await page.goto('/sklep?dostawa=wysylka&q=sekcji', { waitUntil: 'domcontentloaded' });
+    await page.getByTestId('product-count').first().waitFor({ timeout: 20_000 });
+    await expect(page.locator(`[data-testid="product-area"] a[href="/sklep/${SECTION_01}"]`)).toHaveCount(0);
   });
 
   test('out-of-stock product: "Niedostępny", button disabled, no unit count (RED)', async ({ page }) => {
