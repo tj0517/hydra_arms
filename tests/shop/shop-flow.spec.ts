@@ -645,9 +645,9 @@ test.describe('HA-3.16 — one availability message', () => {
     ])
   })
 
-  for (const [name, seed, pdp, source, cart] of [
-    ['own stock', OWN, 'W MAGAZYNIE · 45 SZT. DOSTĘPNYCH', 'own', 'Wysyłka z magazynu własnego'],
-    ['supplier stock', SUPPLIER, 'ZAMÓWIENIE U DOSTAWCY · 18 SZT. · DŁUŻSZY CZAS REALIZACJI', 'supplier', 'Zamówienie u dostawcy'],
+  for (const [name, seed, pdp, source, cart, timing] of [
+    ['own stock', OWN, 'W MAGAZYNIE · 45 SZT. DOSTĘPNYCH', 'own', 'Wysyłka z magazynu własnego', 'Szybka realizacja'],
+    ['supplier stock', SUPPLIER, 'ZAMÓWIENIE U DOSTAWCY · 18 SZT. · DŁUŻSZY CZAS REALIZACJI', 'supplier', 'Zamówienie u dostawcy — wysyłka przez Hydra Arms', 'Dłuższy czas realizacji'],
   ] as const) {
     test(`${name}: product page, cart and checkout agree`, async ({ page }) => {
       test.setTimeout(90_000)
@@ -668,6 +668,17 @@ test.describe('HA-3.16 — one availability message', () => {
       if (!(await toCheckoutButton(page).isVisible())) await openDrawer(page)
       await expect(toCheckoutButton(page)).toBeInViewport()
       await expect(page.getByTestId('cart-availability')).toContainText(cart)
+      // the cart shows the message in full (tj 2026-12-21): nothing is shortened, the timing is under the name
+      const label = page.getByTestId('cart-availability-label')
+      const time = page.getByTestId('cart-availability-timing')
+      await expect(label).toHaveText(cart)
+      await expect(time).toHaveText(timing)
+      for (const part of [label, time]) {
+        await expect(part).toBeInViewport({ ratio: 1 })
+        expect(await part.evaluate(el => el.scrollWidth <= el.clientWidth + 1 && getComputedStyle(el).textOverflow !== 'ellipsis'), 'shown in full').toBe(true)
+      }
+      const [labelBox, timeBox] = [await label.boundingBox(), await time.boundingBox()]
+      expect(timeBox!.y, 'timing under the name').toBeGreaterThanOrEqual(labelBox!.y + labelBox!.height - 1)
       await shot(page, `availability-cart-${source}-390`)
 
       await toCheckoutButton(page).click()
