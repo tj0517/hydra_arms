@@ -20,6 +20,9 @@ import {
   type ListingCategory,
   type ListingPageData,
   type ListingParams,
+  defaultSort,
+  sortForQuery,
+  sortOptionsFor,
 } from './listingFilters';
 
 interface SklepClientProps {
@@ -53,7 +56,8 @@ function listingHref(state: ListingParams): string {
   if (state.stock) params.set('stock', '1');
   if (state.min) params.set('min', state.min);
   if (state.max) params.set('max', state.max);
-  if (state.sort !== 'name_asc') params.set('sort', state.sort);
+  // HA-3.15: the default depends on the phrase, so any sort the customer picked stays in the URL.
+  if (state.sort !== defaultSort(state.q)) params.set('sort', state.sort);
   if (state.marka) params.set('marka', state.marka);
   if (state.dostawa) params.set('dostawa', state.dostawa);
   for (const [key, vals] of Object.entries(state.specs)) {
@@ -126,6 +130,10 @@ export default function SklepClient({ data }: SklepClientProps) {
   /** Every filter change: a new URL. A filter change goes back to page 1. */
   function navigate(patch: Partial<ListingParams>) {
     const next: ListingParams = { ...current, page: 1, ...patch };
+    // HA-3.15: a sort nobody picked follows the phrase (A–Z ↔ Trafność); a picked one stays.
+    if (patch.q !== undefined && patch.sort === undefined) {
+      next.sort = current.sort === defaultSort(current.q) ? defaultSort(next.q) : sortForQuery(current.sort, next.q);
+    }
     startTransition(() => {
       setOptimistic(next);
       router.push(listingHref(next), { scroll: false });
@@ -134,7 +142,9 @@ export default function SklepClient({ data }: SklepClientProps) {
 
   // Toolbar search (HA-2.44): typing only suggests; Enter / "Zobacz wszystkie" applies q.
   const [searchInput, setSearchInput] = useUrlValue(current.q);
-  const suggestScope = listingHref({ ...current, q: '', page: 1 }).split('?')[1] ?? '';
+  // HA-3.15: a sort nobody picked is left out of the scope, so suggestions use the default for their phrase.
+  const scopeSort = current.sort === defaultSort(current.q) ? defaultSort('') : current.sort;
+  const suggestScope = listingHref({ ...current, q: '', page: 1, sort: scopeSort }).split('?')[1] ?? '';
   const [priceMinInput, setPriceMinInput] = useUrlInput(current.min, 350, min => navigate({ min }));
   const [priceMaxInput, setPriceMaxInput] = useUrlInput(current.max, 350, max => navigate({ max }));
 
@@ -286,6 +296,7 @@ export default function SklepClient({ data }: SklepClientProps) {
               resultCount={total}
               sortBy={current.sort}
               onSortChange={sort => navigate({ sort })}
+              sortOptions={sortOptionsFor(current.q)}
               onClearAll={clearAllFilters}
             />
 
@@ -300,6 +311,7 @@ export default function SklepClient({ data }: SklepClientProps) {
                 suggestScope={suggestScope}
                 sortBy={current.sort}
                 onSortChange={sort => navigate({ sort })}
+                sortOptions={sortOptionsFor(current.q)}
               />
             </div>
 

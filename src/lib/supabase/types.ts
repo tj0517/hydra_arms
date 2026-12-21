@@ -490,7 +490,7 @@ export interface Database {
           p_brand: string | null;
           p_delivery: 'wysylka' | 'odbior' | null;
           p_specs: Record<string, string[]> | null;
-          p_sort: 'name_asc' | 'name_desc' | 'price_asc' | 'price_desc' | 'newest' | null;
+          p_sort: 'relevance' | 'name_asc' | 'name_desc' | 'price_asc' | 'price_desc' | 'newest' | null;
           p_page: number | null;
         };
         Returns: ShopListingResult;

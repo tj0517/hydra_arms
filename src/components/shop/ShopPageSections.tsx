@@ -9,7 +9,7 @@ import type { LucideProps } from 'lucide-react'
 import { urlFor } from '@/sanity/image'
 import type { ShopProduct } from '@/lib/supabase/types'
 import type { ListingCategory } from './listingFilters'
-import ProductCard from './ProductCard'
+import ProductCard, { type ListingCardFields } from './ProductCard'
 import type { HeroSliderBlock } from './ShopHeroSlider'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -147,7 +147,7 @@ export type ShopSection =
 
 interface Props {
   sections: ShopSection[]
-  resolvedProducts: Record<string, ShopProduct[]>
+  resolvedProducts: Record<string, Array<ShopProduct & Partial<ListingCardFields>>>
   categories: ListingCategory[]
 }
 
@@ -242,7 +242,7 @@ function ProductPickerSection({
   categories,
 }: {
   block: ProductPickerBlock
-  products: ShopProduct[]
+  products: Array<ShopProduct & Partial<ListingCardFields>> // HA-3.15: group cards carry the listing card fields
   categories: ListingCategory[]
 }) {
   const isSlider = block.layout === 'slider'

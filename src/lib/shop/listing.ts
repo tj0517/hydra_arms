@@ -3,17 +3,19 @@ import { unstable_cache } from 'next/cache'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createPublicClient } from '@/lib/supabase/public'
 import { SHOP_CACHE_TAG } from './shopCache'
-import { resolveBlockProducts, type ProductBlockInput } from './productBlocks'
+import { resolveBlockProducts, type BlockCard, type ProductBlockInput } from './productBlocks'
 import {
+  defaultSort,
   isDeliveryMode,
   isSortKey,
+  sortForQuery,
   type DeliveryMode,
   type ListingCategory,
   type ListingPageData,
   type ListingParams,
   type SortKey,
 } from '@/components/shop/listingFilters'
-import type { ShopListingResult, ShopProduct, ShopTreeResult } from '@/lib/supabase/types'
+import type { ShopListingResult, ShopTreeResult } from '@/lib/supabase/types'
 
 /**
  * /sklep listing computed in Postgres (HA-2.35): shop_listing() returns one page of
@@ -94,13 +96,16 @@ export function parseListingParams(sp: SearchParamsRecord): ListingParams {
     .map(parseSpec)
     .filter((p): p is [string, string] => p !== null)
 
+  const q = (first(sp.q) ?? '').trim().slice(0, MAX_Q_LENGTH)
+
   return {
     cat,
-    q: (first(sp.q) ?? '').trim().slice(0, MAX_Q_LENGTH),
+    q,
     stock: first(sp.stock) === '1',
     min: priceBound(first(sp.min)),
     max: priceBound(first(sp.max)),
-    sort: isSortKey(sort) ? sort : 'name_asc',
+    // HA-3.15: no sort in the URL = the default for the phrase (relevance with one, else A–Z).
+    sort: isSortKey(sort) ? sortForQuery(sort, q) : defaultSort(q),
     marka: marka && marka.length <= MAX_SPEC_PART_LENGTH ? marka : null,
     dostawa: isDeliveryMode(dostawa) ? dostawa : null,
     specs: normaliseSpecs(specPairs),
@@ -160,7 +165,7 @@ export const getShopTree = unstable_cache(
  * Products for one Sanity product picker block on /sklep (HA-2.36), cached per block
  * settings. The query logic lives in productBlocks.ts (pure, tested directly).
  */
-export function getBlockProducts(block: ProductBlockInput): Promise<ShopProduct[]> {
+export function getBlockProducts(block: ProductBlockInput): Promise<BlockCard[]> {
   const key = [block.selectionMode ?? 'best_sellers', String(block.limit ?? ''), (block.productIds ?? []).join(',')]
   return unstable_cache(
     async () => {
@@ -168,7 +173,7 @@ export function getBlockProducts(block: ProductBlockInput): Promise<ShopProduct[
       if (!sb) throw new Error('Missing NEXT_PUBLIC_SUPABASE_URL or NEXT_PUBLIC_SUPABASE_ANON_KEY')
       return resolveBlockProducts(sb, block)
     },
-    ['shop-block', ...key],
+    ['shop-block-v2', ...key], // HA-3.15: v2 = group cards; drops cached product-level blocks at deploy
     { revalidate: REVALIDATE_SECONDS, tags: [SHOP_CACHE_TAG] },
   )()
 }

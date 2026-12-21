@@ -15,13 +15,17 @@
  *   200004          image + is_featured                  → best seller
  *   313001          price_compare > price, no image      → not in any image-filtered mode
  *   314001          no image                             → manual still shows it
+ *   315001..315003  variant group „Kurtka Żbik softshell” (S stock 0 / M 399 zł stock 5 /
+ *                   L 449 zł stock 2), all with images, highest ids → one group card
+ *                   (HA-3.15), representative 315002 as on the listing
  *
  * Run: HYDRA_TEST_PORT=3101 npx playwright test tests/shop/product-blocks.spec.ts
  */
 import { test, expect } from '@playwright/test'
 import { createClient } from '@supabase/supabase-js'
-import type { Database } from '../../src/lib/supabase/types'
+import type { Database, ShopListingResult } from '../../src/lib/supabase/types'
 import { resolveBlockProducts } from '../../src/lib/shop/productBlocks'
+import { groupHref } from '../../src/lib/shop/variants'
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? 'http://127.0.0.1:55321'
 const anon = createClient<Database>(SUPABASE_URL, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? '', {
@@ -40,6 +44,9 @@ const POUCH = 313003
 const LUNETA = 314001
 const TOUCHED = [SALE_A, SALE_B, STALE, FEATURED]
 const IMAGE = { '1': '/img/seed/packshot-test.png' }
+const GROUP = 'Kurtka Żbik softshell'
+const GROUP_IDS = [315001, 315002, 315003]
+const GROUP_REP = 315002 // in stock, cheapest, lowest id — the listing's representative
 
 type Orig = { id: number; images: unknown; price: number | null; price_compare: number | null; is_featured: boolean }
 let originals: Orig[] = []
@@ -65,6 +72,13 @@ async function imagedReference(filter: (p: { stock: number }) => boolean = () =>
 }
 
 const ids = (rows: { id: number }[]) => rows.map((p) => p.id)
+
+/** HA-3.15: block order with the seed variant group collapsed into its card (first slot). */
+const collapsed = (list: number[]) =>
+  list.reduce<number[]>((out, id) => {
+    const card = GROUP_IDS.includes(id) ? GROUP_REP : id
+    return out.includes(card) ? out : [...out, card]
+  }, [])
 
 test.describe.configure({ mode: 'serial' })
 
@@ -94,15 +108,40 @@ test.describe('resolveBlockProducts', () => {
     }
   })
 
-  test('new_arrivals: highest ids with an image, limit from the block', async () => {
+  test('new_arrivals: highest ids with an image, limit from the block, one card per variant group', async () => {
     const got = await resolveBlockProducts(anon, { selectionMode: 'new_arrivals', limit: 3 })
-    expect(ids(got)).toEqual((await imagedReference()).slice(0, 3))
-    // HA-3.04: the variant-group seed (315001..315003, all with images) now holds the highest ids;
-    // blocks are product-level, so each variant is its own entry (deferred: group-aware blocks)
-    expect(ids(got)).toEqual([315003, 315002, 315001])
+    expect(ids(got)).toEqual(collapsed(await imagedReference()).slice(0, 3))
+    // HA-3.15: the variant group (315001..315003, highest ids) is one card; the two freed
+    // slots go to the next newest products (was [315003, 315002, 315001] before HA-3.15)
+    expect(ids(got)).toEqual([GROUP_REP, POUCH, FEATURED])
     const six = await resolveBlockProducts(anon, { selectionMode: 'new_arrivals', limit: 6 })
-    expect(ids(six)).toEqual((await imagedReference()).slice(0, 6))
-    expect(ids(six)).toEqual([315003, 315002, 315001, POUCH, FEATURED, STALE])
+    expect(ids(six)).toEqual(collapsed(await imagedReference()).slice(0, 6))
+    expect(ids(six)).toEqual([GROUP_REP, POUCH, FEATURED, STALE, SALE_B, SALE_A])
+  })
+
+  test('HA-3.15: the group card carries the same card data as the listing', async () => {
+    const [card] = await resolveBlockProducts(anon, { selectionMode: 'new_arrivals', limit: 1 })
+    expect(card.variant_group).toBe(GROUP)
+    expect(card).toMatchObject({ id: GROUP_REP, variant_count: 3, price_from: 399, price_to: 449, stock_total: 7 })
+    expect(groupHref(card.variant_group!)).toBe(`/sklep/grupa/${encodeURIComponent(GROUP)}`)
+    // the listing's own card for this group (service role: shop_listing is not public)
+    const { data, error } = await admin.rpc('shop_listing', {
+      p_category_ids: null, p_q: 'softshell Żbik', p_in_stock: false, p_min: null, p_max: null,
+      p_brand: null, p_delivery: null, p_specs: {}, p_sort: 'name_asc', p_page: 1,
+    })
+    expect(error).toBeNull()
+    const listed = (data as ShopListingResult).items.find((i) => i.variant_group === GROUP)
+    expect(listed).toBeTruthy()
+    for (const k of ['id', 'price_from', 'price_to', 'stock_total', 'variant_count'] as const) {
+      expect(Number(card[k]), k).toBe(Number(listed![k]))
+    }
+  })
+
+  test('HA-3.15: manual keeps the Studio order and collapses two variants of one group', async () => {
+    const productIds = [String(POUCH), '315003', String(LUNETA), '315001']
+    const got = await resolveBlockProducts(anon, { selectionMode: 'manual', productIds })
+    expect(ids(got)).toEqual([POUCH, GROUP_REP, LUNETA])
+    expect(got[1].variant_count).toBe(3)
   })
 
   test('on_sale: only price_compare > price, with an image', async () => {
@@ -123,7 +162,7 @@ test.describe('resolveBlockProducts', () => {
       await setRow(SALE_A, { price_compare: null })
       await setRow(SALE_B, { price_compare: null })
       const got = await resolveBlockProducts(anon, { selectionMode: 'on_sale', limit: 2 })
-      expect(ids(got)).toEqual((await imagedReference()).slice(0, 2))
+      expect(ids(got)).toEqual(collapsed(await imagedReference()).slice(0, 2))
     } finally {
       const price = (id: number) => Number(originals.find((o) => o.id === id)!.price)
       await setRow(SALE_A, { price_compare: price(SALE_A) + 10 })
@@ -146,7 +185,7 @@ test.describe('resolveBlockProducts', () => {
     try {
       await setRow(FEATURED, { is_featured: false })
       const got = await resolveBlockProducts(anon, { selectionMode: 'best_sellers', limit: 3 })
-      expect(ids(got)).toEqual((await imagedReference((p) => p.stock > 0)).slice(0, 3))
+      expect(ids(got)).toEqual(collapsed(await imagedReference((p) => p.stock > 0)).slice(0, 3))
     } finally {
       await setRow(FEATURED, { is_featured: true })
     }

@@ -8,7 +8,8 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import SearchSuggest from './SearchSuggest';
-import { SORT_OPTIONS, type SortKey } from './listingFilters';
+import { SORT_OPTIONS, type SortKey, type SortOption } from './listingFilters';
+import { pluralProducts } from '@/lib/shop/plural';
 
 interface ListingToolbarProps {
   count: number;
@@ -22,25 +23,19 @@ interface ListingToolbarProps {
   suggestScope: string;
   sortBy: SortKey;
   onSortChange: (value: SortKey) => void;
+  sortOptions?: SortOption[];
 }
-
-function pluralProducts(n: number): string {
-  if (n === 1) return '1 produkt';
-  const mod10 = n % 10;
-  const mod100 = n % 100;
-  if (mod10 >= 2 && mod10 <= 4 && !(mod100 >= 12 && mod100 <= 14)) return `${n} produkty`;
-  return `${n} produktów`;
-}
-
-export { pluralProducts };
 
 export function SortDropdown({
   sortBy,
   onSortChange,
+  options = SORT_OPTIONS,
   align = 'right',
 }: {
   sortBy: SortKey;
   onSortChange: (value: SortKey) => void;
+  /** HA-3.15: sortOptionsFor(q) — „Trafność” only while a phrase is active. */
+  options?: SortOption[];
   align?: 'left' | 'right';
 }) {
   const [open, setOpen] = useState(false);
@@ -60,7 +55,7 @@ export function SortDropdown({
     };
   }, [open]);
 
-  const current = SORT_OPTIONS.find(o => o.value === sortBy) ?? SORT_OPTIONS[0];
+  const current = options.find(o => o.value === sortBy) ?? options[0];
 
   return (
     <div className="relative" ref={ref}>
@@ -93,7 +88,7 @@ export function SortDropdown({
             align === 'right' ? 'right-0' : 'left-0'
           }`}
         >
-          {SORT_OPTIONS.map(opt => {
+          {options.map(opt => {
             const selected = sortBy === opt.value;
             return (
               <li key={opt.value} role="option" aria-selected={selected}>
@@ -124,6 +119,7 @@ export default function ListingToolbar({
   suggestScope,
   sortBy,
   onSortChange,
+  sortOptions,
 }: ListingToolbarProps) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 pb-5 border-b border-white/10">
@@ -167,7 +163,7 @@ export default function ListingToolbar({
         </SearchSuggest>
 
         <div className="hidden lg:block">
-          <SortDropdown sortBy={sortBy} onSortChange={onSortChange} />
+          <SortDropdown sortBy={sortBy} onSortChange={onSortChange} options={sortOptions} />
         </div>
       </div>
     </div>

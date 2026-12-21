@@ -6,7 +6,7 @@ import SklepClient from '@/components/shop/SklepClient';
 import ShopPageSections, { type ShopSection } from '@/components/shop/ShopPageSections';
 import ShopHeroSlider from '@/components/shop/ShopHeroSlider';
 import { getBlockProducts, loadListing, type SearchParamsRecord } from '@/lib/shop/listing';
-import type { ShopProduct } from '@/lib/supabase/types';
+import type { BlockCard } from '@/lib/shop/productBlocks';
 import { sanityFetch } from '@/sanity/client';
 import { shopPageQuery } from '@/sanity/queries';
 
@@ -73,7 +73,7 @@ export default async function SklepPage({ searchParams }: { searchParams: Promis
   const sections = allSections.filter(s => s._type !== 'shopHeroSliderBlock')
 
   // One small cached query per product picker block (HA-2.36), never the whole catalogue.
-  const resolvedProducts: Record<string, ShopProduct[]> = {}
+  const resolvedProducts: Record<string, BlockCard[]> = {}
   await Promise.all(
     sections.map(async (section) => {
       if (section._type === 'shopProductPickerBlock') {

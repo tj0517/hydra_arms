@@ -10,13 +10,15 @@
  */
 import { useEffect, useState, type ReactNode } from 'react';
 import { CategoryTree, FilterSections, type CategoryTreeProps, type FilterSectionsProps } from './FiltersSidebar';
-import { pluralProducts } from './ListingToolbar';
-import { SORT_OPTIONS, type SortKey } from './listingFilters';
+import { pluralResults } from '@/lib/shop/plural';
+import { SORT_OPTIONS, type SortKey, type SortOption } from './listingFilters';
 
 export interface MobileFilterSheetProps extends CategoryTreeProps, FilterSectionsProps {
   /** Active filters including the category — the number in "Filtry (n)". */
   activeFilterCount: number;
   resultCount: number;
+  /** HA-3.15: sortOptionsFor(q) — „Trafność” only while a phrase is active. */
+  sortOptions?: SortOption[];
   sortBy: SortKey;
   onSortChange: (value: SortKey) => void;
   onClearAll: () => void;
@@ -104,11 +106,12 @@ export default function MobileFilterSheet({
   resultCount,
   sortBy,
   onSortChange,
+  sortOptions = SORT_OPTIONS,
   onClearAll,
 }: MobileFilterSheetProps) {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [sortOpen, setSortOpen] = useState(false);
-  const currentSort = SORT_OPTIONS.find(o => o.value === sortBy) ?? SORT_OPTIONS[0];
+  const currentSort = sortOptions.find(o => o.value === sortBy) ?? sortOptions[0];
 
   return (
     <>
@@ -202,7 +205,7 @@ export default function MobileFilterSheet({
             onClick={() => setFiltersOpen(false)}
             className="flex-1 h-12 bg-accent text-bg text-[14px] font-medium"
           >
-            Pokaż {pluralProducts(resultCount)}
+            Pokaż {pluralResults(resultCount)}
           </button>
         </div>
       </Sheet>
@@ -221,7 +224,7 @@ export default function MobileFilterSheet({
           </button>
         </div>
         <ul role="listbox" aria-label="Sortowanie" className="py-2 overflow-y-auto">
-          {SORT_OPTIONS.map(opt => {
+          {sortOptions.map(opt => {
             const selected = opt.value === currentSort.value;
             return (
               <li key={opt.value} role="option" aria-selected={selected}>
