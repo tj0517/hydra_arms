@@ -222,8 +222,9 @@ export const shopPageQuery = groq`*[_type == "shopPage"][0] {
       description,
       image,
       icon,
-      background,
-      link
+      link,
+      tag,
+      ctaText
     },
     items[] {
       _key,

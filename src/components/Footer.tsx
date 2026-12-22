@@ -1,9 +1,10 @@
 "use client";
 
-import { useRef, useEffect, useState } from "react";
+import { Fragment, useRef, useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { DEFAULT_ADRES_SIEDZIBY, DEFAULT_ADRES_SKLEP, DEFAULT_COMPANY_NAME, DEFAULT_TELEFON, siteEmails } from "@/lib/siteDefaults";
+import { openCookieSettings } from "@/components/CookiesBanner";
 import type { PaymentMarks } from "@/lib/shop/paymentMarks";
 
 const DEFAULT_NAV_LINKS = [
@@ -15,6 +16,8 @@ const DEFAULT_NAV_LINKS = [
   { href: "/kontakt", label: "Kontakt" },
   { href: "/sklep", label: "Sklep" },
 ];
+
+const LEGAL_LINK = "font-mono text-xs text-text-dim hover:text-accent transition-colors duration-300 uppercase tracking-[0.15em]";
 
 type SiteSettings = {
   companyName?: string;
@@ -235,12 +238,19 @@ export default function Footer({
               { href: "/polityka-jakosci",     label: "Polityka jakości" },
               { href: "/polityka-wsk",         label: "Polityka WSK" },
             ].map(({ href, label }) => (
-              <Link key={href} href={href} className="font-mono text-xs text-text-dim hover:text-accent transition-colors duration-300 uppercase tracking-[0.15em]">
-                [ {label} ]
-              </Link>
+              <Fragment key={href}>
+                <Link href={href} className={LEGAL_LINK}>
+                  [ {label} ]
+                </Link>
+                {href === "/polityka-cookies" && (
+                  <button type="button" onClick={openCookieSettings} className={`${LEGAL_LINK} cursor-pointer`}>
+                    [ Ustawienia cookies ]
+                  </button>
+                )}
+              </Fragment>
             ))}
             {/* Plain <a>: /llms.txt is a text file, not a page route (HA-3.10). */}
-            <a href="/llms.txt" className="font-mono text-xs text-text-dim hover:text-accent transition-colors duration-300 uppercase tracking-[0.15em]">
+            <a href="/llms.txt" className={LEGAL_LINK}>
               [ llms.txt ]
             </a>
           </div>

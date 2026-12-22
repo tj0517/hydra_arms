@@ -7,9 +7,12 @@ import { PortableText } from '@portabletext/react'
 import * as LucideIcons from 'lucide-react'
 import type { LucideProps } from 'lucide-react'
 import { urlFor } from '@/sanity/image'
+import SegmentCardContent from '@/components/sections/SegmentCardContent'
+import { FULL_HEIGHT, HALF_HEIGHT, fullWidthFrames, sourceArea, type ImageFrame, type SectionHeight } from '@/lib/shop/sectionImage'
 import type { ShopProduct } from '@/lib/supabase/types'
 import type { ListingCategory } from './listingFilters'
 import ProductCard, { type ListingCardFields } from './ProductCard'
+import SectionPicture from './SectionPicture'
 import type { HeroSliderBlock } from './ShopHeroSlider'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -55,10 +58,12 @@ interface TileGridBlock {
     description?: string
     image?: SanityImage
     icon?: SanityImage
-    background?: SanityImage
     link?: string
+    tag?: string
+    ctaText?: string
   }>
   columns?: '2' | '3' | '4' | '5'
+  /** 'icon' = "Rysunek": it took over the value of the removed "Ikona" look, so grids saved with it need no change (HA-3.20). */
   variant?: 'photo' | 'icon'
 }
 
@@ -175,14 +180,21 @@ function heightClass(h?: string) {
   return 'min-h-[440px] md:min-h-[520px]'
 }
 
+// Same heights as heightClass(). A compact banner is min 200 px and grows with its text.
+const BANNER_FRAMES: Record<string, ImageFrame[]> = {
+  full: fullWidthFrames(FULL_HEIGHT),
+  half: fullWidthFrames(HALF_HEIGHT),
+  compact: fullWidthFrames({ unit: 'px', phone: [200, 400], desktop: [200, 400] } satisfies SectionHeight),
+}
+
 function BannerSection({ block }: { block: BannerBlock }) {
-  const imgUrl = block.image ? urlFor(block.image).width(1600).height(800).url() : null
+  const frames = BANNER_FRAMES[block.height ?? 'half'] ?? BANNER_FRAMES.half
   const videoUrl = block.video?.asset?.url ?? block.videoPath ?? null
   const textColor = block.theme === 'light' ? 'text-black' : 'text-white'
   const subtitleColor = block.theme === 'light' ? 'text-black/60' : 'text-white/60'
 
   return (
-    <section className={`relative w-full overflow-hidden flex items-center py-12 md:py-16 ${heightClass(block.height)}`}>
+    <section data-testid="shop-banner" className={`relative w-full overflow-hidden flex items-center py-12 md:py-16 ${heightClass(block.height)}`}>
       {/* Background */}
       {videoUrl ? (
         <video
@@ -193,13 +205,11 @@ function BannerSection({ block }: { block: BannerBlock }) {
           playsInline
           className="absolute inset-0 w-full h-full object-cover"
         />
-      ) : imgUrl ? (
-        <Image
-          src={imgUrl}
+      ) : sourceArea(block.image) ? (
+        <SectionPicture
+          sources={frames.map(frame => ({ image: block.image, frame }))}
           alt={block.heading ?? ''}
-          fill
-          className="object-cover"
-          priority
+          testId="banner-image"
         />
       ) : (
         <div className="absolute inset-0 bg-white/[0.03]" />
@@ -360,15 +370,73 @@ const colsMap: Record<string, string> = {
   '5': 'grid-cols-2 sm:grid-cols-3 md:grid-cols-5',
 }
 
+// Width of one photo tile in colsMap (`sizes` of its image).
+const tileSizes: Record<string, string> = {
+  '2': '(max-width: 639px) 100vw, (max-width: 1399px) 50vw, 640px',
+  '3': '(max-width: 767px) 50vw, (max-width: 1399px) 33vw, 420px',
+  '4': '(max-width: 767px) 50vw, (max-width: 1399px) 25vw, 320px',
+  '5': '(max-width: 639px) 50vw, (max-width: 767px) 33vw, (max-width: 1399px) 20vw, 260px',
+}
+
+// "Rysunek" grid (HA-3.20): full screen width with the cells of ClientSegmentsGrid (/o-nas) —
+// page padding on the outer edges, a line between columns, none at the screen edge. Unlike
+// there, 2 cards per row on phones. One entry per window-width stage; class names stay literal.
+type CellStage = { perRow: number; first: string; middle: string; last: string }
+const TWO_PER_ROW: CellStage = {
+  perRow: 2,
+  first: 'pl-[clamp(32px,5vw,64px)] pr-3 sm:pr-[clamp(32px,5vw,64px)] border-r',
+  middle: '',
+  last: 'pl-3 sm:pl-[clamp(32px,5vw,64px)] pr-[clamp(32px,5vw,64px)] border-r-0',
+}
+const THREE_FROM_MD: CellStage = {
+  perRow: 3,
+  first: 'md:pl-[clamp(32px,5vw,64px)] md:pr-10 md:border-r',
+  middle: 'md:pl-10 md:pr-10 md:border-r',
+  last: 'md:pl-10 md:pr-[clamp(32px,5vw,64px)] md:border-r-0',
+}
+const drawingLayout: Record<string, { grid: string; stages: CellStage[] }> = {
+  '2': { grid: 'grid-cols-2', stages: [TWO_PER_ROW] },
+  '3': { grid: 'grid-cols-2 md:grid-cols-3', stages: [TWO_PER_ROW, THREE_FROM_MD] },
+  '4': {
+    grid: 'grid-cols-2 lg:grid-cols-4',
+    stages: [TWO_PER_ROW, {
+      perRow: 4,
+      first: 'lg:pl-[clamp(32px,5vw,64px)] lg:pr-8 lg:border-r',
+      middle: 'lg:pl-8 lg:pr-8 lg:border-r',
+      last: 'lg:pl-8 lg:pr-[clamp(32px,5vw,64px)] lg:border-r-0',
+    }],
+  },
+  '5': {
+    grid: 'grid-cols-2 md:grid-cols-3 xl:grid-cols-5',
+    stages: [TWO_PER_ROW, THREE_FROM_MD, {
+      perRow: 5,
+      first: 'xl:pl-[clamp(32px,5vw,64px)] xl:pr-8 xl:border-r',
+      middle: 'xl:pl-8 xl:pr-8 xl:border-r',
+      last: 'xl:pl-8 xl:pr-[clamp(32px,5vw,64px)] xl:border-r-0',
+    }],
+  },
+}
+
+function drawingCellClass(index: number, stages: CellStage[]): string {
+  return stages
+    .map(({ perRow, first, middle, last }) => {
+      const column = index % perRow
+      return column === 0 ? first : column === perRow - 1 ? last : middle
+    })
+    .join(' ')
+}
+
 function TileGridSection({ block }: { block: TileGridBlock }) {
   if (!block.tiles?.length) return null
   const cols = colsMap[block.columns ?? '4'] ?? colsMap['4']
-  const isIcon = block.variant === 'icon'
+  const sizes = tileSizes[block.columns ?? '4'] ?? tileSizes['4']
+  // "Rysunek" runs edge to edge; its heading lines up with the cards, as on /o-nas.
+  const isDrawing = block.variant === 'icon'
 
   return (
-    <section className="py-10 md:py-16 max-w-[1400px] mx-auto px-[clamp(32px,5vw,64px)]">
+    <section className={`py-10 md:py-16 ${isDrawing ? '' : 'max-w-[1400px] mx-auto px-[clamp(32px,5vw,64px)]'}`}>
       {(block.heading || block.subtitle) && (
-        <div className="mb-6">
+        <div className={`mb-6 ${isDrawing ? 'px-[clamp(32px,5vw,64px)]' : ''}`}>
           {block.subtitle && (
             <p className="font-mono text-[12px] text-text-dim tracking-[0.3em] uppercase mb-1.5">
               {block.subtitle}
@@ -381,10 +449,35 @@ function TileGridSection({ block }: { block: TileGridBlock }) {
           )}
         </div>
       )}
-      <div className={`grid ${cols} gap-3`}>
-        {block.tiles.map((tile) => {
-          if (isIcon) {
-            const inner = <IconTile tile={tile} />
+      {isDrawing ? (
+        <DrawingTiles tiles={block.tiles} columns={block.columns ?? '4'} />
+      ) : (
+        <div className={`grid ${cols} gap-3`}>
+          {block.tiles.map((tile) => {
+            const inner = (
+              <div className="group relative overflow-hidden border border-white/10 hover:border-accent/40 aspect-[4/3] flex items-end bg-white/[0.02] transition-all duration-300">
+                <SectionPicture
+                  sources={[{ image: tile.image, frame: { minRatio: 4 / 3, maxRatio: 4 / 3, sizes: () => sizes } }]}
+                  alt={tile.label ?? ''}
+                  className="transition-transform duration-500 group-hover:scale-[1.04]"
+                  testId="tile-image"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
+                <div className="relative z-10 p-4 w-full">
+                  {tile.label && (
+                    <p className="text-sm font-semibold text-white leading-snug group-hover:text-accent transition-colors">
+                      {tile.label}
+                    </p>
+                  )}
+                  {tile.description && (
+                    <p className="font-mono text-[12px] text-white/50 mt-1 tracking-wider">
+                      {tile.description}
+                    </p>
+                  )}
+                </div>
+                <div className="absolute inset-x-0 bottom-0 h-px bg-accent origin-left scale-x-0 group-hover:scale-x-100 transition-transform duration-300" />
+              </div>
+            )
             return tile.link ? (
               <Link key={tile._key} href={tile.link}>
                 {inner}
@@ -392,108 +485,67 @@ function TileGridSection({ block }: { block: TileGridBlock }) {
             ) : (
               <div key={tile._key}>{inner}</div>
             )
-          }
-          const imgUrl = tile.image ? urlFor(tile.image).width(600).height(400).url() : null
-          const inner = (
-            <div className="group relative overflow-hidden border border-white/10 hover:border-accent/40 aspect-[4/3] flex items-end bg-white/[0.02] transition-all duration-300">
-              {imgUrl && (
-                <Image
-                  src={imgUrl}
-                  alt={tile.label ?? ''}
-                  fill
-                  className="object-cover transition-transform duration-500 group-hover:scale-[1.04]"
-                />
-              )}
-              <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
-              <div className="relative z-10 p-4 w-full">
-                {tile.label && (
-                  <p className="text-sm font-semibold text-white leading-snug group-hover:text-accent transition-colors">
-                    {tile.label}
-                  </p>
-                )}
-                {tile.description && (
-                  <p className="font-mono text-[12px] text-white/50 mt-1 tracking-wider">
-                    {tile.description}
-                  </p>
-                )}
-              </div>
-              <div className="absolute inset-x-0 bottom-0 h-px bg-accent origin-left scale-x-0 group-hover:scale-x-100 transition-transform duration-300" />
-            </div>
-          )
-          return tile.link ? (
-            <Link key={tile._key} href={tile.link}>
-              {inner}
-            </Link>
-          ) : (
-            <div key={tile._key}>{inner}</div>
-          )
-        })}
-      </div>
+          })}
+        </div>
+      )}
     </section>
   )
 }
 
-function IconTile({ tile }: { tile: NonNullable<TileGridBlock['tiles']>[number] }) {
-  const bg = tile.background ?? tile.image
-  const bgUrl = bg ? urlFor(bg).width(600).height(450).url() : null
-  const iconUrl = tile.icon ? urlFor(tile.icon).url() : null
+type Tile = NonNullable<TileGridBlock['tiles']>[number]
 
+/**
+ * "Rysunek" variant (HA-3.20): the client-segment cards of /o-nas, full screen width as there.
+ */
+function DrawingTiles({ tiles, columns }: { tiles: Tile[]; columns: string }) {
+  const { grid, stages } = drawingLayout[columns] ?? drawingLayout['4']
   return (
-    <div className="group relative overflow-hidden border border-white/10 hover:border-accent/40 aspect-square sm:aspect-[4/3] flex flex-col items-center justify-center text-center bg-bg-card transition-all duration-300">
-      {bgUrl ? (
-        <>
-          <Image
-            src={bgUrl}
-            alt=""
-            fill
-            sizes="(max-width: 768px) 50vw, 25vw"
-            className="object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+    <div className={`grid ${grid} border-t border-white/[0.08]`} data-testid="drawing-tiles">
+      {tiles.map((tile, i) => {
+        const cell = `flex flex-col border-b border-white/[0.08] py-8 md:py-12 ${drawingCellClass(i, stages)}`
+        const content = (
+          <SegmentCardContent
+            drawing={sourceArea(tile.icon) && <TileDrawing tile={tile} />}
+            drawingHeight="h-[140px] sm:h-[180px] md:h-[260px]"
+            tag={tile.tag}
+            title={tile.label}
+            desc={tile.description}
+            ctaLabel={tile.link ? tile.ctaText : undefined}
           />
-          <div className="absolute inset-0 bg-black/75 group-hover:bg-black/65 transition-colors duration-300" />
-        </>
-      ) : (
-        <div
-          aria-hidden
-          className="absolute inset-0"
-          style={{
-            backgroundImage:
-              'radial-gradient(circle at 50% 35%, rgba(19,255,21,0.07), transparent 60%), linear-gradient(rgba(192,200,199,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(192,200,199,0.05) 1px, transparent 1px)',
-            backgroundSize: '100% 100%, 24px 24px, 24px 24px',
-          }}
-        />
-      )}
-      <div className="relative z-10 px-2.5 py-3 md:px-4 md:py-4 flex flex-col items-center gap-2.5 md:gap-3 w-full">
-        {iconUrl && (
-          <span
-            aria-hidden
-            className="block shrink-0 w-9 h-9 md:w-12 md:h-12 bg-white group-hover:bg-accent group-hover:scale-110 transition-all duration-300"
-            style={{
-              maskImage: `url(${iconUrl})`,
-              WebkitMaskImage: `url(${iconUrl})`,
-              maskSize: 'contain',
-              WebkitMaskSize: 'contain',
-              maskRepeat: 'no-repeat',
-              WebkitMaskRepeat: 'no-repeat',
-              maskPosition: 'center',
-              WebkitMaskPosition: 'center',
-            }}
-          />
-        )}
-        <div>
-          {tile.label && (
-            <p className="text-[13px] sm:text-sm md:text-base font-semibold text-white leading-snug text-balance hyphens-auto group-hover:text-accent transition-colors">
-              {tile.label}
-            </p>
-          )}
-          {tile.description && (
-            <p className="font-mono text-[12px] text-white/50 mt-1 tracking-wider line-clamp-2">
-              {tile.description}
-            </p>
-          )}
-        </div>
-      </div>
-      <div className="absolute inset-x-0 bottom-0 h-px bg-accent origin-left scale-x-0 group-hover:scale-x-100 transition-transform duration-300" />
+        )
+        return tile.link ? (
+          <Link key={tile._key} href={tile.link} className={cell} data-testid="drawing-tile">
+            {content}
+          </Link>
+        ) : (
+          <div key={tile._key} className={cell} data-testid="drawing-tile">
+            {content}
+          </div>
+        )
+      })}
     </div>
+  )
+}
+
+function TileDrawing({ tile }: { tile: Tile }) {
+  const area = sourceArea(tile.icon)
+  if (!area) return null
+  const ratio = area.width / area.height
+  const url = (w: number) => urlFor(tile.icon).width(w).auto('format').url()
+  const widths = [...[320, 640, 960, 1280].filter(w => w < area.width), Math.min(area.width, 1600)]
+  return (
+    // Plain <img>: the Sanity CDN already serves the drawing at the size it is shown (≤ 260 px high).
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={url(widths[0])}
+      srcSet={widths.map(w => `${url(w)} ${w}w`).join(', ')}
+      sizes={`${Math.round(260 * ratio)}px`}
+      alt={tile.label ?? ''}
+      loading="lazy"
+      draggable={false}
+      className="w-full h-full object-contain"
+      data-testid="tile-drawing"
+    />
   )
 }
 
@@ -507,7 +559,6 @@ function TextCtaSection({ block }: { block: TextCtaBlock }) {
   const isSplit = block.layout === 'split'
   const isCentered = block.layout === 'centered' || !block.layout
   const bg = bgClass[block.background ?? 'transparent']
-  const imgUrl = block.image ? urlFor(block.image).width(800).height(600).url() : null
 
   return (
     <section className={`${bg} py-16 md:py-20`}>
@@ -548,9 +599,15 @@ function TextCtaSection({ block }: { block: TextCtaBlock }) {
             </div>
           )}
         </div>
-        {isSplit && imgUrl && (
+        {isSplit && sourceArea(block.image) && (
           <div className="relative aspect-[4/3] overflow-hidden border border-white/10">
-            <Image src={imgUrl} alt={block.heading ?? ''} fill className="object-cover" />
+            <SectionPicture
+              sources={[{
+                image: block.image,
+                frame: { minRatio: 4 / 3, maxRatio: 4 / 3, sizes: () => '(max-width: 767px) 100vw, (max-width: 1399px) 50vw, 620px' },
+              }]}
+              alt={block.heading ?? ''}
+            />
           </div>
         )}
       </div>

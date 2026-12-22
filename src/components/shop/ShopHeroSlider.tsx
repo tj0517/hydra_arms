@@ -7,15 +7,18 @@
  *
  * - Image edge to edge; heading, subtitle and CTA inside the page container.
  * - Separate crop below md: `mobileImage`, or the desktop image cropped around its hotspot.
- *   Both crops come from the Sanity CDN at the target aspect (fit=crop honours the hotspot).
+ *   Both come from the Sanity CDN sized for the chosen height (SectionPicture, HA-3.20).
  * - Manual navigation only: arrows (md and up), dots, horizontal swipe. No autoplay.
- * - Low on purpose: 360 px on phones, 400 px from md (~270/310 px visible under the site
- *   header), so the next section's heading stays well above the fold at 375×812 and 1440×900.
+ * - Height set in Studio (HA-3.20): full screen and half as in the banner, ¾ of the screen
+ *   (default, also for blocks saved before the field existed), compact = 360 px / 400 px.
+ * - Text: at full and ¾ at the bottom left above the dots, in the type of the large banner;
+ *   at half and compact centred and smaller (tj review 2026-12-22).
  */
 import Link from 'next/link'
 import { useRef, useState, type PointerEvent } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { urlFor } from '@/sanity/image'
+import { FULL_HEIGHT, HALF_HEIGHT, fullWidthFrames, sourceArea, type ImageFrame } from '@/lib/shop/sectionImage'
+import SectionPicture from './SectionPicture'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type SanityImage = any
@@ -33,39 +36,46 @@ export interface HeroSlide {
 export interface HeroSliderBlock {
   _key: string
   _type: 'shopHeroSliderBlock'
+  height?: 'full' | 'three-quarters' | 'half' | 'compact'
   slides?: HeroSlide[]
 }
 
-const DESKTOP_RATIO = 1920 / 533 // matches the md+ box at ~1440×400
-const MOBILE_RATIO = 750 / 720 //   matches the phone box at ~375×360
-const DESKTOP_WIDTHS = [1280, 1920, 2560]
-const MOBILE_WIDTHS = [480, 750, 1080]
 const SWIPE_MIN_PX = 40
 
-function srcSet(image: SanityImage, widths: number[], ratio: number): string {
-  return widths
-    .map(w => `${urlFor(image).width(w).height(Math.round(w / ratio)).fit('crop').auto('format').url()} ${w}w`)
-    .join(', ')
+// Screen-relative heights never drop below the compact one, so the text fits on a phone held sideways.
+const SLIDER_HEIGHTS: Record<string, { className: string; dots?: string; largeText?: string; frames: ImageFrame[] }> = {
+  // On a phone the floating cart button covers the bottom of the screen — the dots sit above it.
+  full: { className: 'h-screen min-h-[360px] md:min-h-[400px]', dots: 'bottom-20 md:bottom-3', largeText: 'pb-32 md:pb-15', frames: fullWidthFrames(FULL_HEIGHT) },
+  'three-quarters': { className: 'h-[75vh] min-h-[360px] md:min-h-[400px]', largeText: 'pb-15', frames: fullWidthFrames({ unit: 'vh', value: 75 }) },
+  half: { className: 'h-[440px] md:h-[520px]', frames: fullWidthFrames(HALF_HEIGHT) },
+  compact: { className: 'h-[360px] md:h-[400px]', frames: fullWidthFrames({ unit: 'px', phone: [360, 360], desktop: [400, 400] }) },
 }
 
-function SlideImage({ slide, eager }: { slide: HeroSlide; eager: boolean }) {
-  if (!slide.image) return <div className="absolute inset-0 bg-white/[0.03]" />
-  const mobileSource = slide.mobileImage ?? slide.image
-  const fallback = urlFor(slide.image).width(1920).height(533).fit('crop').auto('format').url()
+const TEXT = {
+  position: 'justify-center pb-8',
+  heading: 'text-2xl md:text-4xl max-w-xl mb-2 md:mb-3',
+  subtitle: 'text-sm md:text-lg max-w-lg mb-5 md:mb-6',
+  button: 'px-6 py-2.5',
+}
+// The values of BannerSection (ShopPageSections); a test compares the two on one page.
+// On a phone held sideways that type does not fit, so it is the phone type of TEXT (tj 2026-12-22).
+// `largeText` above is the bottom padding: 24 px over the dots, kept also when a single slide has none.
+const LARGE_TEXT = {
+  heading: 'shrink-0 text-4xl md:text-6xl max-w-2xl mb-4 sideways:text-2xl sideways:leading-tight sideways:max-w-xl sideways:mb-2',
+  subtitle: 'shrink-0 text-lg md:text-xl max-w-xl mb-8 sideways:text-sm sideways:max-w-lg sideways:mb-5',
+  button: 'shrink-0 px-8 py-3 sideways:px-6 sideways:py-2.5',
+}
+
+function SlideImage({ slide, frames, eager }: { slide: HeroSlide; frames: ImageFrame[]; eager: boolean }) {
+  if (!sourceArea(slide.image)) return <div className="absolute inset-0 bg-white/[0.03]" />
+  const phoneImage = sourceArea(slide.mobileImage) ? slide.mobileImage : slide.image
   return (
-    <picture>
-      <source media="(max-width: 767px)" srcSet={srcSet(mobileSource, MOBILE_WIDTHS, MOBILE_RATIO)} sizes="100vw" />
-      <source media="(min-width: 768px)" srcSet={srcSet(slide.image, DESKTOP_WIDTHS, DESKTOP_RATIO)} sizes="100vw" />
-      {/* Plain <img> in <picture>: art direction (separate phone crop); the Sanity CDN sizes the crops. */}
-      <img
-        src={fallback}
-        alt=""
-        loading={eager ? 'eager' : 'lazy'}
-        fetchPriority={eager ? 'high' : 'auto'}
-        className="absolute inset-0 w-full h-full object-cover"
-        data-testid="hero-slide-image"
-      />
-    </picture>
+    <SectionPicture
+      sources={frames.map((frame, i) => ({ image: i === 0 ? phoneImage : slide.image, frame }))}
+      alt=""
+      eager={eager}
+      testId="hero-slide-image"
+    />
   )
 }
 
@@ -76,6 +86,8 @@ export default function ShopHeroSlider({ block }: { block: HeroSliderBlock }) {
 
   if (slides.length === 0) return null
   const count = slides.length
+  const height = SLIDER_HEIGHTS[block.height ?? 'three-quarters'] ?? SLIDER_HEIGHTS['three-quarters']
+  const text = height.largeText ? { ...LARGE_TEXT, position: `justify-end ${height.largeText}` } : TEXT
   const go = (next: number) => setIndex(((next % count) + count) % count)
 
   function onPointerDown(e: PointerEvent<HTMLDivElement>) {
@@ -96,7 +108,7 @@ export default function ShopHeroSlider({ block }: { block: HeroSliderBlock }) {
       aria-label="Polecane w sklepie"
       data-testid="hero-slider"
       data-active-index={index}
-      className="relative w-full h-[360px] md:h-[400px] overflow-hidden border-b border-white/10 select-none"
+      className={`relative w-full ${height.className} overflow-hidden border-b border-white/10 select-none`}
     >
       <div
         className="absolute inset-0 touch-pan-y"
@@ -122,23 +134,27 @@ export default function ShopHeroSlider({ block }: { block: HeroSliderBlock }) {
                 data-active={active ? 'true' : 'false'}
                 className="relative w-full h-full flex-shrink-0"
               >
-                <SlideImage slide={slide} eager={i === 0} />
+                <SlideImage slide={slide} frames={height.frames} eager={i === 0} />
                 <div className="absolute inset-0 bg-gradient-to-r from-black/75 via-black/35 to-black/5" />
+                {height.largeText && (
+                  // The larger text reaches further right, where the gradient above is almost clear
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/45 to-black/30 md:to-transparent" />
+                )}
                 <div className="absolute inset-x-0 top-0 h-[120px] bg-gradient-to-b from-bg/80 to-transparent" />
-                <div className="relative z-10 h-full max-w-[1400px] mx-auto px-[clamp(32px,5vw,64px)] md:px-[clamp(72px,6vw,96px)] flex flex-col justify-center items-start pt-[92px] pb-8">
+                <div className={`relative z-10 h-full max-w-[1400px] mx-auto px-[clamp(32px,5vw,64px)] md:px-[clamp(72px,6vw,96px)] flex flex-col items-start pt-[92px] ${text.position}`}>
                   {slide.heading && (
-                    <h2 className="text-2xl md:text-4xl font-bold tracking-tight leading-tight text-white max-w-xl mb-2 md:mb-3">
+                    <h2 className={`font-bold tracking-tight leading-tight text-white ${text.heading}`}>
                       {slide.heading}
                     </h2>
                   )}
                   {slide.subtitle && (
-                    <p className="text-sm md:text-lg text-white/70 max-w-lg mb-5 md:mb-6 line-clamp-2">{slide.subtitle}</p>
+                    <p className={`text-white/70 line-clamp-2 ${text.subtitle}`}>{slide.subtitle}</p>
                   )}
                   {slide.ctaText && slide.ctaLink && (
                     <Link
                       href={slide.ctaLink}
                       draggable={false}
-                      className="inline-block border border-accent text-accent font-mono text-xs tracking-[0.2em] px-6 py-2.5 hover:bg-accent hover:text-black transition-all duration-200"
+                      className={`inline-block border border-accent text-accent font-mono text-xs tracking-[0.2em] ${text.button} hover:bg-accent hover:text-black transition-all duration-200`}
                     >
                       {slide.ctaText}
                     </Link>
@@ -173,7 +189,7 @@ export default function ShopHeroSlider({ block }: { block: HeroSliderBlock }) {
           </button>
 
           {/* Dots */}
-          <div className="absolute bottom-3 inset-x-0 z-20 flex justify-center gap-1">
+          <div className={`absolute ${height.dots ?? 'bottom-3'} inset-x-0 z-20 flex justify-center gap-1`}>
             {slides.map((slide, i) => (
               <button
                 key={slide._key}

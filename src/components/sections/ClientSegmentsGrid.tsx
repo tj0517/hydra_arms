@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import TacticalEdge from "@/components/TacticalEdge";
-import CornerCTA from "@/components/ui/CornerCTA";
+import SegmentCardContent from "./SegmentCardContent";
 
 export interface Segment {
   tag: string;
@@ -85,7 +85,6 @@ interface ClientSegmentsGridProps {
 }
 
 export default function ClientSegmentsGrid({ segments, topBorder = false, glow = "green", plain = false }: ClientSegmentsGridProps) {
-  const tagClass = "font-mono text-[12px] tracking-[0.25em] text-accent/70 border border-accent/20 px-2.5 py-1 inline-block mb-5 w-fit";
   const is4 = segments.length === 4;
   const cols = is4 ? "lg:grid-cols-4" : "md:grid-cols-3";
   const inter = is4 ? "lg:px-8" : "md:px-10";
@@ -119,27 +118,18 @@ export default function ClientSegmentsGrid({ segments, topBorder = false, glow =
           key={seg.tag}
           className={`${borderR(i)} border-b border-white/[0.08] flex flex-col py-8 md:py-12 ${cellPad(i)}`}
         >
-          <div className="h-[180px] md:h-[260px] mb-6 md:mb-8">
-            {plain ? (
+          <SegmentCardContent
+            drawing={plain ? (
               <Image src={seg.img} alt={seg.title} width={900} height={450} className={`w-full h-full object-contain ${seg.imgClass ?? ''}`} style={seg.imgStyle} draggable={false} />
             ) : (
               <TacticalEdge src={seg.img} alt={seg.title} glow={glow} width={900} height={450} className={`w-full h-full ${seg.imgClass ?? ''}`} style={seg.imgStyle} />
             )}
-          </div>
-          <div className="flex flex-col flex-1">
-            <div className={tagClass}>
-              {seg.tag}
-            </div>
-            <h3 className="text-[clamp(1.4rem,2vw,1.9rem)] font-normal text-text leading-[1.1] mb-4">
-              {seg.title}
-            </h3>
-            <p className="font-mono text-[12px] tracking-[0.12em] uppercase text-text-dim leading-[1.9] text-justify">
-              {seg.desc}
-            </p>
-            <div className="mt-auto pt-8">
-              <CornerCTA href={seg.href} label="Dowiedz się więcej" />
-            </div>
-          </div>
+            tag={seg.tag}
+            title={seg.title}
+            desc={seg.desc}
+            ctaHref={seg.href}
+            ctaLabel="Dowiedz się więcej"
+          />
         </div>
       ))}
     </div>
