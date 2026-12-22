@@ -5,7 +5,8 @@ import { useRef, useState, useCallback } from "react";
 const CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@#$%&*!?";
 
 interface ScrambleLinkProps {
-  href: string;
+  /** Without it a <span> is rendered (for text inside another link). */
+  href?: string;
   children: string;
   className?: string;
   disabled?: boolean;
@@ -72,6 +73,14 @@ export default function ScrambleLink({
       </>
     );
   };
+
+  if (href === undefined) {
+    return (
+      <span className={`group ${className}`} onMouseEnter={scramble} onMouseLeave={reset}>
+        {renderStyled()}
+      </span>
+    );
+  }
 
   return (
     <a

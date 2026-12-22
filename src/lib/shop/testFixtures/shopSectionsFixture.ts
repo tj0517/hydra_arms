@@ -9,6 +9,9 @@
  *
  * Image refs are fictional (`image-ha244…`); Playwright answers cdn.sanity.io for them with
  * local SVGs (tests/shop/heroFixtureImages.ts). No Sanity or Supabase writes.
+ *
+ * HA-3.20 adds the `shop-visuals…` sets: "Rysunek" tiles, the slider at each height, banners with
+ * a wide image. Their refs (`image-ha320…`) are answered by tests/shop/visualsFixtureImages.ts.
  */
 import type { ShopSection } from '@/components/shop/ShopPageSections'
 
@@ -79,7 +82,90 @@ const NEW_ARRIVALS: ShopSection = {
   layout: '4col',
 }
 
+// ── HA-3.20 ──────────────────────────────────────────────────────────────────
+const VISUALS_SLIDER: Extract<ShopSection, { _type: 'shopHeroSliderBlock' }> = {
+  _key: 'ha320-hero',
+  _type: 'shopHeroSliderBlock', // no `height`: a block saved before the field existed
+  slides: [
+    {
+      _key: 'v1',
+      heading: 'Optyka na sezon',
+      subtitle: 'Lunety, kolimatory i lornetki od sprawdzonych producentów.',
+      ctaText: 'ZOBACZ OPTYKĘ',
+      ctaLink: '/sklep?cat=4003',
+      image: img('image-ha320slide1desk-3840x2400-png', { x: 0.7, y: 0.5 }),
+      mobileImage: img('image-ha320slide1mob-1290x2796-png'),
+    },
+    {
+      _key: 'v2',
+      heading: 'Wyposażenie taktyczne',
+      subtitle: 'Plecaki, pasy i rękawice.',
+      image: img('image-ha320slide2desk-3840x2400-png', { x: 0.85, y: 0.3 }),
+    },
+  ],
+}
+
+const VISUALS_SECTIONS: ShopSection[] = [
+  {
+    _key: 'ha320-drawings',
+    _type: 'shopTileGridBlock',
+    subtitle: 'Katalog',
+    heading: 'Kategorie z rysunkiem',
+    variant: 'drawing',
+    columns: '4',
+    tiles: [
+      {
+        _key: 'd1', label: 'Lornetki i lunety', tag: 'Optyka', ctaText: 'Zobacz produkty', link: '/sklep?cat=4003',
+        description: 'Lornetki, lunety i kolimatory do obserwacji i strzelectwa.',
+        icon: img('image-ha320binoculars-1000x1000-png'),
+      },
+      {
+        _key: 'd2', label: 'Kamizelki taktyczne', tag: 'Ochrona', link: '/sklep?cat=2003',
+        description: 'Kamizelki i pasy — bez przycisku.',
+        icon: img('image-ha320vest-738x910-png'),
+      },
+      { _key: 'd3', label: 'Noże', link: '/sklep?cat=2005', icon: img('image-ha320knife-1000x1000-png') },
+      {
+        _key: 'd4', label: 'Latarki', ctaText: 'Zobacz produkty', link: '/sklep?cat=7004',
+        icon: img('image-ha320flashlight-1000x1000-png'),
+      },
+    ],
+  },
+  {
+    _key: 'ha320-banner-half', _type: 'shopBannerBlock', height: 'half',
+    heading: 'Baner szeroki', subtitle: 'Zdjęcie 3840×1200, połowa ekranu', ctaText: 'ZOBACZ', ctaLink: '/sklep',
+    image: img('image-ha320bannerwide-3840x1200-png', { x: 0.75, y: 0.5 }),
+  },
+  {
+    _key: 'ha320-banner-compact', _type: 'shopBannerBlock', height: 'compact',
+    heading: 'Baner wąski', subtitle: 'Zdjęcie 1920×600, kompaktowy',
+    image: img('image-ha320bannersmall-1920x600-png', { x: 0.75, y: 0.5 }),
+  },
+  {
+    _key: 'ha320-banner-full', _type: 'shopBannerBlock', height: 'full',
+    heading: 'Baner pełny', image: img('image-ha320bannerwide-3840x1200-png', { x: 0.75, y: 0.5 }),
+  },
+  {
+    _key: 'ha320-photo', _type: 'shopTileGridBlock', heading: 'Kafelki ze zdjęciem', columns: '2',
+    tiles: [
+      { _key: 'p1', label: 'Zdjęcie A', link: '/sklep', image: img('image-ha320photo-2400x1600-png', { x: 0.75, y: 0.5 }) },
+      { _key: 'p2', label: 'Zdjęcie B', link: '/sklep', image: img('image-ha320photo-2400x1600-png') },
+    ],
+  },
+  {
+    _key: 'ha320-icon', _type: 'shopTileGridBlock', heading: 'Kafelki z ikoną', variant: 'icon', columns: '2',
+    tiles: [
+      { _key: 'i1', label: 'Ikona A', link: '/sklep', background: img('image-ha320photo-2400x1600-png'), icon: img('image-ha320knife-1000x1000-png') },
+      { _key: 'i2', label: 'Ikona B', link: '/sklep', icon: img('image-ha320flashlight-1000x1000-png') },
+    ],
+  },
+]
+
 export function shopSectionsFixture(name: string): ShopSection[] | null {
+  if (name === 'shop-visuals') return [VISUALS_SLIDER, ...VISUALS_SECTIONS]
+  if (name === 'shop-visuals-full') return [{ ...VISUALS_SLIDER, height: 'full' }, ...VISUALS_SECTIONS]
+  if (name === 'shop-visuals-half') return [{ ...VISUALS_SLIDER, height: 'half' }, ...VISUALS_SECTIONS]
+  if (name === 'shop-visuals-compact') return [{ ...VISUALS_SLIDER, height: 'compact' }, ...VISUALS_SECTIONS]
   if (name === 'hero-slider') return [SLIDER, CATEGORIES]
   if (name === 'new-arrivals') return [NEW_ARRIVALS]
   return null

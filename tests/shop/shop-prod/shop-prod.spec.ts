@@ -109,7 +109,7 @@ test.describe('/sklep production build (HA-2.44)', () => {
           walk(p)
         } else if (/\.(js|mjs|cjs|json|html|rsc)$/.test(e.name)) {
           const text = fs.readFileSync(p, 'utf8')
-          if (['ha244hero', 'shopSectionsFixture', 'SHOP_TEST_FIXTURES', 'x-ha-shop-fixture'].some(m => text.includes(m))) {
+          if (['ha244hero', 'ha320', 'shopSectionsFixture', 'SHOP_TEST_FIXTURES', 'x-ha-shop-fixture'].some(m => text.includes(m))) {
             hits.push(path.relative(process.cwd(), p))
           }
         }

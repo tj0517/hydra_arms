@@ -37,7 +37,7 @@ export const shopTileGridBlock = defineType({
               title: 'Ikona',
               type: 'image',
               options: { accept: 'image/svg+xml,image/png' },
-              description: 'Ikona kategorii, najlepiej SVG, białe/jednokolorowe',
+              description: 'Ikona kategorii, najlepiej SVG, białe/jednokolorowe. W wyglądzie „Rysunek” — biały rysunek techniczny na przezroczystym tle (PNG lub SVG, ok. 1000×1000).',
             }),
             defineField({
               name: 'background',
@@ -51,6 +51,18 @@ export const shopTileGridBlock = defineType({
               title: 'Link',
               type: 'string',
               description: 'Np. /sklep?category=pistolety lub /sklep/marka/glock',
+            }),
+            defineField({
+              name: 'tag',
+              title: 'Etykieta (zielona)',
+              type: 'string',
+              description: 'Tylko wygląd „Rysunek”: mała zielona etykieta w ramce nad tytułem, np. Optyka.',
+            }),
+            defineField({
+              name: 'ctaText',
+              title: 'Tekst przycisku',
+              type: 'string',
+              description: 'Tylko wygląd „Rysunek”, np. Zobacz produkty. Cały kafelek prowadzi do pola „Link”, także bez przycisku.',
             }),
           ],
           preview: {
@@ -70,6 +82,7 @@ export const shopTileGridBlock = defineType({
         list: [
           { title: 'Zdjęcie — etykieta na dole zdjęcia', value: 'photo' },
           { title: 'Ikona — ikona i etykieta na przyciemnionym tle', value: 'icon' },
+          { title: 'Rysunek — duży rysunek techniczny jak na stronie O nas', value: 'drawing' },
         ],
         layout: 'radio',
       },

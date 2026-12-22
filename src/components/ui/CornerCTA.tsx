@@ -3,7 +3,8 @@
 import ScrambleLink from "@/components/ScrambleLink";
 
 interface CornerCTAProps {
-  href: string;
+  /** Omit inside a card that is a link as a whole: same look and hover, no nested link. */
+  href?: string;
   label: string;
   className?: string;
   linkClassName?: string;

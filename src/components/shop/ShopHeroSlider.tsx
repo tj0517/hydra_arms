@@ -7,15 +7,16 @@
  *
  * - Image edge to edge; heading, subtitle and CTA inside the page container.
  * - Separate crop below md: `mobileImage`, or the desktop image cropped around its hotspot.
- *   Both crops come from the Sanity CDN at the target aspect (fit=crop honours the hotspot).
+ *   Both come from the Sanity CDN sized for the chosen height (SectionPicture, HA-3.20).
  * - Manual navigation only: arrows (md and up), dots, horizontal swipe. No autoplay.
- * - Low on purpose: 360 px on phones, 400 px from md (~270/310 px visible under the site
- *   header), so the next section's heading stays well above the fold at 375×812 and 1440×900.
+ * - Height set in Studio (HA-3.20): full screen and half as in the banner, ¾ of the screen
+ *   (default, also for blocks saved before the field existed), compact = 360 px / 400 px.
  */
 import Link from 'next/link'
 import { useRef, useState, type PointerEvent } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { urlFor } from '@/sanity/image'
+import { FULL_HEIGHT, HALF_HEIGHT, fullWidthFrames, sourceArea, type ImageFrame } from '@/lib/shop/sectionImage'
+import SectionPicture from './SectionPicture'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type SanityImage = any
@@ -33,39 +34,30 @@ export interface HeroSlide {
 export interface HeroSliderBlock {
   _key: string
   _type: 'shopHeroSliderBlock'
+  height?: 'full' | 'three-quarters' | 'half' | 'compact'
   slides?: HeroSlide[]
 }
 
-const DESKTOP_RATIO = 1920 / 533 // matches the md+ box at ~1440×400
-const MOBILE_RATIO = 750 / 720 //   matches the phone box at ~375×360
-const DESKTOP_WIDTHS = [1280, 1920, 2560]
-const MOBILE_WIDTHS = [480, 750, 1080]
 const SWIPE_MIN_PX = 40
 
-function srcSet(image: SanityImage, widths: number[], ratio: number): string {
-  return widths
-    .map(w => `${urlFor(image).width(w).height(Math.round(w / ratio)).fit('crop').auto('format').url()} ${w}w`)
-    .join(', ')
+// Screen-relative heights never drop below the compact one, so the text fits on a phone held sideways.
+const SLIDER_HEIGHTS: Record<string, { className: string; frames: ImageFrame[] }> = {
+  full: { className: 'h-screen min-h-[360px] md:min-h-[400px]', frames: fullWidthFrames(FULL_HEIGHT) },
+  'three-quarters': { className: 'h-[75vh] min-h-[360px] md:min-h-[400px]', frames: fullWidthFrames({ unit: 'vh', value: 75 }) },
+  half: { className: 'h-[440px] md:h-[520px]', frames: fullWidthFrames(HALF_HEIGHT) },
+  compact: { className: 'h-[360px] md:h-[400px]', frames: fullWidthFrames({ unit: 'px', phone: [360, 360], desktop: [400, 400] }) },
 }
 
-function SlideImage({ slide, eager }: { slide: HeroSlide; eager: boolean }) {
-  if (!slide.image) return <div className="absolute inset-0 bg-white/[0.03]" />
-  const mobileSource = slide.mobileImage ?? slide.image
-  const fallback = urlFor(slide.image).width(1920).height(533).fit('crop').auto('format').url()
+function SlideImage({ slide, frames, eager }: { slide: HeroSlide; frames: ImageFrame[]; eager: boolean }) {
+  if (!sourceArea(slide.image)) return <div className="absolute inset-0 bg-white/[0.03]" />
+  const phoneImage = sourceArea(slide.mobileImage) ? slide.mobileImage : slide.image
   return (
-    <picture>
-      <source media="(max-width: 767px)" srcSet={srcSet(mobileSource, MOBILE_WIDTHS, MOBILE_RATIO)} sizes="100vw" />
-      <source media="(min-width: 768px)" srcSet={srcSet(slide.image, DESKTOP_WIDTHS, DESKTOP_RATIO)} sizes="100vw" />
-      {/* Plain <img> in <picture>: art direction (separate phone crop); the Sanity CDN sizes the crops. */}
-      <img
-        src={fallback}
-        alt=""
-        loading={eager ? 'eager' : 'lazy'}
-        fetchPriority={eager ? 'high' : 'auto'}
-        className="absolute inset-0 w-full h-full object-cover"
-        data-testid="hero-slide-image"
-      />
-    </picture>
+    <SectionPicture
+      sources={frames.map((frame, i) => ({ image: i === 0 ? phoneImage : slide.image, frame }))}
+      alt=""
+      eager={eager}
+      testId="hero-slide-image"
+    />
   )
 }
 
@@ -76,6 +68,7 @@ export default function ShopHeroSlider({ block }: { block: HeroSliderBlock }) {
 
   if (slides.length === 0) return null
   const count = slides.length
+  const height = SLIDER_HEIGHTS[block.height ?? 'three-quarters'] ?? SLIDER_HEIGHTS['three-quarters']
   const go = (next: number) => setIndex(((next % count) + count) % count)
 
   function onPointerDown(e: PointerEvent<HTMLDivElement>) {
@@ -96,7 +89,7 @@ export default function ShopHeroSlider({ block }: { block: HeroSliderBlock }) {
       aria-label="Polecane w sklepie"
       data-testid="hero-slider"
       data-active-index={index}
-      className="relative w-full h-[360px] md:h-[400px] overflow-hidden border-b border-white/10 select-none"
+      className={`relative w-full ${height.className} overflow-hidden border-b border-white/10 select-none`}
     >
       <div
         className="absolute inset-0 touch-pan-y"
@@ -122,7 +115,7 @@ export default function ShopHeroSlider({ block }: { block: HeroSliderBlock }) {
                 data-active={active ? 'true' : 'false'}
                 className="relative w-full h-full flex-shrink-0"
               >
-                <SlideImage slide={slide} eager={i === 0} />
+                <SlideImage slide={slide} frames={height.frames} eager={i === 0} />
                 <div className="absolute inset-0 bg-gradient-to-r from-black/75 via-black/35 to-black/5" />
                 <div className="absolute inset-x-0 top-0 h-[120px] bg-gradient-to-b from-bg/80 to-transparent" />
                 <div className="relative z-10 h-full max-w-[1400px] mx-auto px-[clamp(32px,5vw,64px)] md:px-[clamp(72px,6vw,96px)] flex flex-col justify-center items-start pt-[92px] pb-8">

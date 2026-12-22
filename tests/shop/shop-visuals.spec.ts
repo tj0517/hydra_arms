@@ -1,0 +1,178 @@
+/**
+ * HA-3.20 — "Rysunek" tiles, slider height, sharp section images. Rendered from the local section
+ * fixtures `shop-visuals…` (header `x-ha-shop-fixture`, dev server only; Sanity is read-only).
+ */
+import { test, expect, type Locator, type Page } from '@playwright/test';
+import { dismissCookies, hideBanner } from './fixtures';
+import { routeVisualsFixtureImages } from './visualsFixtureImages';
+
+const SHOT_DIR = '.playwright-mcp/ha-3.20';
+const DESKTOP = { width: 1440, height: 900 };
+const PHONE = { width: 375, height: 812 };
+
+async function open(page: Page, size: { width: number; height: number }, fixture = 'shop-visuals') {
+  await page.setViewportSize(size);
+  await page.setExtraHTTPHeaders({ 'x-ha-shop-fixture': fixture });
+  await routeVisualsFixtureImages(page);
+  await dismissCookies(page);
+  await page.goto('/sklep', { waitUntil: 'domcontentloaded' });
+  await hideBanner(page);
+  await page.addStyleTag({ content: 'nextjs-portal { display: none !important; }' });
+  await page.getByTestId('hero-slider').waitFor({ timeout: 20_000 });
+}
+
+const heightOf = async (l: Locator) => (await l.boundingBox())!.height;
+const banner = (page: Page, heading: string) =>
+  page.locator('main section').filter({ has: page.getByRole('heading', { name: heading, exact: true }) });
+
+/** Size on screen and the real pixel size of the file the browser picked (naturalWidth of a srcset image is divided by its density). */
+async function measure(image: Locator) {
+  await image.scrollIntoViewIfNeeded();
+  await expect.poll(() => image.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0), { timeout: 15_000 }).toBe(true);
+  return image.evaluate(async (el: HTMLImageElement) => {
+    const file = new Image();
+    file.src = el.currentSrc;
+    await file.decode();
+    // offsetWidth: layout size, untouched by hover/entry transforms
+    return { box: [el.offsetWidth, el.offsetHeight], file: [file.naturalWidth, file.naturalHeight], url: decodeURIComponent(el.currentSrc) };
+  });
+}
+
+test.describe('"Rysunek" tiles', () => {
+  test('1440×900: large drawing, only the filled fields, the whole card is the link', async ({ page }) => {
+    await open(page, DESKTOP);
+    const cards = page.getByTestId('drawing-tile');
+    await expect(cards).toHaveCount(4);
+    await cards.first().scrollIntoViewIfNeeded();
+
+    const tops = new Set<number>();
+    for (let i = 0; i < 4; i++) {
+      const card = cards.nth(i);
+      const { box, file } = await measure(card.getByTestId('tile-drawing'));
+      const cardBox = (await card.boundingBox())!;
+      tops.add(Math.round(cardBox.y));
+      const drawn = Math.min(box[0], (box[1] * file[0]) / file[1]); // object-contain
+      console.log(`[drawing ${i + 1}] card ${Math.round(cardBox.width)} px, drawing ${Math.round(drawn)} px = ${Math.round((100 * drawn) / cardBox.width)}%, file ${file.join('×')}`);
+      expect(drawn / cardBox.width).toBeGreaterThanOrEqual(0.6);
+    }
+    expect(tops.size).toBe(1); // 4 columns
+
+    // Only what is filled in; the button is not a second link inside the card
+    const expected = [
+      { href: '/sklep?cat=4003', tag: 'Optyka', desc: true, button: true },
+      { href: '/sklep?cat=2003', tag: 'Ochrona', desc: true, button: false },
+      { href: '/sklep?cat=2005', tag: null, desc: false, button: false },
+      { href: '/sklep?cat=7004', tag: null, desc: false, button: true },
+    ];
+    for (const [i, e] of expected.entries()) {
+      const card = cards.nth(i);
+      expect(await card.evaluate(el => el.tagName)).toBe('A');
+      await expect(card).toHaveAttribute('href', e.href);
+      await expect(card.locator('a')).toHaveCount(0);
+      await expect(card.getByRole('heading', { level: 3 })).toHaveCount(1);
+      await expect(card.locator('p')).toHaveCount(e.desc ? 1 : 0);
+      await expect(card.getByText('Zobacz produkty')).toHaveCount(e.button ? 1 : 0);
+      if (e.tag) await expect(card.getByText(e.tag, { exact: true })).toBeVisible();
+      else await expect(card.locator('div.border')).toHaveCount(0);
+    }
+
+    // A click on the drawing itself opens the link
+    await cards.nth(2).getByTestId('tile-drawing').click();
+    await expect(page).toHaveURL(/\/sklep\?cat=2005/);
+  });
+
+  test('375×812: 2 cards per row, nothing sticks out of a card', async ({ page }) => {
+    await open(page, PHONE);
+    const cards = page.getByTestId('drawing-tile');
+    await expect(cards).toHaveCount(4);
+    const boxes = await Promise.all([0, 1, 2, 3].map(async i => (await cards.nth(i).boundingBox())!));
+    expect(boxes[0].y).toBe(boxes[1].y);
+    expect(boxes[2].y).toBe(boxes[3].y);
+    expect(boxes[2].y).toBeGreaterThan(boxes[0].y);
+    for (let i = 0; i < 4; i++) {
+      expect(await cards.nth(i).evaluate(el => el.scrollWidth - el.clientWidth), `card ${i + 1}`).toBeLessThanOrEqual(0);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(PHONE.width);
+  });
+});
+
+test.describe('slider height', () => {
+  for (const size of [DESKTOP, PHONE]) {
+    const at = `${size.width}×${size.height}`;
+
+    test(`${at}: a block without the field is ¾ of the screen`, async ({ page }) => {
+      await open(page, size);
+      const h = await heightOf(page.getByTestId('hero-slider'));
+      console.log(`[slider ${at}] default ${h} px = ${((100 * h) / size.height).toFixed(1)}%`);
+      expect(Math.abs(h / size.height - 0.75)).toBeLessThanOrEqual(0.02);
+    });
+
+    test(`${at}: full and half equal the banner, compact is 360/400 px, the text fits`, async ({ page }) => {
+      const compact = size === DESKTOP ? 400 : 360;
+      for (const [name, expected] of [['full', 'Baner pełny'], ['half', 'Baner szeroki'], ['compact', compact]] as const) {
+        await open(page, size, `shop-visuals-${name}`);
+        const slider = page.getByTestId('hero-slider');
+        const h = await heightOf(slider);
+        const target = typeof expected === 'number' ? expected : await heightOf(banner(page, expected));
+        console.log(`[slider ${at}] ${name} ${h} px, expected ${target}`);
+        expect(h).toBe(target);
+        // Text between the site header (92 px) and the dots
+        const slide = page.getByTestId('hero-slide').first();
+        const heading = (await slide.getByRole('heading').boundingBox())!;
+        const cta = (await slide.getByRole('link').boundingBox())!;
+        expect(heading.y).toBeGreaterThanOrEqual(90);
+        expect(cta.y + cta.height).toBeLessThanOrEqual(h - 24);
+      }
+    });
+  }
+
+  test('375×812: the phone image is used at ¾', async ({ page }) => {
+    await open(page, PHONE);
+    const slides = page.getByTestId('hero-slide');
+    expect((await measure(slides.nth(0).getByTestId('hero-slide-image'))).url).toContain('ha320slide1mob');
+    expect((await measure(slides.nth(1).getByTestId('hero-slide-image'))).url).toContain('ha320slide2desk');
+  });
+});
+
+test.describe('sharp images on a 2× screen', () => {
+  test.use({ deviceScaleFactor: 2 });
+
+  function expectSharp(label: string, m: Awaited<ReturnType<typeof measure>>, sourceWidth: number) {
+    console.log(`[sharp] ${label}: shown ${m.box.join('×')}, file ${m.file.join('×')}`);
+    expect(m.url).not.toContain('w=1600&h=800');
+    expect(m.file[0]).toBeGreaterThanOrEqual(Math.min(m.box[0] * 2, sourceWidth));
+  }
+
+  test('banner: file at least 2× the shown width, or the whole source', async ({ page }) => {
+    await open(page, DESKTOP);
+    expectSharp('banner half', await measure(page.getByAltText('Baner szeroki')), 3840);
+    expectSharp('banner compact', await measure(page.getByAltText('Baner wąski')), 1920);
+  });
+
+  test('slider and tiles: file at least 2× the shown width', async ({ page }) => {
+    await open(page, DESKTOP);
+    expectSharp('slide ¾', await measure(page.getByTestId('hero-slide-image').first()), 3840);
+    expectSharp('drawing', await measure(page.getByTestId('tile-drawing').first()), 1000);
+    expectSharp('photo tile', await measure(page.getByAltText('Zdjęcie A')), 2400);
+    expectSharp('icon tile background', await measure(page.getByTestId('tile-image').nth(2)), 2400);
+  });
+});
+
+test.describe('screenshots', () => {
+  for (const [name, size] of [['1440', DESKTOP], ['375', PHONE]] as const) {
+    test(`tiles, slider heights and banners at ${name}`, async ({ page }) => {
+      test.setTimeout(60_000);
+      for (const f of ['', '-full', '-half', '-compact']) {
+        await open(page, size, `shop-visuals${f}`);
+        await measure(page.getByTestId('hero-slide-image').first());
+        await page.waitForTimeout(1000);
+        await page.screenshot({ path: `${SHOT_DIR}/slider${f || '-three-quarters'}-${name}.png` });
+      }
+      const tiles = page.getByTestId('drawing-tiles');
+      for (let i = 0; i < 4; i++) await measure(page.getByTestId('tile-drawing').nth(i));
+      await tiles.evaluate(el => window.scrollTo(0, el.getBoundingClientRect().top + scrollY - 200));
+      await page.waitForTimeout(2000);
+      await page.screenshot({ path: `${SHOT_DIR}/tiles-${name}.png` });
+    });
+  }
+});
