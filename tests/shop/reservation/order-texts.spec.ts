@@ -66,9 +66,18 @@ for (const { name, path } of PAGES) {
       if (name === 'order page' && status === 'shipped') await shots(page, '15-split-pickup-after-shipping', page.getByTestId('related-order-status'))
     }
 
-    // The other way round nothing changes: the shipped half talks about the reservation.
-    await page.goto(path + ship)
-    await expect(split(page).getByText('Rezerwacja przyjęta — umowa i zapłata w sklepie w Krakowie')).toBeVisible({ timeout: 20_000 })
+    // The other way round: the shipped half about the reservation (tj 2026-12-22: no sentence once it is over).
+    for (const [status, label, text] of [
+      ['reservation', 'Rezerwacja', 'Rezerwacja przyjęta — umowa i zapłata w sklepie w Krakowie'],
+      ['delivered', 'Odebrane', null],
+      ['cancelled', 'Anulowane', null],
+    ] as const) {
+      await setStatus(pickup, status)
+      await page.goto(path + ship)
+      await expect(page.getByTestId('related-order-status')).toHaveText(`Status: ${label}`, { timeout: 20_000 })
+      await expect.soft(split(page).getByText(/^(Pozostałe produkty|Rezerwacja przyjęta)/), `reservation ${status}`).toHaveText(text ? [text] : [])
+      if (name === 'order page' && status === 'delivered') await shots(page, '18-split-shipped-half-reservation-collected', page.getByTestId('related-order-status'))
+    }
   })
 
   test(`RED PROOF: ${name} — the pickup box of a reservation, by its status; other pickup orders as before`, async ({ page, baseURL }) => {

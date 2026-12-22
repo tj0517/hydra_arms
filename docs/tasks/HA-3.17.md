@@ -1,7 +1,7 @@
 ---
 id: HA-3.17
 title: Płatność i zamówienie — powrót z P24, przelew w drodze, rezerwacja towaru koncesjonowanego
-status: review
+status: done
 difficulty: L
 model: claude-opus-5-6
 model_approved: null
@@ -104,3 +104,6 @@ Uzgodnione z tj 2026-12-21 (druga tura, zastępuje pierwszą). Wygląd: istniej�
 - 2026-12-21 tj: rat w P24 nie będzie, `P24_CHANNEL` zostaje 12547
 - 2026-12-21 tj: tekst o części wysyłkowej zależy od jej statusu — czeka na płatność / opłacone: „Pozostałe produkty wyślemy kurierem w osobnym zamówieniu.”; wysłane / dostarczone: dotychczasowy; anulowane: bez zdania
 - 2026-12-21 tj: ramka odbioru rezerwacji — „Towar czeka na Ciebie w siedzibie HYDRA ARMS. Skontaktujemy się z Tobą w celu ustalenia terminu.”; po odbiorze lub anulowaniu ramka bez tego tekstu; inne odbiory bez zmian
+- 2026-12-22 tj: lista metod P24 — „Sprawdziłem, zgadza się”: bez przelewu tradycyjnego i rat; są BLIK, karty, portfele i przelewy bankowe
+- 2026-12-22 tj: zamówienie podzielone, którego rezerwacja jest już odebrana lub anulowana — strona części wysyłkowej bez zdania o niej, zostaje sama linia „Status: …”
+- 2026-12-22 · odbiór tj, PR #94 · 12 z 12 kryteriów udowodnione: testy z czerwonym dowodem, CI, podgląd tj („Widziałem, jest OK”), lista metod P24 sprawdzona przez tj · migracja 024 przed merge'em

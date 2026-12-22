@@ -4,8 +4,13 @@
  */
 
 /** The other half of a split order. */
-export function relatedOrderText(related: { status: string; fulfillment_route: string | null }): string | null {
+export function relatedOrderText(related: {
+  status: string
+  fulfillment_route: string | null
+  is_reservation: boolean
+}): string | null {
   if (related.status === 'reservation') return 'Rezerwacja przyjęta — umowa i zapłata w sklepie w Krakowie'
+  if (related.is_reservation && (related.status === 'delivered' || related.status === 'cancelled')) return null
   if (related.fulfillment_route === 'pickup') return 'Pozostałe produkty czekają na odbiór osobisty w osobnym zamówieniu.'
   switch (related.status) {
     case 'pending_payment':
