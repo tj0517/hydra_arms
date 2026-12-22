@@ -1,0 +1,4 @@
+# Exact findings that are not secrets: commit:file:rule:line. Never add a whole commit or file here.
+# HA-3.20: Sanity _key values of the dev-only shop fixture ('ha320-drawings', 'ha320-banner-compact')
+a92a71b1575016fbcf9169b8fea8283ea1fda138:src/lib/shop/testFixtures/shopSectionsFixture.ts:generic-api-key:110
+a92a71b1575016fbcf9169b8fea8283ea1fda138:src/lib/shop/testFixtures/shopSectionsFixture.ts:generic-api-key:140
