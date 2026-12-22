@@ -20,6 +20,8 @@ export const FIXTURE_IMAGE = /^\/images\/.*\/ha320([a-z0-9]+)-(\d+)x(\d+)\.\w+$/
 function pictureSvg(name: string, w: number, h: number): Buffer {
   const [fx, fy] = FOCAL[name] ?? [0.5, 0.5];
   const step = Math.round(h / 60);
+  // A nearly white photo: the hardest background for white text
+  if (name === 'bright') return Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="#f4f4f0"/></svg>`);
   return Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">
   <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#27503a"/><stop offset="1" stop-color="#111a1c"/></linearGradient>
   <pattern id="p" width="${step}" height="${step}" patternUnits="userSpaceOnUse"><path d="M0 0H${step}M0 0V${step}" stroke="#fff" stroke-opacity=".22" stroke-width="2"/></pattern></defs>

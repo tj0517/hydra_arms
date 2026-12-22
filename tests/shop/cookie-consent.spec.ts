@@ -53,4 +53,80 @@ test.describe('cookie consent', () => {
     await expect(banner).toBeHidden();
     expect(await stored(page)).toEqual(choice);
   });
+
+  test.describe('footer button "Ustawienia cookies"', () => {
+    const settings = (page: Page) => page.locator('footer').getByRole('button', { name: 'Ustawienia cookies' });
+    const banner = (page: Page) => page.locator('.cookies-banner');
+    const switches = async (page: Page) => [await isOn(page, 'NIEZBĘDNE'), await isOn(page, 'ANALITYCZNE'), await isOn(page, 'MARKETINGOWE')];
+
+    test('opens the window with the saved choice, a new choice replaces it, no reload', async ({ page }) => {
+      await firstVisit(page);
+      await page.getByRole('button', { name: 'AKCEPTUJ WSZYSTKIE', exact: true }).click();
+      await page.reload();
+      await page.waitForTimeout(2000); // a returning visitor: the window must not open by itself
+      await expect(banner(page)).toBeHidden();
+      await page.evaluate(() => { (window as unknown as { sameDocument: boolean }).sameDocument = true; });
+
+      await settings(page).click();
+      await expect(banner(page)).toBeVisible();
+      expect(await switches(page)).toEqual([true, true, true]);
+      await toggle(page, 'ANALITYCZNE').click();
+      await page.getByRole('button', { name: 'ZAPISZ WYBÓR', exact: true }).click();
+      await expect(banner(page)).toBeHidden();
+      expect(await stored(page)).toEqual({ necessary: true, analytics: false, marketing: true });
+
+      // The other two buttons replace the choice as well, and the switches follow it
+      for (const [button, choice] of [['TYLKO NIEZBĘDNE', NECESSARY_ONLY], ['AKCEPTUJ WSZYSTKIE', { necessary: true, analytics: true, marketing: true }]] as const) {
+        await settings(page).click();
+        await page.getByRole('button', { name: button, exact: true }).click();
+        await expect(banner(page)).toBeHidden();
+        expect(await stored(page)).toEqual(choice);
+      }
+      await settings(page).click();
+      await expect.poll(() => switches(page)).toEqual([true, true, true]);
+      expect(await page.evaluate(() => (window as unknown as { sameDocument?: boolean }).sameDocument)).toBe(true);
+    });
+
+    test('nothing saved, or an unreadable value: only "Niezbędne" is on', async ({ page }) => {
+      await firstVisit(page);
+      await page.getByRole('button', { name: 'AKCEPTUJ WSZYSTKIE', exact: true }).click();
+      for (const value of [null, 'not json', '{"analytics":"yes"}']) {
+        await page.evaluate(([k, v]) => { if (v === null) localStorage.removeItem(k!); else localStorage.setItem(k!, v!); }, [KEY, value]);
+        await settings(page).click();
+        await expect(banner(page)).toBeVisible();
+        await expect.poll(() => switches(page), `stored: ${value}`).toEqual([true, false, false]);
+        await page.getByRole('button', { name: 'AKCEPTUJ WSZYSTKIE', exact: true }).click();
+        await expect(banner(page)).toBeHidden();
+      }
+    });
+
+    test('works from the keyboard and gives the focus back', async ({ page }) => {
+      await firstVisit(page);
+      await page.getByRole('button', { name: 'TYLKO NIEZBĘDNE', exact: true }).click();
+      await page.locator('footer').getByRole('link', { name: 'Polityka cookies' }).focus();
+      await page.keyboard.press('Tab');
+      await expect(settings(page)).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(banner(page)).toBeVisible();
+      await page.keyboard.press('Tab'); // the necessary switch is disabled, so the first stop is a link in the window
+      expect(await page.evaluate(() => !!document.activeElement?.closest('.cookies-banner'))).toBe(true);
+      await toggle(page, 'MARKETINGOWE').focus();
+      await page.keyboard.press('Space');
+      await page.getByRole('button', { name: 'ZAPISZ WYBÓR', exact: true }).focus();
+      await page.keyboard.press('Enter');
+      await expect(banner(page)).toBeHidden();
+      expect(await stored(page)).toEqual({ necessary: true, analytics: false, marketing: true });
+      await expect(settings(page)).toBeFocused();
+    });
+
+    test('is in the footer of the home, shop, product, checkout and account pages', async ({ page, request }) => {
+      test.setTimeout(90_000);
+      const product = (await (await request.get('/api/shop/products?limit=1')).json()).products[0].id;
+      await page.addInitScript(k => localStorage.setItem(k, '{"necessary":true}'), KEY);
+      for (const url of ['/', '/sklep', `/sklep/${product}`, '/sklep/zamowienie', '/konto']) {
+        await page.goto(url);
+        await expect(settings(page), `${url} → ${page.url()}`).toHaveCount(1);
+      }
+    });
+  });
 });

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 
 type CookiePrefs = {
@@ -10,6 +10,22 @@ type CookiePrefs = {
 };
 
 const STORAGE_KEY = "hydra_cookie_consent";
+const OPEN_EVENT = "hydra:cookie-settings";
+
+/** Opens the window again on the current page (footer button "Ustawienia cookies", HA-3.20). */
+export function openCookieSettings() {
+  window.dispatchEvent(new Event(OPEN_EVENT));
+}
+
+/** The visitor's saved choice; anything missing or unreadable counts as "off". */
+function savedPrefs(): CookiePrefs {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null");
+    return { necessary: true, analytics: saved?.analytics === true, marketing: saved?.marketing === true };
+  } catch {
+    return { necessary: true, analytics: false, marketing: false };
+  }
+}
 
 function hasConsent(): boolean {
   try {
@@ -39,12 +55,32 @@ export default function CookiesBanner() {
     marketing: false,
   });
 
+  const windowRef = useRef<HTMLDivElement>(null);
+  const openerRef = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    const open = () => {
+      openerRef.current = document.activeElement as HTMLElement | null;
+      setPrefs(savedPrefs());
+      // globals.css hides the window while this attribute is set; saving sets it again
+      document.documentElement.removeAttribute("data-cookies-ok");
+      setMounted(true);
+    };
+    window.addEventListener(OPEN_EVENT, open);
+    return () => window.removeEventListener(OPEN_EVENT, open);
+  }, []);
+  useEffect(() => {
+    // Reopened from the footer: the keyboard continues in the window, and goes back to the footer after
+    if (mounted && openerRef.current) windowRef.current?.focus({ preventScroll: true });
+  }, [mounted]);
+
   const save = (p: CookiePrefs) => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(p));
     } catch {}
     document.documentElement.setAttribute("data-cookies-ok", "1");
     setMounted(false);
+    openerRef.current?.focus({ preventScroll: true });
+    openerRef.current = null;
   };
 
   const acceptAll = () => save({ necessary: true, analytics: true, marketing: true });
@@ -84,7 +120,7 @@ export default function CookiesBanner() {
       <div className="absolute inset-0 bg-black/[0.55]" />
 
       {/* Terminal window */}
-      <div className="relative w-full max-w-[640px] border border-accent/20 bg-[#060806] shadow-[0_0_80px_color-mix(in_srgb,var(--color-accent)_4%,transparent)] overflow-hidden">
+      <div ref={windowRef} tabIndex={-1} className="relative w-full max-w-[640px] outline-none border border-accent/20 bg-[#060806] shadow-[0_0_80px_color-mix(in_srgb,var(--color-accent)_4%,transparent)] overflow-hidden">
 
         {/* Scanlines */}
         <div

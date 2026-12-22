@@ -105,6 +105,20 @@ const VISUALS_SLIDER: Extract<ShopSection, { _type: 'shopHeroSliderBlock' }> = {
   ],
 }
 
+/** The longest text Studio accepts (80 + 160 characters) over a nearly white photo. */
+const LONG_SLIDER: typeof VISUALS_SLIDER = {
+  ...VISUALS_SLIDER,
+  slides: ['v1', 'v2'].map(_key => ({
+    _key,
+    heading: 'Noktowizja, termowizja i optyka dzienna dla myśliwych, strzelców i służb w kraju',
+    subtitle: 'Lunety, kolimatory, lornetki i dalmierze od sprawdzonych producentów. Montaż, przystrzelanie i serwis na miejscu, a doradca pomoże dobrać sprzęt do Twojej broni',
+    ctaText: 'ZOBACZ OPTYKĘ',
+    ctaLink: '/sklep?cat=4003',
+    image: img('image-ha320bright-3840x2400-png'),
+  })),
+}
+const oneSlide = (block: typeof VISUALS_SLIDER) => ({ ...block, slides: block.slides?.slice(0, 1) })
+
 const VISUALS_SECTIONS: ShopSection[] = [
   {
     _key: 'ha320-drawings',
@@ -185,6 +199,10 @@ export function shopSectionsFixture(name: string): ShopSection[] | null {
   if (name === 'shop-visuals-full') return [{ ...VISUALS_SLIDER, height: 'full' }, ...VISUALS_SECTIONS]
   if (name === 'shop-visuals-half') return [{ ...VISUALS_SLIDER, height: 'half' }, ...VISUALS_SECTIONS]
   if (name === 'shop-visuals-compact') return [{ ...VISUALS_SLIDER, height: 'compact' }, ...VISUALS_SECTIONS]
+  if (name === 'shop-visuals-long') return [LONG_SLIDER]
+  if (name === 'shop-visuals-long-full') return [{ ...LONG_SLIDER, height: 'full' }]
+  if (name === 'shop-visuals-single') return [oneSlide(VISUALS_SLIDER)]
+  if (name === 'shop-visuals-single-full') return [{ ...oneSlide(VISUALS_SLIDER), height: 'full' }]
   if (name === 'hero-slider') return [SLIDER, CATEGORIES]
   if (name === 'new-arrivals') return [NEW_ARRIVALS]
   return null

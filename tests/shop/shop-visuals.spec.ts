@@ -254,6 +254,100 @@ test.describe('slider height', () => {
   });
 });
 
+test.describe('slider text (tj review 2026-12-22)', () => {
+  const SIDEWAYS = { width: 812, height: 375 };
+  const px = (n: number) => Math.round(n * 10) / 10;
+  type Rect = { left: number; top: number; right: number; bottom: number };
+
+  /** Rectangles and type of the first slide's text, and of everything it must stay clear of. */
+  async function layout(page: Page) {
+    await page.evaluate(() => document.fonts.ready);
+    const rect = async (l: Locator): Promise<Rect | null> => {
+      if (!(await l.isVisible())) return null;
+      const b = (await l.boundingBox())!;
+      return { left: px(b.x), top: px(b.y), right: px(b.x + b.width), bottom: px(b.y + b.height) };
+    };
+    const slide = page.getByTestId('hero-slide').first();
+    return {
+      slider: (await rect(page.getByTestId('hero-slider')))!,
+      heading: (await rect(slide.getByRole('heading')))!,
+      subtitle: (await rect(slide.locator('p')))!,
+      cta: (await rect(slide.getByRole('link')))!,
+      others: {
+        header: await rect(page.locator('body nav').first()),
+        firstDot: await rect(page.getByTestId('hero-dot').first()),
+        lastDot: await rect(page.getByTestId('hero-dot').last()),
+        prev: await rect(page.getByTestId('hero-prev')),
+        next: await rect(page.getByTestId('hero-next')),
+        cart: await rect(page.getByTestId('cart-trigger')),
+      },
+    };
+  }
+
+  /** Type sizes, spacing and button padding of a block's heading, subtitle and button. */
+  const type = (root: Locator) => root.evaluate(el => ['h2', 'p', 'a'].map(q => {
+    const s = getComputedStyle(el.querySelector(q)!);
+    return [s.fontSize, s.lineHeight, s.fontWeight, s.letterSpacing, s.maxWidth, s.marginBottom, s.padding].join(' | ');
+  }));
+
+  for (const size of [DESKTOP, PHONE]) {
+    const at = `${size.width}×${size.height}`;
+    for (const [name, fixture] of [['¾ (no height saved)', ''], ['full', '-full']]) {
+      test(`${at}, ${name}: text at the bottom left, just above the dots, in the type of the large banner`, async ({ page }) => {
+        await open(page, size, `shop-visuals${fixture}`);
+        const l = await layout(page);
+        console.log(`[text ${at}] ${name} ${JSON.stringify(l)}`);
+        expect.soft(await type(page.getByTestId('hero-slide').first()), 'size').toEqual(await type(banner(page, 'Baner szeroki')));
+        const left = size === DESKTOP ? 106.4 : 32; // the container edge from before this change
+        expect([l.heading.left, l.subtitle.left, l.cta.left]).toEqual([left, left, left]);
+        expect(px(l.others.firstDot!.top - l.cta.bottom), 'position: button to dots').toBe(24);
+
+        // A single slide has no dots; the distance from the bottom edge stays
+        const fromEdge = px(l.slider.bottom - l.cta.bottom);
+        await open(page, size, `shop-visuals-single${fixture}`);
+        const single = await layout(page);
+        expect(single.others.firstDot).toBeNull();
+        expect(px(single.slider.bottom - single.cta.bottom)).toBe(fromEdge);
+      });
+    }
+
+    test(`${at}: half and compact stay as they were`, async ({ page }) => {
+      // Measured on e551c7a: [heading top, subtitle top, button top, button bottom], font sizes
+      const before = size === DESKTOP
+        ? { half: [216, 273, 325, 363], compact: [156, 213, 265, 303], left: 106.4, fonts: ['36px', '18px', '12px'] }
+        : { half: [181.5, 219.5, 279.5, 317.5], compact: [141.5, 179.5, 239.5, 277.5], left: 32, fonts: ['24px', '14px', '12px'] };
+      for (const name of ['half', 'compact'] as const) {
+        await open(page, size, `shop-visuals-${name}`);
+        const l = await layout(page);
+        expect([l.heading.top, l.subtitle.top, l.cta.top, l.cta.bottom], name).toEqual(before[name]);
+        expect(l.heading.left).toBe(before.left);
+        expect((await type(page.getByTestId('hero-slide').first())).map(t => t.split(' | ')[0])).toEqual(before.fonts);
+      }
+    });
+  }
+
+  for (const size of [DESKTOP, PHONE, SIDEWAYS]) {
+    for (const [name, fixture] of [['¾', ''], ['full', '-full']]) {
+      test(`${size.width}×${size.height}, ${name}: the longest text covers nothing and is not cut`, async ({ page }) => {
+        // OPEN: does not fit on a phone held sideways; tj decides how (shown 2026-12-22). Turns red once it fits.
+        test.fail(size === SIDEWAYS, 'the longest text does not fit at 812×375');
+        await open(page, size, `shop-visuals-long${fixture}`);
+        const l = await layout(page);
+        console.log(`[long ${size.width}×${size.height}] ${name} ${JSON.stringify(l)}`);
+        for (const part of ['heading', 'subtitle', 'cta'] as const) {
+          const t = l[part];
+          expect(t.top, `${part} inside the slider`).toBeGreaterThanOrEqual(l.slider.top);
+          for (const [other, o] of Object.entries(l.others)) {
+            if (!o) continue;
+            const overlap = t.left < o.right && t.right > o.left && t.top < o.bottom && t.bottom > o.top;
+            expect(overlap, `${part} over ${other}`).toBe(false);
+          }
+        }
+      });
+    }
+  }
+});
+
 test.describe('sharp images on a 2× screen', () => {
   test.use({ deviceScaleFactor: 2 });
 

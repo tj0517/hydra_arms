@@ -11,6 +11,8 @@
  * - Manual navigation only: arrows (md and up), dots, horizontal swipe. No autoplay.
  * - Height set in Studio (HA-3.20): full screen and half as in the banner, ¾ of the screen
  *   (default, also for blocks saved before the field existed), compact = 360 px / 400 px.
+ * - Text: at full and ¾ at the bottom left above the dots, in the type of the large banner;
+ *   at half and compact centred and smaller (tj review 2026-12-22).
  */
 import Link from 'next/link'
 import { useRef, useState, type PointerEvent } from 'react'
@@ -41,12 +43,26 @@ export interface HeroSliderBlock {
 const SWIPE_MIN_PX = 40
 
 // Screen-relative heights never drop below the compact one, so the text fits on a phone held sideways.
-const SLIDER_HEIGHTS: Record<string, { className: string; dots?: string; frames: ImageFrame[] }> = {
+const SLIDER_HEIGHTS: Record<string, { className: string; dots?: string; largeText?: string; frames: ImageFrame[] }> = {
   // On a phone the floating cart button covers the bottom of the screen — the dots sit above it.
-  full: { className: 'h-screen min-h-[360px] md:min-h-[400px]', dots: 'bottom-20 md:bottom-3', frames: fullWidthFrames(FULL_HEIGHT) },
-  'three-quarters': { className: 'h-[75vh] min-h-[360px] md:min-h-[400px]', frames: fullWidthFrames({ unit: 'vh', value: 75 }) },
+  full: { className: 'h-screen min-h-[360px] md:min-h-[400px]', dots: 'bottom-20 md:bottom-3', largeText: 'pb-32 md:pb-15', frames: fullWidthFrames(FULL_HEIGHT) },
+  'three-quarters': { className: 'h-[75vh] min-h-[360px] md:min-h-[400px]', largeText: 'pb-15', frames: fullWidthFrames({ unit: 'vh', value: 75 }) },
   half: { className: 'h-[440px] md:h-[520px]', frames: fullWidthFrames(HALF_HEIGHT) },
   compact: { className: 'h-[360px] md:h-[400px]', frames: fullWidthFrames({ unit: 'px', phone: [360, 360], desktop: [400, 400] }) },
+}
+
+const TEXT = {
+  position: 'justify-center pb-8',
+  heading: 'text-2xl md:text-4xl max-w-xl mb-2 md:mb-3',
+  subtitle: 'text-sm md:text-lg max-w-lg mb-5 md:mb-6',
+  button: 'px-6 py-2.5',
+}
+// The values of BannerSection (ShopPageSections); a test compares the two on one page.
+// `largeText` above is the bottom padding: 24 px over the dots, kept also when a single slide has none.
+const LARGE_TEXT = {
+  heading: 'shrink-0 text-4xl md:text-6xl max-w-2xl mb-4',
+  subtitle: 'shrink-0 text-lg md:text-xl max-w-xl mb-8',
+  button: 'shrink-0 px-8 py-3',
 }
 
 function SlideImage({ slide, frames, eager }: { slide: HeroSlide; frames: ImageFrame[]; eager: boolean }) {
@@ -70,6 +86,7 @@ export default function ShopHeroSlider({ block }: { block: HeroSliderBlock }) {
   if (slides.length === 0) return null
   const count = slides.length
   const height = SLIDER_HEIGHTS[block.height ?? 'three-quarters'] ?? SLIDER_HEIGHTS['three-quarters']
+  const text = height.largeText ? { ...LARGE_TEXT, position: `justify-end ${height.largeText}` } : TEXT
   const go = (next: number) => setIndex(((next % count) + count) % count)
 
   function onPointerDown(e: PointerEvent<HTMLDivElement>) {
@@ -118,21 +135,25 @@ export default function ShopHeroSlider({ block }: { block: HeroSliderBlock }) {
               >
                 <SlideImage slide={slide} frames={height.frames} eager={i === 0} />
                 <div className="absolute inset-0 bg-gradient-to-r from-black/75 via-black/35 to-black/5" />
+                {height.largeText && (
+                  // The larger text reaches further right, where the gradient above is almost clear
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/45 to-black/30 md:to-transparent" />
+                )}
                 <div className="absolute inset-x-0 top-0 h-[120px] bg-gradient-to-b from-bg/80 to-transparent" />
-                <div className="relative z-10 h-full max-w-[1400px] mx-auto px-[clamp(32px,5vw,64px)] md:px-[clamp(72px,6vw,96px)] flex flex-col justify-center items-start pt-[92px] pb-8">
+                <div className={`relative z-10 h-full max-w-[1400px] mx-auto px-[clamp(32px,5vw,64px)] md:px-[clamp(72px,6vw,96px)] flex flex-col items-start pt-[92px] ${text.position}`}>
                   {slide.heading && (
-                    <h2 className="text-2xl md:text-4xl font-bold tracking-tight leading-tight text-white max-w-xl mb-2 md:mb-3">
+                    <h2 className={`font-bold tracking-tight leading-tight text-white ${text.heading}`}>
                       {slide.heading}
                     </h2>
                   )}
                   {slide.subtitle && (
-                    <p className="text-sm md:text-lg text-white/70 max-w-lg mb-5 md:mb-6 line-clamp-2">{slide.subtitle}</p>
+                    <p className={`text-white/70 line-clamp-2 ${text.subtitle}`}>{slide.subtitle}</p>
                   )}
                   {slide.ctaText && slide.ctaLink && (
                     <Link
                       href={slide.ctaLink}
                       draggable={false}
-                      className="inline-block border border-accent text-accent font-mono text-xs tracking-[0.2em] px-6 py-2.5 hover:bg-accent hover:text-black transition-all duration-200"
+                      className={`inline-block border border-accent text-accent font-mono text-xs tracking-[0.2em] ${text.button} hover:bg-accent hover:text-black transition-all duration-200`}
                     >
                       {slide.ctaText}
                     </Link>
