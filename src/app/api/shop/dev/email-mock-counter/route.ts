@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { isEmailMockMode } from '@/lib/email/resendClient'
 import { getEmailMockCounter, type OrderEmailType } from '@/lib/email/mockCounter'
 
-const VALID_TYPES: OrderEmailType[] = ['order_received', 'payment_received']
+const VALID_TYPES: OrderEmailType[] = ['order_received', 'payment_received', 'reservation_received']
 
 // Only available in email mock mode (no RESEND_API_KEY or RESEND_MOCK=true) — 404 otherwise
 export async function GET(req: NextRequest) {

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { revalidateTag } from 'next/cache'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
 import { analyzeCart } from '@/lib/shop/cartAnalysis'
@@ -6,6 +7,8 @@ import { PICKUP_ONLY_SECTIONS } from '@/lib/shop/permitFlags'
 import { ORDER_SESSION_COOKIE, appendOrderSession } from '@/lib/shop/orderSession'
 import { rateLimit, getClientIp } from '@/lib/rateLimit'
 import { registerPayment } from '@/lib/shop/registerPayment'
+import { pushReservation } from '@/lib/shop/pushReservation'
+import { SHOP_CACHE_TAG } from '@/lib/shop/shopCache'
 import { sendOrderReceivedEmail } from '@/lib/email/orderEmails'
 import { getCheckoutGate } from '@/lib/shop/shopMode'
 import { isShippingMethod, normalizeLockerCode } from '@/lib/shop/shipping'
@@ -357,6 +360,25 @@ export async function POST(req: NextRequest) {
         console.error(`[checkout] could not mark order ${orderId} as test order:`, markError)
         return NextResponse.json({ error: 'Nie udało się utworzyć zamówienia' }, { status: 500 })
       }
+    }
+
+    // HA-3.17: the database decided whether this is a reservation (requires_license), so the answer is
+    // read back, never taken from the request. If the read fails, the order goes down the payment
+    // path, where p24_register_attempt refuses anything that is not pending_payment.
+    const { data: created, error: createdError } = await supabase
+      .from('orders')
+      .select('status')
+      .eq('id', orderId)
+      .single()
+    if (createdError) console.error('[checkout] reading the new order back failed:', createdError.message)
+
+    if (created?.status === 'reservation') {
+      revalidateTag(SHOP_CACHE_TAG, { expire: 0 }) // taken from now on: the very next listing must say so
+      await pushReservation(orderId, { blockedRetries: 0 })
+      await sendOrderReceivedEmail(orderId)
+      return withSessionCookie(
+        NextResponse.json({ order_id: orderId, session_token: sessionId, status: 'reservation', total, shipping_cost: shippingCost }),
+      )
     }
 
     // Register a P24 payment attempt and get the redirect URL

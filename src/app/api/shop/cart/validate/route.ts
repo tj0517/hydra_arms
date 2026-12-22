@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createPublicClient } from '@/lib/supabase/public'
+import { withoutReserved } from '@/lib/shop/reservedStock'
 
 export async function POST(req: NextRequest) {
   try {
@@ -25,7 +26,7 @@ export async function POST(req: NextRequest) {
 
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
 
-    return NextResponse.json({ products: data ?? [] })
+    return NextResponse.json({ products: await withoutReserved(data ?? []) })
   } catch {
     return NextResponse.json({ error: 'Internal error' }, { status: 500 })
   }

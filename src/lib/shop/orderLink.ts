@@ -83,13 +83,14 @@ const P24_URL_MAX = 250
 /**
  * Where P24 sends the customer back (HA-3.05): the order page, with the signed token so it also
  * opens on a device without the order session (e.g. from the link in P24's e-mail).
- * Without ORDER_LINK_SECRET, or if the URL got too long for P24, the plain URL: paying must not
+ * `powrot=1` only picks the text an unpaid order shows: „Płatność w toku” instead of „Zapłać” (HA-3.17).
+ * Without ORDER_LINK_SECRET, or if the URL got too long for P24, no token: paying must not
  * depend on the token.
  */
 export function buildPaymentReturnUrl(baseUrl: string, orderId: string, nowMs: number = Date.now()): string {
-  const plain = `${baseUrl}/sklep/zamowienie/${orderId}`
+  const plain = `${baseUrl}/sklep/zamowienie/${orderId}?powrot=1`
   const token = createOrderLinkToken(orderId, nowMs)
   if (!token) return plain
-  const withToken = `${plain}?t=${token}`
+  const withToken = `${plain}&t=${token}`
   return withToken.length <= P24_URL_MAX ? withToken : plain
 }

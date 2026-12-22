@@ -2,6 +2,8 @@ import { createClient } from '@/lib/supabase/server'
 import { redirect, notFound } from 'next/navigation'
 import Link from 'next/link'
 import { ORDER_STATUS_COLORS, orderStatusLabel } from '@/lib/shop/orderStatus'
+import PayOrderButton from '@/components/shop/PayOrderButton'
+import { pickupText, relatedOrderText } from '@/lib/shop/orderTexts'
 import { getSiblingSessionId } from '@/lib/shop/orderSession'
 
 const fmt = (n: number) =>
@@ -27,7 +29,7 @@ export default async function OrderDetailPage({
   if (!UUID.test(id)) notFound()
   const { data: order } = await supabase
     .from('orders')
-    .select('id, status, total, shipping_address, fulfillment_route, tracking_number, shipping_carrier, bl_status_id, created_at, user_id, session_id')
+    .select('id, status, is_reservation, total, shipping_address, fulfillment_route, tracking_number, shipping_carrier, bl_status_id, created_at, user_id, session_id')
     .eq('id', id)
     .eq('user_id', user.id)
     .maybeSingle()
@@ -43,7 +45,7 @@ export default async function OrderDetailPage({
   // RLS-scoped client, so this can never resolve to another user's order.
   const siblingSessionId = order.session_id ? getSiblingSessionId(order.session_id) : null
   const { data: relatedOrder } = siblingSessionId
-    ? await supabase.from('orders').select('id, fulfillment_route').eq('session_id', siblingSessionId).eq('user_id', user.id).maybeSingle()
+    ? await supabase.from('orders').select('id, fulfillment_route, status, is_reservation').eq('session_id', siblingSessionId).eq('user_id', user.id).maybeSingle()
     : { data: null }
 
   const addr = order.shipping_address as Record<string, string> | null
@@ -78,10 +80,11 @@ export default async function OrderDetailPage({
               <p className="font-mono text-[12px] text-blue-300 tracking-[0.2em] uppercase mb-1">
                 Zamówienie podzielone na dwie części
               </p>
-              <p className="text-sm text-text-dim">
-                {relatedOrder.fulfillment_route === 'pickup'
-                  ? 'Pozostałe produkty czekają na odbiór osobisty w osobnym zamówieniu.'
-                  : 'Pozostałe produkty zostały wysłane kurierem w osobnym zamówieniu.'}
+              {relatedOrderText(relatedOrder) && (
+                <p className="text-sm text-text-dim">{relatedOrderText(relatedOrder)}</p>
+              )}
+              <p className="text-sm text-white mt-1" data-testid="related-order-status">
+                Status: {orderStatusLabel(relatedOrder.status, relatedOrder.is_reservation)}
               </p>
             </div>
             <Link
@@ -99,7 +102,7 @@ export default async function OrderDetailPage({
             <p className="font-mono text-[12px] text-text-dim tracking-[0.2em] uppercase mb-1">Status</p>
             <div className="flex items-center gap-2">
               <span className={`w-2 h-2 rounded-full ${ORDER_STATUS_COLORS[order.status] ?? 'bg-white/30'}`} />
-              <span className="text-sm text-white">{orderStatusLabel(order.status)}</span>
+              <span className="text-sm text-white">{orderStatusLabel(order.status, order.is_reservation)}</span>
             </div>
           </div>
           <div className="bg-bg-card px-5 py-4">
@@ -132,22 +135,28 @@ export default async function OrderDetailPage({
         ) : (
           <div className="border border-white/10 px-6 py-5">
             {(() => {
-              const STEPS = ['pending', 'paid', 'shipped', 'delivered'] as const
-              const LABELS: Record<string, string> = {
-                pending: 'Złożone',
-                paid: 'Opłacone',
-                shipped: 'Wysłane',
-                delivered: 'Dostarczone',
-              }
-              const currentIdx = STEPS.indexOf(order.status as typeof STEPS[number])
+              // HA-3.17: the first step names the state the order is in while nobody has paid; a
+              // reservation of licensed goods is only collected, never paid online or shipped.
+              const steps: { status: string; label: string }[] = order.is_reservation
+                ? [
+                    { status: 'reservation', label: 'Zarezerwowane' },
+                    { status: 'delivered', label: 'Odebrane' },
+                  ]
+                : [
+                    { status: 'pending_payment', label: order.status === 'pending_payment' ? 'Czeka\u00a0na płatność' : 'Złożone' },
+                    { status: 'paid', label: 'Opłacone' },
+                    { status: 'shipped', label: 'Wysłane' },
+                    { status: 'delivered', label: 'Dostarczone' },
+                  ]
+              const currentIdx = steps.findIndex(s => s.status === order.status)
               return (
-                <div className="flex items-center gap-0">
-                  {STEPS.map((step, i) => {
+                <div className="flex items-start gap-0" data-testid="order-axis">
+                  {steps.map((step, i) => {
                     const done = i <= currentIdx
                     const active = i === currentIdx
                     return (
-                      <div key={step} className="flex items-center flex-1 last:flex-none">
-                        <div className="flex flex-col items-center gap-1.5">
+                      <div key={step.status} className="flex items-start flex-1 last:flex-none">
+                        <div className="flex flex-col items-center gap-1.5" data-testid={`axis-${step.status}`} aria-current={active ? 'step' : undefined}>
                           <div
                             className={`w-2.5 h-2.5 rounded-full border transition-colors ${
                               active
@@ -158,16 +167,16 @@ export default async function OrderDetailPage({
                             }`}
                           />
                           <span
-                            className={`font-mono text-[12px] tracking-wider whitespace-nowrap ${
+                            className={`font-mono text-center text-[11px] sm:text-[12px] sm:tracking-wider sm:whitespace-nowrap ${
                               active ? 'text-accent' : done ? 'text-white/50' : 'text-text-dim/40'
                             }`}
                           >
-                            {LABELS[step]}
+                            {step.label}
                           </span>
                         </div>
-                        {i < STEPS.length - 1 && (
+                        {i < steps.length - 1 && (
                           <div
-                            className={`flex-1 h-px mx-2 mb-3 ${i < currentIdx ? 'bg-accent/40' : 'bg-white/10'}`}
+                            className={`flex-1 h-px mx-1 sm:mx-2 mt-[10px] ${i < currentIdx ? 'bg-accent/40' : 'bg-white/10'}`}
                           />
                         )}
                       </div>
@@ -178,6 +187,8 @@ export default async function OrderDetailPage({
             })()}
           </div>
         )}
+
+        {order.status === 'pending_payment' && <PayOrderButton orderId={order.id} />}
 
         {/* Tracking block */}
         {order.tracking_number && (
@@ -244,9 +255,7 @@ export default async function OrderDetailPage({
         {addr && order.fulfillment_route === 'pickup' ? (
           <section className="border border-blue-500/20 bg-blue-500/5 px-6 py-5 space-y-2">
             <h2 className="font-mono text-[12px] text-blue-300 tracking-[0.25em] uppercase mb-3">Odbiór osobisty</h2>
-            <p className="text-sm text-text-dim">
-              Zamówienie przygotowane do odbioru osobistego w siedzibie HYDRA ARMS. Skontaktujemy się z Tobą w celu ustalenia terminu.
-            </p>
+            {pickupText(order) && <p className="text-sm text-text-dim">{pickupText(order)}</p>}
             <div className="mt-2 space-y-1">
               <p className="text-sm text-white">{addr.firstName} {addr.lastName}</p>
               {addr.email && <p className="text-sm text-text-dim">{addr.email}</p>}

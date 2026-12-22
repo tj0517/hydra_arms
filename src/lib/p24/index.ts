@@ -3,6 +3,7 @@ import { timingSafeEqual } from 'crypto'
 import { getP24Mode, assertCrcKeySet } from './mode'
 import { parseMockScenario } from './mockSession'
 import { readLookup, type Lookup } from './paymentState'
+import { buildRegisterBody } from './registerBody'
 export type { P24Mode } from './mode'
 export { getP24Mode }
 import {
@@ -138,7 +139,7 @@ export async function registerTransaction(params: RegisterParams): Promise<strin
   const posId = parseInt(process.env.P24_POS_ID || '0', 10)
   const currency = params.currency ?? 'PLN'
 
-  const body = {
+  const body = buildRegisterBody({
     merchantId,
     posId,
     sessionId: params.orderId,
@@ -146,12 +147,10 @@ export async function registerTransaction(params: RegisterParams): Promise<strin
     currency,
     description: params.description,
     email: params.email,
-    country: 'PL',
-    language: 'pl',
     urlReturn: params.urlReturn,
     urlStatus: params.urlStatus,
     sign: signRegister(params.orderId, merchantId, params.amountGrosze, currency),
-  }
+  })
 
   const res = await fetch(`${p24BaseUrl()}/transaction/register`, {
     method: 'POST',
@@ -236,6 +235,7 @@ export async function lookupTransaction(sessionId: string): Promise<Lookup> {
     // Paying in mock mode calls notify synchronously, so an attempt still 'registered' was not
     // paid — unless a test says otherwise.
     const scenario = parseMockScenario(sessionId)
+    if (scenario?.lookup === 'unknown') return { result: 'unknown', payment: null }
     return readLookup(200, { data: scenario ? { ...scenario, sessionId, status: 1 } : { status: 0 } }, sessionId)
   }
 

@@ -58,6 +58,7 @@ export const EXPECTED_ACCOUNT_IDS: ReadonlyArray<{ variable: string; kind: Accou
   { variable: 'BASELINKER_PRICE_GROUP_PURCHASE_SPECHURT', kind: 'priceGroup', name: 'Zakup Spechurt' },
   { variable: 'BASELINKER_ORDER_SOURCE_ID', kind: 'orderSource', name: 'Sklep internetowy' },
   { variable: 'BASELINKER_STATUS_PAID', kind: 'status', name: 'Opłacone' },
+  { variable: 'BASELINKER_STATUS_RESERVATION', kind: 'status', name: 'Rezerwacja' }, // HA-3.17
   { variable: 'BASELINKER_STATUS_PROCESSING', kind: 'status', name: 'W realizacji' },
   { variable: 'BASELINKER_STATUS_SHIPPED', kind: 'status', name: 'Wysłane' },
   { variable: 'BASELINKER_STATUS_DELIVERED', kind: 'status', name: 'Dostarczone' },

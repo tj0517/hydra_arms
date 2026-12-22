@@ -1,15 +1,18 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import type { PaymentState } from '@/lib/p24/paymentState'
+import { ORDER_STATUS_COLORS, orderStatusLabel } from '@/lib/shop/orderStatus'
+import PayOrderButton from './PayOrderButton'
+import { pickupText, relatedOrderText } from '@/lib/shop/orderTexts'
 import { isShippingMethod, SHIPPING_METHOD_LABELS } from '@/lib/shop/shipping'
 
 interface OrderData {
   id: string
   status: string
+  is_reservation: boolean
   total: number | null
   /** Absent (like the locker and related order) when the order was opened with the link token only */
   shipping_address?: Record<string, string> | null
@@ -27,7 +30,7 @@ interface OrderData {
     unit_price: number
     product_snapshot: { name?: string; sku?: string; images?: Record<string, string> } | null
   }[]
-  related_order?: { id: string; fulfillment_route: string | null } | null
+  related_order?: { id: string; fulfillment_route: string | null; status: string; is_reservation: boolean } | null
   /** Decided by the server (HA-3.05); null = display does not depend on the payment */
   payment_state: PaymentState | null
 }
@@ -37,8 +40,6 @@ const FAST_MS = 3_000
 const SLOW_MS = 10_000
 const SLOW_AFTER_MS = 30_000
 const STOP_AFTER_MS = 300_000
-// P24 may register a payment a moment after the customer is back, so one "not paid" is not enough.
-const UNPAID_READS = 2
 
 /** Must match ORDER_TOKEN_HEADER in src/lib/shop/orderLink.ts (server-only). */
 const tokenHeader = (token: string | null): Record<string, string> => (token ? { 'x-order-token': token } : {})
@@ -46,14 +47,24 @@ const tokenHeader = (token: string | null): Record<string, string> => (token ? {
 const fmt = (n: number) =>
   new Intl.NumberFormat('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n)
 
-export default function OrderConfirmationClient({ orderId, token }: { orderId: string; token: string | null }) {
-  const router = useRouter()
+export default function OrderConfirmationClient({
+  orderId,
+  token,
+  returnedFromP24 = false,
+}: {
+  orderId: string
+  token: string | null
+  /**
+   * Opened through P24's own return link (HA-3.17). It only picks the text of an unpaid order: P24
+   * answers the same for a refused payment, one given up and a transfer on its way, so the customer
+   * is told to wait and gets no pay button. The payment itself is decided by the server.
+   */
+  returnedFromP24?: boolean
+}) {
   const [order, setOrder] = useState<OrderData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
   const [isLoggedIn, setIsLoggedIn] = useState(false)
-  const [retrying, setRetrying] = useState(false)
-  const [unpaidConfirmed, setUnpaidConfirmed] = useState(false)
   const [takingLong, setTakingLong] = useState(false)
 
   const watchOrder = useCallback(() => {
@@ -61,7 +72,6 @@ export default function OrderConfirmationClient({ orderId, token }: { orderId: s
     let timer: ReturnType<typeof setTimeout> | undefined
     let stopped = false
     let loaded = false
-    let unpaidReads = 0
 
     const read = async () => {
       let state: PaymentState | null | undefined
@@ -72,9 +82,7 @@ export default function OrderConfirmationClient({ orderId, token }: { orderId: s
         if (stopped) return
         state = data.payment_state
         loaded = true
-        unpaidReads = state === 'unpaid' ? unpaidReads + 1 : 0
         setOrder(data)
-        setUnpaidConfirmed(unpaidReads >= UNPAID_READS)
       } catch {
         if (stopped) return
         // A failed refresh keeps what is already on the screen; only the first read can fail the page.
@@ -104,13 +112,6 @@ export default function OrderConfirmationClient({ orderId, token }: { orderId: s
     return watchOrder()
   }, [watchOrder])
 
-  // Browser "back" from P24 may restore this page as it was left: pay button stuck on "redirecting".
-  useEffect(() => {
-    const onPageShow = (e: PageTransitionEvent) => { if (e.persisted) setRetrying(false) }
-    window.addEventListener('pageshow', onPageShow)
-    return () => window.removeEventListener('pageshow', onPageShow)
-  }, [])
-
   if (loading) {
     return (
       <main className="min-h-screen pt-32 pb-20 px-6">
@@ -137,26 +138,10 @@ export default function OrderConfirmationClient({ orderId, token }: { orderId: s
     )
   }
 
-  const screen = order.payment_state === null ? 'placed'
-    : order.payment_state === 'unpaid' && !unpaidConfirmed ? 'checking'
+  const screen = order.status === 'reservation' ? 'reservation'
+    : order.payment_state === null ? 'placed'
+    : order.payment_state !== 'paid' && returnedFromP24 ? 'waiting'
     : order.payment_state
-
-  const payAgain = async () => {
-    setRetrying(true)
-    try {
-      const res = await fetch('/api/shop/payments/p24/register', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...tokenHeader(token) },
-        body: JSON.stringify({ orderId }),
-      })
-      const data = await res.json()
-      if (!res.ok) throw new Error(data.error ?? 'Błąd rejestracji')
-      router.push(data.payment_url)
-    } catch (err) {
-      alert(err instanceof Error ? err.message : 'Błąd płatności')
-      setRetrying(false)
-    }
-  }
 
   const addr = order.shipping_address
   // HA-2.02: orders created before migration 018 have no method/cost — show the total only.
@@ -166,12 +151,12 @@ export default function OrderConfirmationClient({ orderId, token }: { orderId: s
   return (
     <main className="min-h-screen pt-32 pb-20 px-6">
       <div className="max-w-2xl mx-auto space-y-10">
-        {/* Result banner — paid / checking / unpaid; other statuses keep the neutral one */}
+        {/* Result banner — paid / waiting / checking / unpaid / reservation; other statuses keep the neutral one */}
         <div className="text-center space-y-4">
-          {screen === 'checking' && (
+          {(screen === 'checking' || screen === 'waiting') && (
             <div className="w-10 h-10 border border-white/20 border-t-accent rounded-full animate-spin mx-auto" />
           )}
-          {(screen === 'paid' || screen === 'placed') && (
+          {(screen === 'paid' || screen === 'placed' || screen === 'reservation') && (
             <div className="w-16 h-16 border-2 border-accent rounded-full flex items-center justify-center mx-auto">
               <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-accent">
                 <polyline points="20 6 9 17 4 12" />
@@ -182,23 +167,26 @@ export default function OrderConfirmationClient({ orderId, token }: { orderId: s
             <h1 className="text-2xl md:text-3xl font-bold text-white tracking-tight">
               {screen === 'paid' && 'Płatność potwierdzona'}
               {screen === 'checking' && (takingLong ? 'Czekamy na potwierdzenie z banku.' : 'Sprawdzamy płatność…')}
-              {screen === 'unpaid' && 'Płatność nie doszła do skutku.'}
+              {screen === 'waiting' && 'Płatność w toku — potwierdzimy mailem'}
+              {screen === 'unpaid' && 'Zamówienie czeka na płatność'}
+              {screen === 'reservation' && 'Rezerwacja przyjęta — umowa i zapłata w sklepie w Krakowie'}
               {screen === 'placed' && 'Zamówienie złożone'}
             </h1>
             {screen === 'checking' && takingLong && <p className="text-sm text-text-dim">Wyślemy je mailem.</p>}
-            {screen === 'unpaid' && <p className="text-sm text-text-dim">Zamówienie czeka na opłacenie.</p>}
           </div>
+          {screen === 'waiting' && (
+            <p className="text-sm text-text-dim">
+              Płatność się nie udała?{' '}
+              <Link href="/kontakt" className="text-accent underline underline-offset-2 hover:text-white">
+                Skontaktuj się z nami
+              </Link>
+            </p>
+          )}
           <p className="font-mono text-xs text-text-dim tracking-[0.15em]">
             Nr zamówienia: <span className="text-accent">{order.id.slice(0, 8).toUpperCase()}</span>
           </p>
           {screen === 'unpaid' && (
-            <button
-              onClick={payAgain}
-              disabled={retrying}
-              className="w-full py-4 bg-accent text-black font-mono text-xs tracking-[0.2em] uppercase hover:bg-accent/90 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-            >
-              {retrying ? 'PRZEKIEROWANIE...' : 'Zapłać ponownie'}
-            </button>
+            <PayOrderButton orderId={order.id} token={token} />
           )}
         </div>
 
@@ -209,10 +197,11 @@ export default function OrderConfirmationClient({ orderId, token }: { orderId: s
               <p className="font-mono text-[12px] text-blue-300 tracking-[0.2em] uppercase mb-1">
                 Zamówienie podzielone na dwie części
               </p>
-              <p className="text-sm text-text-dim">
-                {order.related_order.fulfillment_route === 'pickup'
-                  ? 'Pozostałe produkty czekają na odbiór osobisty w osobnym zamówieniu.'
-                  : 'Pozostałe produkty zostały wysłane kurierem w osobnym zamówieniu.'}
+              {relatedOrderText(order.related_order) && (
+                <p className="text-sm text-text-dim">{relatedOrderText(order.related_order)}</p>
+              )}
+              <p className="text-sm text-white mt-1" data-testid="related-order-status">
+                Status: {orderStatusLabel(order.related_order.status, order.related_order.is_reservation)}
               </p>
             </div>
             <Link
@@ -277,9 +266,7 @@ export default function OrderConfirmationClient({ orderId, token }: { orderId: s
         {addr && order.fulfillment_route === 'pickup' ? (
           <section className="border border-blue-500/20 bg-blue-500/5 px-6 py-5 space-y-2">
             <h2 className="font-mono text-[12px] text-blue-300 tracking-[0.25em] uppercase mb-3">Odbiór osobisty</h2>
-            <p className="text-sm text-text-dim">
-              Zamówienie przygotowane do odbioru osobistego w siedzibie HYDRA ARMS. Skontaktujemy się z Tobą w celu ustalenia terminu.
-            </p>
+            {pickupText(order) && <p className="text-sm text-text-dim">{pickupText(order)}</p>}
             <div className="mt-2 space-y-1">
               <p className="text-sm text-white">{addr.firstName} {addr.lastName}</p>
               {addr.email && <p className="text-sm text-text-dim">{addr.email}</p>}
@@ -312,14 +299,8 @@ export default function OrderConfirmationClient({ orderId, token }: { orderId: s
         <section className="border border-white/10 px-6 py-5">
           <h2 className="font-mono text-[12px] text-text-dim tracking-[0.25em] uppercase mb-3">Status</h2>
           <div className="flex items-center gap-3">
-            <span className={`w-2 h-2 rounded-full ${order.status === 'pending_payment' ? 'bg-yellow-500' : 'bg-accent'}`} />
-            <span className="text-sm text-white capitalize">{{
-              pending_payment: 'Czeka na płatność',
-              paid: 'Opłacone',
-              shipped: 'Wysłane',
-              delivered: 'Dostarczone',
-              cancelled: 'Anulowane',
-            }[order.status] ?? order.status}</span>
+            <span className={`w-2 h-2 rounded-full ${ORDER_STATUS_COLORS[order.status] ?? 'bg-white/30'}`} />
+            <span className="text-sm text-white">{orderStatusLabel(order.status, order.is_reservation)}</span>
           </div>
         </section>
 

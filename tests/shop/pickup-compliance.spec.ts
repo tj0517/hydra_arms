@@ -469,7 +469,9 @@ test.describe('pickup by section: cart, saved cart, variant page (HA-3.09)', () 
       page.getByTestId('place-order').click(),
     ])
     expect(response.status()).toBe(200)
-    const { order_id } = await response.json()
+    // HA-3.17: the browser leaves for the payment page at once, so the answer's body is gone — the URL has the id.
+    await page.waitForURL(/\/sklep\/platnosc\/mock\//, { timeout: 30_000 })
+    const order_id = page.url().match(/mock\/([0-9a-f-]{36})/)![1]
     const [order] = await (await rest(`orders?id=eq.${order_id}&select=fulfillment_route,pickup_confirmed_at`)).json()
     expect(order.fulfillment_route).toBe('pickup')
     expect(order.pickup_confirmed_at).not.toBeNull()

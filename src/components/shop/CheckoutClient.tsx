@@ -130,6 +130,10 @@ export default function CheckoutClient({
   // order only the shipped goods count toward the free-delivery threshold).
   const isSplit = analysis.isMixed && deliveryMode === 'split'
   const hasShipLeg = !analysis.pickup || isSplit
+  // HA-3.17: one licensed product makes the order it is in a free reservation (Regulamin § 3.3).
+  // Display only — checkout_create_order decides on its own.
+  const isReservation = !isSplit && items.some(i => i.product.requires_license)
+  const hasReservationLeg = isSplit && restrictedItems.some(i => i.product.requires_license)
   const shipSubtotal = isSplit
     ? standardItems.reduce((sum, i) => sum + (i.product.price ?? 0) * i.quantity, 0)
     : total
@@ -184,6 +188,16 @@ export default function CheckoutClient({
     el.scrollIntoView({ block: 'center', behavior: 'instant' })
     if (el instanceof HTMLInputElement) el.focus({ preventScroll: true })
   }, [scrollTarget])
+
+  // "Back" from P24 may restore this page from the browser's memory, under the address of the order
+  // page (see leaveCheckout): load what the address says.
+  useEffect(() => {
+    const onPageShow = (e: PageTransitionEvent) => {
+      if (e.persisted && orderPlaced.current) window.location.reload()
+    }
+    window.addEventListener('pageshow', onPageShow)
+    return () => window.removeEventListener('pageshow', onPageShow)
+  }, [])
 
   // Reset delivery mode if cart stops being mixed (e.g. user removes restricted items)
   useEffect(() => {
@@ -240,6 +254,21 @@ export default function CheckoutClient({
   function forgetForm() {
     orderPlaced.current = true
     try { sessionStorage.removeItem(FORM_STORAGE_KEY) } catch { /* nothing stored */ }
+  }
+
+  /**
+   * To P24, or to the order page when there is nothing to pay online. This page is replaced in the
+   * browser history by the order page first (HA-3.17, audit 13): "back" from P24 must lead to the
+   * order, not to a checkout with an empty cart.
+   */
+  function leaveCheckout(orderId: string, paymentUrl?: string) {
+    const orderPage = `/sklep/zamowienie/${orderId}`
+    if (!paymentUrl || paymentUrl === orderPage) {
+      router.replace(orderPage)
+      return
+    }
+    window.history.replaceState(null, '', orderPage)
+    window.location.assign(paymentUrl)
   }
 
   /** A refused order: the message goes next to its field when the server names one, else into the box. */
@@ -358,7 +387,7 @@ export default function CheckoutClient({
 
         forgetForm()
         clearCart()
-        router.push(shipData.payment_url ?? `/sklep/zamowienie/${shipData.order_id}`)
+        leaveCheckout(shipData.order_id, shipData.payment_url)
       } else {
         // Single order — pickup all (or all-standard cart)
         const res = await fetch('/api/shop/checkout', {
@@ -384,7 +413,7 @@ export default function CheckoutClient({
 
         forgetForm()
         clearCart()
-        router.push(data.payment_url ?? `/sklep/zamowienie/${data.order_id}`)
+        leaveCheckout(data.order_id, data.payment_url)
       }
     } catch {
       showRefusal({}, 'Brak połączenia z serwerem')
@@ -697,8 +726,15 @@ export default function CheckoutClient({
               </h2>
               <div className="border border-accent/20 bg-accent/5 px-5 py-4" data-testid="checkout-payment-info">
                 <p className="text-sm text-text-dim">
-                  Po złożeniu zamówienia przejdziesz do Przelewy24, gdzie zapłacisz BLIKIEM, kartą lub przelewem.
+                  {isReservation
+                    ? 'Umowa i zapłata w sklepie w Krakowie.'
+                    : 'Po złożeniu zamówienia przejdziesz do Przelewy24, gdzie zapłacisz BLIKIEM, kartą lub przelewem.'}
                 </p>
+                {hasReservationLeg && (
+                  <p className="text-sm text-text-dim mt-2">
+                    Produkty wymagające pozwolenia rezerwujesz — umowa i zapłata w sklepie w Krakowie.
+                  </p>
+                )}
               </div>
             </section>
           </form>
@@ -798,7 +834,7 @@ export default function CheckoutClient({
               data-testid="place-order"
               className="w-full py-4 bg-accent text-black font-mono text-xs tracking-[0.2em] uppercase hover:bg-accent/90 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
             >
-              ZŁÓŻ ZAMÓWIENIE
+              {isReservation ? 'Zarezerwuj' : 'ZŁÓŻ ZAMÓWIENIE'}
             </button>
 
 

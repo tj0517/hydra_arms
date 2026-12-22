@@ -15,6 +15,10 @@ export interface BlMockDelivery {
   delivery_point_address?: string
   delivery_point_postcode?: string
   delivery_point_city?: string
+  /** HA-3.17: a reservation is sent as not paid, in its own status. */
+  paid?: number
+  order_status_id?: number
+  payment_method?: string
 }
 const deliveries = new Map<string, BlMockDelivery>()
 
@@ -40,6 +44,9 @@ export function recordBlMockDelivery(orderId: string, d: BlMockDelivery & { prod
     delivery_point_address: d.delivery_point_address,
     delivery_point_postcode: d.delivery_point_postcode,
     delivery_point_city: d.delivery_point_city,
+    paid: d.paid,
+    order_status_id: d.order_status_id,
+    payment_method: d.payment_method,
   })
 }
 
@@ -63,4 +70,18 @@ export function resetBlMockCounter(orderId: string): void {
   counters.delete(orderId)
   deliveries.delete(orderId)
   productLines.delete(orderId)
+}
+
+/**
+ * HA-3.17: BaseLinker orders whose status the staff changed, by BL order id → status name. Set by a
+ * test through /api/shop/dev/bl-mock-counter; answered by the mock getOrders / getOrderStatusList.
+ */
+const orderStatusNames = new Map<number, string>()
+
+export function setBlMockOrderStatus(blOrderId: number, statusName: string): void {
+  orderStatusNames.set(blOrderId, statusName)
+}
+
+export function getBlMockOrders(): { order_id: number; status_id: number; status_name: string }[] {
+  return [...orderStatusNames].map(([order_id, status_name], i) => ({ order_id, status_id: i + 1, status_name }))
 }

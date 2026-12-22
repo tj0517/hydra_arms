@@ -1,7 +1,7 @@
 export type ProductType = 'standard' | 'age_restricted' | 'pickup_only';
 export type SourceWarehouse = string; // 'own' | supplier name (e.g. 'sharg', 'kolba', 'spechurt')
 export type FulfillmentRoute = 'own' | 'sourced' | 'pickup';
-export type OrderStatus = 'pending_payment' | 'paid' | 'shipped' | 'delivered' | 'cancelled';
+export type OrderStatus = 'pending_payment' | 'reservation' | 'paid' | 'shipped' | 'delivered' | 'cancelled';
 export type ShippingMethod = 'dhl' | 'dpd' | 'inpost_courier' | 'inpost_locker' | 'pickup';
 
 export interface Database {
@@ -261,6 +261,7 @@ export interface Database {
           payment_received_email_sent_at: string | null;
           pickup_confirmed_at: string | null;
           is_test: boolean;
+          is_reservation: boolean;
           shipping_method: ShippingMethod | null;
           shipping_cost: number | null;
           delivery_point_id: string | null;
@@ -287,6 +288,7 @@ export interface Database {
           payment_received_email_sent_at?: string | null;
           pickup_confirmed_at?: string | null;
           is_test?: boolean;
+          is_reservation?: boolean;
           shipping_method?: ShippingMethod | null;
           shipping_cost?: number | null;
           delivery_point_id?: string | null;
@@ -313,6 +315,7 @@ export interface Database {
           payment_received_email_sent_at?: string | null;
           pickup_confirmed_at?: string | null;
           is_test?: boolean;
+          is_reservation?: boolean;
           shipping_method?: ShippingMethod | null;
           shipping_cost?: number | null;
           delivery_point_id?: string | null;
@@ -455,7 +458,13 @@ export interface Database {
         Relationships: [];
       };
     };
-    Views: Record<string, never>;
+    Views: {
+      /** Stock taken by orders (migration 024) — service role only. */
+      shop_reserved_stock: {
+        Row: { product_id: number; qty: number };
+        Relationships: [];
+      };
+    };
     Functions: {
       next_xml_product_id: {
         Args: Record<string, never>;

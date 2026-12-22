@@ -73,6 +73,21 @@ export function pendingOrderState(attempts: AttemptState[]): 'checking' | 'unpai
   return onItsWay ? 'checking' : 'unpaid'
 }
 
+/** Before a new payment: money found on an earlier attempt / P24 gave no clear answer / nothing paid. */
+export type EarlierAttempts = 'paid' | 'unclear' | 'none_paid'
+
+/**
+ * May a new payment start (HA-3.17)? Only when every earlier attempt is known to be unpaid.
+ * A 'duplicate_rejected' attempt will never confirm the order, so money on it is 'unclear', not
+ * 'paid': the customer must not pay again, and the shop has to look at it.
+ */
+export function earlierAttemptsVerdict(attempts: AttemptState[]): EarlierAttempts {
+  if (attempts.some(a =>
+    a.status === 'verified' || a.status === 'claiming' || (a.status === 'registered' && a.lookup === 'paid'),
+  )) return 'paid'
+  return attempts.every(a => a.lookup === 'not_paid') ? 'none_paid' : 'unclear'
+}
+
 /** Pause between two verify calls the server makes on its own for one attempt. */
 const EARLY_CONFIRM_COOLDOWN_MS = 60_000
 

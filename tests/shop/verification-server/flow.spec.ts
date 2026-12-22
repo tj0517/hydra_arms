@@ -153,7 +153,7 @@ test.describe('verification mode — full path on the P24 mock', () => {
     const checkoutResponse = page.waitForResponse(r => r.url().includes('/api/shop/checkout'), { timeout: 30_000 })
     await page.getByTestId('place-order').click()
     const checkoutRes = await checkoutResponse
-    expect(checkoutRes.status(), await checkoutRes.text()).toBe(200)
+    expect(checkoutRes.status()).toBe(200) // HA-3.17: no body to read, the browser has already left for the payment page
     await page.waitForURL(/\/sklep\/platnosc\/mock\//, { timeout: 30_000 })
     await hideBanner(page)
     const pay = page.getByRole('button', { name: /ZAPŁAĆ \(SYMULACJA\)/ })

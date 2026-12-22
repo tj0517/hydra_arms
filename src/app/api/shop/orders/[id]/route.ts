@@ -13,7 +13,7 @@ const PRIVATE = { 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' 
 async function tokenView(supabase: ReturnType<typeof createAdminClient>, id: string) {
   const { data: order, error } = await supabase
     .from('orders')
-    .select('id, status, total, fulfillment_route, shipping_method, shipping_cost')
+    .select('id, status, is_reservation, total, fulfillment_route, shipping_method, shipping_cost')
     .eq('id', id)
     .single()
   if (error || !order) throw new Error('order read failed')
@@ -26,6 +26,7 @@ async function tokenView(supabase: ReturnType<typeof createAdminClient>, id: str
   return {
     id: order.id,
     status: order.status,
+    is_reservation: order.is_reservation,
     total: order.total,
     fulfillment_route: order.fulfillment_route,
     shipping_method: order.shipping_method,
@@ -74,7 +75,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
 
     const { data: order, error: orderError } = await supabase
       .from('orders')
-      .select('id, status, total, shipping_address, fulfillment_route, shipping_method, shipping_cost, delivery_point_id, delivery_point_name, delivery_point_address, delivery_point_postcode, delivery_point_city, created_at, session_id, user_id')
+      .select('id, status, is_reservation, total, shipping_address, fulfillment_route, shipping_method, shipping_cost, delivery_point_id, delivery_point_name, delivery_point_address, delivery_point_postcode, delivery_point_city, created_at, session_id, user_id')
       .eq('id', id)
       .single()
 
@@ -89,19 +90,22 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
 
     // A split checkout (mixed cart) creates two orders — surface the other
     // half so the customer isn't only ever shown the shipped leg.
-    let related_order: { id: string; fulfillment_route: string | null } | null = null
+    let related_order: { id: string; fulfillment_route: string | null; status: string; is_reservation: boolean } | null = null
     const siblingSessionId = order.session_id ? getSiblingSessionId(order.session_id) : null
     if (siblingSessionId) {
       const { data: sibling } = await supabase
         .from('orders')
-        .select('id, fulfillment_route, user_id')
+        .select('id, fulfillment_route, status, is_reservation, user_id')
         .eq('session_id', siblingSessionId)
         .single()
       // Defense in depth: only surface it if it genuinely belongs to the same
       // party (same user, or both guest orders) — should always hold true
       // since the sibling session id is only derivable from this exact order.
       if (sibling && sibling.user_id === order.user_id) {
-        related_order = { id: sibling.id, fulfillment_route: sibling.fulfillment_route }
+        related_order = {
+          id: sibling.id, fulfillment_route: sibling.fulfillment_route,
+          status: sibling.status, is_reservation: sibling.is_reservation,
+        }
       }
     }
 

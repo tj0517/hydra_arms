@@ -4,7 +4,7 @@
  * never touches this. Mirrors src/lib/baselinker/mockCounter.ts.
  * Module-level state — survives within a single Next.js dev server process.
  */
-export type OrderEmailType = 'order_received' | 'payment_received'
+export type OrderEmailType = 'order_received' | 'payment_received' | 'reservation_received'
 
 const counters = new Map<string, number>()
 

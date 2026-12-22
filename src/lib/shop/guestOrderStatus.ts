@@ -11,6 +11,7 @@ import { verifyOrderLinkToken } from './orderLink'
 export interface GuestOrderStatus {
   id: string
   status: string
+  is_reservation: boolean
   total: number
   fulfillment_route: string | null
   shipping_method: string | null
@@ -38,7 +39,7 @@ export async function getGuestOrderStatus(
 
     const { data: order } = await supabase
       .from('orders')
-      .select('id, status, total, fulfillment_route, shipping_method, shipping_cost')
+      .select('id, status, is_reservation, total, fulfillment_route, shipping_method, shipping_cost')
       .eq('id', id)
       .maybeSingle()
     // Valid signature but no such order: same neutral answer as a bad token.
@@ -54,6 +55,7 @@ export async function getGuestOrderStatus(
       order: {
         id: order.id,
         status: order.status,
+        is_reservation: order.is_reservation,
         total: order.total ?? 0,
         fulfillment_route: order.fulfillment_route,
         shipping_method: order.shipping_method,

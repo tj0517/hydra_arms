@@ -595,11 +595,11 @@ test.describe('HA-3.16 — the checkout form survives a refresh', () => {
     await page.getByTestId('terms-acceptance').locator('input').check()
     const created = page.waitForResponse(r => r.url().includes('/api/shop/checkout') && r.request().method() === 'POST')
     await page.getByTestId('place-order').click()
-    const response = await created
-    expect(response.status(), await response.text()).toBe(200)
-    const { order_id } = await response.json()
+    expect((await created).status()).toBe(200)
+    // HA-3.17: the browser leaves for the payment page at once — the order id is in its URL.
+    await page.waitForURL(/\/sklep\/platnosc\/mock\//, { timeout: 30_000 })
+    const order_id = page.url().match(/mock\/([0-9a-f-]{36})/)![1]
     try {
-      await page.waitForURL(url => url.pathname !== '/sklep/zamowienie', { timeout: 30_000 })
       expect(await page.evaluate(k => sessionStorage.getItem(k), FORM_KEY)).toBeNull()
       await page.goto('/sklep/zamowienie', { waitUntil: 'domcontentloaded' })
       await page.waitForTimeout(1500)

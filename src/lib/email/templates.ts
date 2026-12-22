@@ -202,6 +202,18 @@ export function renderOrderReceivedEmail(data: OrderEmailData): { subject: strin
   return { subject: `[ HYDRA ARMS ] Zamówienie ${shortOrderId(data.orderId)} przyjęte — czeka na płatność`, html }
 }
 
+/** Licensed goods (HA-3.17): nothing to pay online, so not a word about waiting for a payment. */
+export function renderReservationReceivedEmail(data: OrderEmailData): { subject: string; html: string } {
+  const html = renderEmail(data, {
+    path: 'rezerwacja',
+    status: 'REZERWACJA',
+    heading: 'Rezerwacja przyjęta',
+    before: 'Mamy Twoją rezerwację ',
+    after: '. Umowę zawrzesz i zapłacisz w naszym sklepie w Krakowie. Zabierz ze sobą dokumenty uprawniające do zakupu.',
+  })
+  return { subject: `[ HYDRA ARMS ] Rezerwacja ${shortOrderId(data.orderId)} przyjęta`, html }
+}
+
 export function renderPaymentReceivedEmail(data: OrderEmailData): { subject: string; html: string } {
   const html = renderEmail(data, {
     path: 'platnosc',

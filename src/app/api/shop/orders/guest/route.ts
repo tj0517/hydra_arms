@@ -17,7 +17,7 @@ export async function GET(req: NextRequest) {
   const supabase = createAdminClient()
   const { data, error } = await supabase
     .from('orders')
-    .select('id, status, total, shipping_address, fulfillment_route, created_at, session_id')
+    .select('id, status, is_reservation, total, shipping_address, fulfillment_route, created_at, session_id')
     .in('session_id', tokens)
     .order('created_at', { ascending: false })
 

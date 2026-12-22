@@ -11,6 +11,8 @@ export interface MockScenario {
   currency: string
   /** How P24 verify answers; 'slow' = accepts after 2 s */
   verify: 'ok' | 'refuse' | 'timeout' | 'slow'
+  /** 'unknown' = P24 cannot be asked; default: the payment is there */
+  lookup: 'paid' | 'unknown'
 }
 
 export function parseMockScenario(sessionId: string): MockScenario | null {
@@ -23,5 +25,6 @@ export function parseMockScenario(sessionId: string): MockScenario | null {
     amount: Number(q.get('amount')),
     currency: q.get('currency') ?? '',
     verify: verify === 'refuse' || verify === 'timeout' || verify === 'slow' ? verify : 'ok',
+    lookup: q.get('lookup') === 'unknown' ? 'unknown' : 'paid',
   }
 }
