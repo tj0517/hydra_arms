@@ -1,0 +1,69 @@
+---
+id: HA-3.20
+title: Wygląd strony sklepu — kafelki „Rysunek” jak na /o-nas, wysokość slidera, ostre zdjęcia banerów i slidera
+status: in_progress
+difficulty: M
+model: claude-opus-5-6
+model_approved: null
+effort: medium
+branch: feat/ha-3.20-shop-visuals
+due: null
+depends_on: []
+blocked_by_questions: []
+touches_db: false
+touches_prod: false
+pipe: A
+pr: null
+---
+
+## Cel
+2026-12-22 tj wypełnił stronę sklepu w Sanity Studio (slider, kafelki kategorii, wąskie banery) według uwag klienta. Trzy rzeczy wyglądają źle i wymagają kodu:
+- wariant kafelków „Ikona” zmniejsza rysunki techniczne (`/img/draws/*`, te same co na `/o-nas`) do małych, jednokolorowych ikon, a klient chce kart jak segmenty klientów na `/o-nas`;
+- slider to stały, niski pas (360/400 px) bez wyboru wysokości, inaczej niż baner;
+- zdjęcia banerów są nieostre, bo `BannerSection` zawsze prosi Sanity o środkowy kadr 1600×800: obraz 1920×600 traci boki i jest rozciągany na ekranie 2×.
+
+Zadanie dodaje wariant kafelków „Rysunek”, ustawienie wysokości slidera i pobiera każde zdjęcie sekcji sklepu w rozdzielczości i proporcjach, w jakich jest pokazywane.
+
+## Jak to ma wyglądać
+- **Kafelki — nowy wariant „Rysunek”.** W „Siatka kafelków” → „Wygląd kafelków” jest trzecia opcja „Rysunek — duży rysunek techniczny jak na stronie O nas”, obok „Zdjęcie” i „Ikona” (obie bez zmian). Kafelek wygląda jak karta segmentu klientów na `/o-nas`: rysunek (z pola „Ikona”) duży, biały, wypełnia górę karty na ciemnym tle; potem — każde tylko, gdy wypełnione w Studio — mała zielona etykieta w ramce (nowe pole „Etykieta (zielona)”, np. „Optyka”), tytuł (dotychczasowa „Etykieta”), opis (dotychczasowy „Opis”) i przycisk w narożnikach (nowe pole „Tekst przycisku”, np. „Zobacz produkty”). Cała karta prowadzi do „Link”, także bez przycisku. Te same fonty, rozmiary, ramki, odstępy i hover co na `/o-nas`; użyty ten sam komponent albo jego style. Kolumny na komputerze według „Liczba kolumn”; na telefonie 2 kafelki w rzędzie (mniejsze rysunki).
+- **Slider — wysokość.** Blok slidera ma „Wysokość slidera”: „Pełny ekran”, „¾ ekranu”, „Połowa ekranu”, „Kompaktowy”. Kompaktowy = dzisiejsze 360 px telefon / 400 px komputer. Pełny ekran i Połowa ekranu jak w banerze; ¾ ekranu pomiędzy nimi (trzy czwarte wysokości ekranu). Slider bez wartości (także ten na produkcji) pokazuje „¾ ekranu”. Tekst, przycisk, strzałki i kropki bez zmian wyglądu i czytelne przy każdej wysokości; na telefonie nadal „Zdjęcie — telefon”.
+- **Ostre zdjęcia.** Zdjęcia banera, slidera i kafelków są ostre na ekranie 2×: każde pobrane w rozmiarze i proporcjach, w jakich jest pokazywane, przycięte wokół punktu centralnego ze Studio (hotspot/crop), a nie stałym środkowym kadrem 2:1. Układ się nie zmienia.
+- Bez zmian: warianty „Zdjęcie” i „Ikona”, wysokości i teksty banerów, bloki produktów, wszystko poza stroną sklepu.
+
+## Zakres
+- [ ] odczyt stanu: `ClientSegmentsGrid`, każde `urlFor(...)` w `ShopPageSections.tsx` i `ShopHeroSlider.tsx` (rozmiar żądany a pokazywany, 1440×900 i 375×812, DPR 2), działanie fixtury
+- [ ] ten plik i wiersz w `INDEX.md` w pierwszym commicie gałęzi
+- [ ] wariant „Rysunek”: opcja w schemacie, dwa opcjonalne pola kafelka, renderer oparty na karcie z `/o-nas`, 2 w rzędzie na telefonie
+- [ ] „Wysokość slidera”: pole i wysokości w rendererze, domyślnie ¾; `srcSet` pod proporcje wybranej wysokości (osobno komputer i telefon)
+- [ ] zdjęcia banera, slidera i kafelków w rozmiarze pokazywanym × 2 (limit 3200 px), w pokazywanych proporcjach, z hotspot/crop
+- [ ] fixtura deweloperska: siatka „Rysunek” (binoculars, vest, knife, flashlight), slider w każdej wysokości, baner szerszy niż 2:1
+- [ ] STOP — podgląd na żywo przed prośbą o review
+- [ ] push, PR z `--base main`, lista rzeczy do sprawdzenia na Vercel Preview i w `/studio`
+
+## Gotowe, gdy
+- tabela ze stanu wyjściowego — **jak sprawdzić:** raport
+- kafelki „Rysunek”: rysunek ma co najmniej 60% szerokości karty na komputerze; etykieta/tytuł/opis/przycisk tylko, gdy wypełnione; cała karta prowadzi do linku; 2 karty w rzędzie przy 375×812 — **jak sprawdzić:** test Playwright na fixturze; zrzut karty `/o-nas` obok kafelka przy 1440×900
+- slider: Kompaktowy 360 px (375×812) / 400 px (1440×900); ¾ ≈ 75% wysokości okna (±2%); Połowa i Pełny ekran równe banerowi w tym samym oknie; brak pola = ¾ — **jak sprawdzić:** test Playwright; red proof: test domyślnego ¾ pada na `main`
+- zdjęcia: przy 1440×900, DPR 2, prawdziwa szerokość pobranego obrazu banera, slidera i kafelków ≥ szerokość pokazywana × 2 (albo szerokość źródła, gdy jest mniejsze), bez stałego `w=1600&h=800` w adresie — **jak sprawdzić:** test Playwright; red proof dla banera na `main`
+- warianty „Zdjęcie”/„Ikona” i wysokości banerów bez zmian — **jak sprawdzić:** dotychczasowe testy sekcji sklepu przechodzą bez zmian
+- `npm run test:unit`, `npm run build`, `npm run test:shop:local` zielone poza znanymi porażkami z `docs/deferred-tasks.md` — **jak sprawdzić:** wklejone podsumowania
+
+## Poza zakresem
+- automatycznie przewijany wąski pas banerów (osobne zadanie, w deferred)
+- treści w Sanity Studio i zapisy do datasetu
+- zmiana wyglądu kart na `/o-nas` i innych stron
+- bloki produktów, listing, karta produktu
+
+## Bramki STOP
+- podgląd na żywo na porcie pipeline'u, zanim agent poprosi o review
+- fixtura nie może trafić do buildu produkcyjnego
+
+## Kontekst
+- `src/components/sections/ClientSegmentsGrid.tsx`, `src/components/shop/ShopPageSections.tsx`, `src/components/shop/ShopHeroSlider.tsx`
+- `src/sanity/schemas/shop/shopTileGridBlock.ts`, `shopHeroSliderBlock.ts`, `shopBannerBlock.ts`, `src/sanity/queries.ts`
+- `src/lib/shop/testFixtures/shopSectionsFixture.ts`, `tests/shop/heroFixtureImages.ts`; HA-2.43, HA-2.44
+- `REFACTOR_PLAN.md`, `COLORS.md`
+
+## Notatki z realizacji
+
+## Decyzje techniczne
