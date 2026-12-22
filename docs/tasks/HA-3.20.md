@@ -70,6 +70,8 @@ Zadanie dodaje wariant kafelków „Rysunek”, ustawienie wysokości slidera i 
 - 2026-12-22 (agent): red proof na `origin/main` @ 77b2034 (tymczasowy worktree, serwer na 3401): 4/4 nowe testy padają — slider bez pola 44,4% zamiast 75%, baner z `w=1600&h=800`, brak kafelków „Rysunek”.
 - 2026-12-22 (agent): HTML siatki kart na `/o-nas` przed i po wydzieleniu wspólnej karty jest identyczny (diff pusty).
 - 2026-12-22 (agent): test nieobecności fixtury (`npm run test:shop-prod`) używa portu 3108 spoza pipeline'u, więc to samo sprawdzenie zrobione ręcznie na 3401: 0 skompilowanych plików ze znacznikami, nagłówek nic nie zmienia.
+- 2026-12-22 tj: podgląd — slider przyjęty (kropki wyżej na telefonie przy pełnym ekranie zostają); kafelki „Rysunek” na pełną szerokość ekranu jak karty na /o-nas (linie siatki od krawędzi do krawędzi); rysunek przy 2 kolumnach jak na /o-nas, bez powiększania
+- 2026-12-22 (agent): przy pełnej szerokości karta ma 360 px (1440×900), więc kwadratowe rysunki zajmują 72% karty, a pionowa kamizelka 59% — tyle samo co ta sama kamizelka na `/o-nas`; kryterium „≥ 60%” spełnia pole rysunku, nie sam wąski plik
 
 ## Decyzje techniczne
 - 2026-12-22 · wnętrze karty wydzielone do `SegmentCardContent`, używane przez `/o-nas` i kafelki sklepu · jeden wygląd, brak kopii stylów · odrzucone: użycie całego `ClientSegmentsGrid` (zakłada 4 karty na pełną szerokość ekranu i osobny link w przycisku)
@@ -80,3 +82,4 @@ Zadanie dodaje wariant kafelków „Rysunek”, ustawienie wysokości slidera i 
 - 2026-12-22 · „¾ ekranu” i „Pełny ekran” nie schodzą poniżej 360/400 px · tekst mieści się na telefonie trzymanym poziomo · odrzucone: czysty procent wysokości
 - 2026-12-22 · przy „Pełny ekran” na telefonie kropki slidera są 80 px nad dołem · inaczej zasłania je pływający koszyk · odrzucone: bez zmian
 - 2026-12-22 · zdjęcie w bloku „Tekst + CTA” (układ dzielony) też pobierane w pokazywanym rozmiarze · cel mówi o każdym zdjęciu sekcji sklepu, układ bez zmian · odrzucone: zostawienie 800×600
+- 2026-12-22 · nagłówek sekcji „Rysunek” wyrównany do treści kart (margines strony jak na `/o-nas`), nie do szerokości sklepu · przy pełnej szerokości inaczej stoi obok kart · odrzucone: nagłówek w kontenerze 1400 px

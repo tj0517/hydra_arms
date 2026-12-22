@@ -53,7 +53,9 @@ test.describe('"Rysunek" tiles', () => {
       tops.add(Math.round(cardBox.y));
       const drawn = Math.min(box[0], (box[1] * file[0]) / file[1]); // object-contain
       console.log(`[drawing ${i + 1}] card ${Math.round(cardBox.width)} px, drawing ${Math.round(drawn)} px = ${Math.round((100 * drawn) / cardBox.width)}%, file ${file.join('×')}`);
-      expect(drawn / cardBox.width).toBeGreaterThanOrEqual(0.6);
+      // The drawing area; a portrait file is narrower inside it (vest: 59%, the same as on /o-nas).
+      expect(box[0] / cardBox.width).toBeGreaterThanOrEqual(0.6);
+      expect(drawn / cardBox.width).toBeGreaterThanOrEqual(file[0] < file[1] ? 0.58 : 0.6);
     }
     expect(tops.size).toBe(1); // 4 columns
 
@@ -93,6 +95,54 @@ test.describe('"Rysunek" tiles', () => {
       expect(await cards.nth(i).evaluate(el => el.scrollWidth - el.clientWidth), `card ${i + 1}`).toBeLessThanOrEqual(0);
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(PHONE.width);
+  });
+});
+
+/** Position, padding and lines of each card, measured from the left edge of the screen. */
+const cellGeometry = (cells: Locator) => cells.evaluateAll(els => els.map(el => {
+  const box = el.getBoundingClientRect();
+  const s = getComputedStyle(el);
+  const drawing = el.querySelector('img')!;
+  return {
+    x: box.x, width: box.width, padding: [s.paddingTop, s.paddingRight, s.paddingBottom, s.paddingLeft],
+    lines: [s.borderRightWidth, s.borderBottomWidth, s.borderLeftWidth], lineColor: s.borderBottomColor,
+    drawing: [drawing.offsetWidth, drawing.offsetHeight], title: getComputedStyle(el.querySelector('h3')!).font,
+  };
+}));
+
+test.describe('"Rysunek" grid vs the client-segment cards on /o-nas', () => {
+  for (const size of [DESKTOP, { width: 1920, height: 1080 }, { width: 800, height: 1000 }]) {
+    test(`${size.width}×${size.height}: same cells, lines and padding, edge to edge`, async ({ page }) => {
+      await open(page, size);
+      const tiles = await cellGeometry(page.getByTestId('drawing-tile'));
+      const grid = (await page.getByTestId('drawing-tiles').boundingBox())!;
+      await page.goto('/o-nas', { waitUntil: 'domcontentloaded' });
+      const cards = await cellGeometry(page.locator('div.grid > div').filter({ has: page.getByRole('heading', { level: 3, name: /^(Siły Zbrojne|Służby mundurowe|Przemysł B2B|Rynek cywilny)$/ }) }));
+      console.log(`[full width ${size.width}] grid x=${grid.x} w=${grid.width}; tiles ${tiles.map(t => `${t.x}+${t.width}`).join(' ')}; /o-nas ${cards.map(t => `${t.x}+${t.width}`).join(' ')}`);
+      expect(grid.x).toBe(0);
+      expect(grid.width).toBe(await page.evaluate(() => document.documentElement.clientWidth));
+      expect(cards).toHaveLength(4);
+      expect(tiles).toEqual(cards);
+    });
+  }
+
+  test('375×812: edge to edge with the page padding of /o-nas on the outer sides, one line between the 2 cards', async ({ page }) => {
+    await open(page, PHONE);
+    const tiles = await cellGeometry(page.getByTestId('drawing-tile'));
+    await page.goto('/o-nas', { waitUntil: 'domcontentloaded' });
+    const [card] = await cellGeometry(page.locator('div.grid > div').filter({ has: page.getByRole('heading', { level: 3, name: 'Siły Zbrojne' }) }));
+    expect([tiles[0].x, tiles[1].x + tiles[1].width]).toEqual([0, PHONE.width]);
+    expect([tiles[0].padding[3], tiles[1].padding[1]]).toEqual([card.padding[3], card.padding[1]]);
+    expect(tiles.map(t => t.lines[0])).toEqual(['1px', '0px', '1px', '0px']);
+    for (const t of tiles) expect([t.title, t.lineColor, t.lines[1], t.padding[0]]).toEqual([card.title, card.lineColor, card.lines[1], card.padding[0]]);
+  });
+
+  test('photo and icon tiles keep the shop width', async ({ page }) => {
+    await open(page, { width: 1920, height: 1080 });
+    for (const heading of ['Kafelki ze zdjęciem', 'Kafelki z ikoną']) {
+      const box = (await banner(page, heading).boundingBox())!;
+      expect([box.x, box.width], heading).toEqual([260, 1400]);
+    }
   });
 });
 

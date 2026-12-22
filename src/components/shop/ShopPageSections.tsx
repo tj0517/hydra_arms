@@ -378,12 +378,52 @@ const tileSizes: Record<string, string> = {
   '5': '(max-width: 639px) 50vw, (max-width: 767px) 33vw, (max-width: 1399px) 20vw, 260px',
 }
 
-// "Rysunek" cards are 2 per row up to the desktop layout, like the 4-card grid on /o-nas.
-const drawingColsMap: Record<string, string> = {
-  '2': 'grid-cols-2',
-  '3': 'grid-cols-2 md:grid-cols-3',
-  '4': 'grid-cols-2 lg:grid-cols-4',
-  '5': 'grid-cols-2 md:grid-cols-3 xl:grid-cols-5',
+// "Rysunek" grid (HA-3.20): full screen width with the cells of ClientSegmentsGrid (/o-nas) —
+// page padding on the outer edges, a line between columns, none at the screen edge. Unlike
+// there, 2 cards per row on phones. One entry per window-width stage; class names stay literal.
+type CellStage = { perRow: number; first: string; middle: string; last: string }
+const TWO_PER_ROW: CellStage = {
+  perRow: 2,
+  first: 'pl-[clamp(32px,5vw,64px)] pr-3 sm:pr-[clamp(32px,5vw,64px)] border-r',
+  middle: '',
+  last: 'pl-3 sm:pl-[clamp(32px,5vw,64px)] pr-[clamp(32px,5vw,64px)] border-r-0',
+}
+const THREE_FROM_MD: CellStage = {
+  perRow: 3,
+  first: 'md:pl-[clamp(32px,5vw,64px)] md:pr-10 md:border-r',
+  middle: 'md:pl-10 md:pr-10 md:border-r',
+  last: 'md:pl-10 md:pr-[clamp(32px,5vw,64px)] md:border-r-0',
+}
+const drawingLayout: Record<string, { grid: string; stages: CellStage[] }> = {
+  '2': { grid: 'grid-cols-2', stages: [TWO_PER_ROW] },
+  '3': { grid: 'grid-cols-2 md:grid-cols-3', stages: [TWO_PER_ROW, THREE_FROM_MD] },
+  '4': {
+    grid: 'grid-cols-2 lg:grid-cols-4',
+    stages: [TWO_PER_ROW, {
+      perRow: 4,
+      first: 'lg:pl-[clamp(32px,5vw,64px)] lg:pr-8 lg:border-r',
+      middle: 'lg:pl-8 lg:pr-8 lg:border-r',
+      last: 'lg:pl-8 lg:pr-[clamp(32px,5vw,64px)] lg:border-r-0',
+    }],
+  },
+  '5': {
+    grid: 'grid-cols-2 md:grid-cols-3 xl:grid-cols-5',
+    stages: [TWO_PER_ROW, THREE_FROM_MD, {
+      perRow: 5,
+      first: 'xl:pl-[clamp(32px,5vw,64px)] xl:pr-8 xl:border-r',
+      middle: 'xl:pl-8 xl:pr-8 xl:border-r',
+      last: 'xl:pl-8 xl:pr-[clamp(32px,5vw,64px)] xl:border-r-0',
+    }],
+  },
+}
+
+function drawingCellClass(index: number, stages: CellStage[]): string {
+  return stages
+    .map(({ perRow, first, middle, last }) => {
+      const column = index % perRow
+      return column === 0 ? first : column === perRow - 1 ? last : middle
+    })
+    .join(' ')
 }
 
 function TileGridSection({ block }: { block: TileGridBlock }) {
@@ -391,11 +431,13 @@ function TileGridSection({ block }: { block: TileGridBlock }) {
   const cols = colsMap[block.columns ?? '4'] ?? colsMap['4']
   const sizes = tileSizes[block.columns ?? '4'] ?? tileSizes['4']
   const isIcon = block.variant === 'icon'
+  // "Rysunek" runs edge to edge; its heading lines up with the cards, as on /o-nas.
+  const isDrawing = block.variant === 'drawing'
 
   return (
-    <section className="py-10 md:py-16 max-w-[1400px] mx-auto px-[clamp(32px,5vw,64px)]">
+    <section className={`py-10 md:py-16 ${isDrawing ? '' : 'max-w-[1400px] mx-auto px-[clamp(32px,5vw,64px)]'}`}>
       {(block.heading || block.subtitle) && (
-        <div className="mb-6">
+        <div className={`mb-6 ${isDrawing ? 'px-[clamp(32px,5vw,64px)]' : ''}`}>
           {block.subtitle && (
             <p className="font-mono text-[12px] text-text-dim tracking-[0.3em] uppercase mb-1.5">
               {block.subtitle}
@@ -408,7 +450,7 @@ function TileGridSection({ block }: { block: TileGridBlock }) {
           )}
         </div>
       )}
-      {block.variant === 'drawing' ? (
+      {isDrawing ? (
         <DrawingTiles tiles={block.tiles} columns={block.columns ?? '4'} />
       ) : (
         <div className={`grid ${cols} gap-3`}>
@@ -464,37 +506,34 @@ function TileGridSection({ block }: { block: TileGridBlock }) {
 type Tile = NonNullable<TileGridBlock['tiles']>[number]
 
 /**
- * "Rysunek" variant (HA-3.20): the client-segment cards of /o-nas inside the shop container.
- * The grid is wider than the container by one cell padding on each side, so the card content
- * lines up with the section heading and the right border of the last column is clipped.
+ * "Rysunek" variant (HA-3.20): the client-segment cards of /o-nas, full screen width as there.
  */
 function DrawingTiles({ tiles, columns }: { tiles: Tile[]; columns: string }) {
+  const { grid, stages } = drawingLayout[columns] ?? drawingLayout['4']
   return (
-    <div className="border-t border-white/[0.08] overflow-hidden" data-testid="drawing-tiles">
-      <div className={`grid ${drawingColsMap[columns] ?? drawingColsMap['4']} -mx-3 sm:-mx-6 lg:-mx-8`}>
-        {tiles.map((tile) => {
-          const cell = 'flex flex-col border-r border-b border-white/[0.08] px-3 sm:px-6 lg:px-8 py-8 md:py-12'
-          const content = (
-            <SegmentCardContent
-              drawing={<TileDrawing tile={tile} />}
-              drawingHeight="h-[140px] sm:h-[180px] md:h-[260px]"
-              tag={tile.tag}
-              title={tile.label}
-              desc={tile.description}
-              ctaLabel={tile.link ? tile.ctaText : undefined}
-            />
-          )
-          return tile.link ? (
-            <Link key={tile._key} href={tile.link} className={cell} data-testid="drawing-tile">
-              {content}
-            </Link>
-          ) : (
-            <div key={tile._key} className={cell} data-testid="drawing-tile">
-              {content}
-            </div>
-          )
-        })}
-      </div>
+    <div className={`grid ${grid} border-t border-white/[0.08]`} data-testid="drawing-tiles">
+      {tiles.map((tile, i) => {
+        const cell = `flex flex-col border-b border-white/[0.08] py-8 md:py-12 ${drawingCellClass(i, stages)}`
+        const content = (
+          <SegmentCardContent
+            drawing={<TileDrawing tile={tile} />}
+            drawingHeight="h-[140px] sm:h-[180px] md:h-[260px]"
+            tag={tile.tag}
+            title={tile.label}
+            desc={tile.description}
+            ctaLabel={tile.link ? tile.ctaText : undefined}
+          />
+        )
+        return tile.link ? (
+          <Link key={tile._key} href={tile.link} className={cell} data-testid="drawing-tile">
+            {content}
+          </Link>
+        ) : (
+          <div key={tile._key} className={cell} data-testid="drawing-tile">
+            {content}
+          </div>
+        )
+      })}
     </div>
   )
 }
