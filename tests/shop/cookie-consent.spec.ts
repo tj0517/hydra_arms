@@ -54,6 +54,23 @@ test.describe('cookie consent', () => {
     expect(await stored(page)).toEqual(choice);
   });
 
+  for (const [width, height] of [[375, 667], [812, 375]]) {
+    test(`${width}×${height}: the window scrolls, its top and every button can be reached`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      const banner = await firstVisit(page);
+      const top = banner.getByText('hydra-arms@terminal', { exact: false });
+      await expect(top).toBeInViewport({ ratio: 1 });
+      await page.mouse.move(width / 2, height / 2);
+      for (const name of ['AKCEPTUJ WSZYSTKIE', 'ZAPISZ WYBÓR', 'TYLKO NIEZBĘDNE']) {
+        await page.mouse.wheel(0, 1000); // the wheel as the visitor uses it, not a scripted scroll
+        await expect(page.getByRole('button', { name, exact: true })).toBeInViewport({ ratio: 1 });
+      }
+      await page.mouse.wheel(0, -1000);
+      await expect(top).toBeInViewport({ ratio: 1 });
+      expect((await banner.locator('> div').nth(1).boundingBox())!.y).toBeGreaterThanOrEqual(0);
+    });
+  }
+
   test.describe('footer button "Ustawienia cookies"', () => {
     const settings = (page: Page) => page.locator('footer').getByRole('button', { name: 'Ustawienia cookies' });
     const banner = (page: Page) => page.locator('.cookies-banner');

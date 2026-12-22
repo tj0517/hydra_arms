@@ -58,11 +58,12 @@ const TEXT = {
   button: 'px-6 py-2.5',
 }
 // The values of BannerSection (ShopPageSections); a test compares the two on one page.
+// On a phone held sideways that type does not fit, so it is the phone type of TEXT (tj 2026-12-22).
 // `largeText` above is the bottom padding: 24 px over the dots, kept also when a single slide has none.
 const LARGE_TEXT = {
-  heading: 'shrink-0 text-4xl md:text-6xl max-w-2xl mb-4',
-  subtitle: 'shrink-0 text-lg md:text-xl max-w-xl mb-8',
-  button: 'shrink-0 px-8 py-3',
+  heading: 'shrink-0 text-4xl md:text-6xl max-w-2xl mb-4 sideways:text-2xl sideways:leading-tight sideways:max-w-xl sideways:mb-2',
+  subtitle: 'shrink-0 text-lg md:text-xl max-w-xl mb-8 sideways:text-sm sideways:max-w-lg sideways:mb-5',
+  button: 'shrink-0 px-8 py-3 sideways:px-6 sideways:py-2.5',
 }
 
 function SlideImage({ slide, frames, eager }: { slide: HeroSlide; frames: ImageFrame[]; eager: boolean }) {

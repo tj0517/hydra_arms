@@ -1,7 +1,7 @@
 ---
 id: HA-3.20
 title: Wygląd strony sklepu — kafelki „Rysunek” jak na /o-nas, wysokość slidera, ostre zdjęcia banerów i slidera
-status: review
+status: done
 difficulty: M
 model: claude-opus-5-6
 model_approved: null
@@ -41,7 +41,8 @@ Zadanie dodaje wariant kafelków „Rysunek”, ustawienie wysokości slidera i 
 - [x] fixtura deweloperska: siatka „Rysunek” (binoculars, vest, knife, flashlight), slider w każdej wysokości, baner szerszy niż 2:1
 - [x] STOP — podgląd na żywo przed prośbą o review
 - [x] slider: tekst na dole po lewej w rozmiarach dużego banera przy „Pełny ekran” i „¾ ekranu”
-- [ ] slider: najdłuższy tekst (80 + 160 znaków) na telefonie bokiem 812×375 — nie mieści się, czeka na decyzję tj
+- [x] slider: na telefonie bokiem (812×375) mniejszy tekst, 24/14 px, nadal na dole po lewej — najdłuższy tekst (80 + 160 znaków) się mieści
+- [x] okno cookies wyższe niż ekran przewija się wewnątrz ekranu
 - [x] stopka: przycisk „Ustawienia cookies” otwierający ponownie okno cookies
 - [x] push, PR z `--base main`, lista rzeczy do sprawdzenia na Vercel Preview i w `/studio`
 
@@ -50,7 +51,7 @@ Zadanie dodaje wariant kafelków „Rysunek”, ustawienie wysokości slidera i 
 - kafelki „Rysunek”: rysunek ma co najmniej 60% szerokości karty na komputerze; etykieta/tytuł/opis/przycisk tylko, gdy wypełnione; cała karta prowadzi do linku; 2 karty w rzędzie przy 375×812 — **jak sprawdzić:** test Playwright na fixturze; zrzut karty `/o-nas` obok kafelka przy 1440×900
 - slider: Kompaktowy 360 px (375×812) / 400 px (1440×900); ¾ ≈ 75% wysokości okna (±2%); Połowa i Pełny ekran równe banerowi w tym samym oknie; brak pola = ¾ — **jak sprawdzić:** test Playwright; red proof: test domyślnego ¾ pada na `main`
 - zdjęcia: przy 1440×900, DPR 2, prawdziwa szerokość pobranego obrazu banera, slidera i kafelków ≥ szerokość pokazywana × 2 (albo szerokość źródła, gdy jest mniejsze), bez stałego `w=1600&h=800` w adresie — **jak sprawdzić:** test Playwright; red proof dla banera na `main`
-- tekst slidera: pozycja i rozmiar przy pełnym i ¾, 1440×900 i 375×812; najdłuższy tekst nie zachodzi na kropki, strzałki, nagłówek strony i koszyk przy 1440×900, 375×812 i 812×375; połowa i kompaktowy w tych samych miejscach co przed zmianą — **jak sprawdzić:** testy Playwright, red proof na e551c7a, zmierzone pozycje przed i po
+- tekst slidera: pozycja i rozmiar przy pełnym i ¾, 1440×900 i 375×812; najdłuższy tekst nie zachodzi na kropki, strzałki, nagłówek strony i koszyk przy 1440×900, 375×812 i 812×375 (tu w rozmiarach 24/14 px); na niskich laptopach i małych telefonach przy ¾ może się nie zmieścić (decyzja tj); połowa i kompaktowy w tych samych miejscach co przed zmianą — **jak sprawdzić:** testy Playwright, red proof na e551c7a, zmierzone pozycje przed i po
 - „Ustawienia cookies”: akceptacja wszystkich → odświeżenie → okno ze stopki ma wszystkie przełączniki włączone → zapis z wyłączonymi analitycznymi; okno nie otwiera się samo przy powrocie; przycisk działa z klawiatury; jest na `/`, `/sklep`, karcie produktu, w kasie i na `/konto` — **jak sprawdzić:** testy Playwright, red proof na e551c7a
 - warianty „Zdjęcie”/„Ikona” i wysokości banerów bez zmian — **jak sprawdzić:** dotychczasowe testy sekcji sklepu przechodzą bez zmian
 - `npm run test:unit`, `npm run build`, `npm run test:shop:local` zielone poza znanymi porażkami z `docs/deferred-tasks.md` — **jak sprawdzić:** wklejone podsumowania
@@ -90,6 +91,10 @@ Zadanie dodaje wariant kafelków „Rysunek”, ustawienie wysokości slidera i 
 - 2026-12-22 (agent): red proof na e551c7a — odstęp przycisk → kropki 310 / 197,5 px (1440×900, pełny / ¾) i 203,5 / 170 px (375×812) zamiast 24 px, nagłówek 36 / 24 px zamiast 60 / 36 px; testy przycisku w stopce padają 4/4. Połowa i kompaktowy: pozycje przed i po identyczne (1440×900, 375×812, 812×375).
 - 2026-12-22 (agent): kontrast na prawie białym zdjęciu, najgorszy punkt tekstu: na telefonie nagłówek 1,4 → 3,9, podtytuł 1,6 → 4,8; na komputerze 2,6 → 4,1 i 2,3 → 6,2.
 - 2026-12-22 (agent): pełny `test:shop:local`: 605 passed, 3 skipped, 3 flaky (`listing.spec.ts:567`, `listing.spec.ts:613`, `verification/terms-and-banner.spec.ts:97`), 1 failed — `listing.spec.ts:630`: strona podała starą listę z pamięci podręcznej na dysku (wpis HA-3.17 w deferred) po ręcznym przywróceniu zamówienia `…2034`; osobno zielony.
+- 2026-12-22 tj: tekst dużego slidera na telefonie bokiem (poziomo i nisko, jak 812×375) w mniejszych rozmiarach 24/14 px, na dole po lewej; telefony pionowo, tablety i laptopy bez zmian
+- 2026-12-22 tj: bardzo długi tekst slidera na niskich laptopach i małych telefonach zostaje, jak jest; podtytuł nadal ucinany po 2 liniach — tj skróci teksty w Studio
+- 2026-12-22 tj: okno cookies na małych ekranach ma się przewijać, tak by dało się dojść do góry okna i każdego przycisku; tam, gdzie się mieści, bez zmian
+- 2026-12-22 tj: accepted, PR #95
 
 ## Decyzje techniczne
 - 2026-12-22 · wnętrze karty wydzielone do `SegmentCardContent`, używane przez `/o-nas` i kafelki sklepu · jeden wygląd, brak kopii stylów · odrzucone: użycie całego `ClientSegmentsGrid` (zakłada 4 karty na pełną szerokość ekranu i osobny link w przycisku)
@@ -110,3 +115,4 @@ Zadanie dodaje wariant kafelków „Rysunek”, ustawienie wysokości slidera i 
 - 2026-12-22 · wartości dużego banera są w sliderze powtórzone, a test porównuje oba na jednej stronie · `BannerSection` zostaje nietknięty · odrzucone: wspólna stała w kodzie banera
 - 2026-12-22 · podtytuł slidera nadal ucinany po 2 liniach · tak działał dotąd; bez tego najdłuższy tekst nie mieści się na telefonie przy ¾
 - 2026-12-22 · po otwarciu okna ze stopki klawiatura przechodzi do okna, a po zapisie wraca do przycisku · okno jest na końcu strony
+- 2026-12-22 · „telefon bokiem” to ekran poziomy, do 480 px wysokości · obejmuje telefony (375–430 px), nie obejmuje laptopów i tabletów

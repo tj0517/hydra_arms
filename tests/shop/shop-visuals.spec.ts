@@ -329,11 +329,11 @@ test.describe('slider text (tj review 2026-12-22)', () => {
   for (const size of [DESKTOP, PHONE, SIDEWAYS]) {
     for (const [name, fixture] of [['¾', ''], ['full', '-full']]) {
       test(`${size.width}×${size.height}, ${name}: the longest text covers nothing and is not cut`, async ({ page }) => {
-        // OPEN: does not fit on a phone held sideways; tj decides how (shown 2026-12-22). Turns red once it fits.
-        test.fail(size === SIDEWAYS, 'the longest text does not fit at 812×375');
         await open(page, size, `shop-visuals-long${fixture}`);
         const l = await layout(page);
         console.log(`[long ${size.width}×${size.height}] ${name} ${JSON.stringify(l)}`);
+        const fonts = (await type(page.getByTestId('hero-slide').first())).map(t => t.split(' | ')[0]);
+        expect(fonts).toEqual([[60, 20, 12], [36, 18, 12], [24, 14, 12]][[DESKTOP, PHONE, SIDEWAYS].indexOf(size)].map(n => `${n}px`));
         for (const part of ['heading', 'subtitle', 'cta'] as const) {
           const t = l[part];
           expect(t.top, `${part} inside the slider`).toBeGreaterThanOrEqual(l.slider.top);

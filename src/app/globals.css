@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* A phone held sideways; the lowest laptops and tablets are higher (HA-3.20) */
+@custom-variant sideways (@media (orientation: landscape) and (max-height: 480px));
+
 /* Cookie banner: hidden for returning visitors via inline-script attribute set before paint */
 html[data-cookies-ok] .cookies-banner {
   display: none;

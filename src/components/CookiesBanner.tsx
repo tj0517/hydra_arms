@@ -115,12 +115,13 @@ export default function CookiesBanner() {
 
   return (
     /* Backdrop */
-    <div className="cookies-banner fixed inset-0 z-[9999] flex items-center justify-center px-4">
+    // Scrolls when the window is taller than the screen; m-auto centres it otherwise and never cuts its top
+    <div data-lenis-prevent className="cookies-banner fixed inset-0 z-[9999] flex overflow-y-auto overscroll-contain px-4">
       {/* dim overlay */}
-      <div className="absolute inset-0 bg-black/[0.55]" />
+      <div className="fixed inset-0 bg-black/[0.55]" />
 
       {/* Terminal window */}
-      <div ref={windowRef} tabIndex={-1} className="relative w-full max-w-[640px] outline-none border border-accent/20 bg-[#060806] shadow-[0_0_80px_color-mix(in_srgb,var(--color-accent)_4%,transparent)] overflow-hidden">
+      <div ref={windowRef} tabIndex={-1} className="relative m-auto w-full max-w-[640px] outline-none border border-accent/20 bg-[#060806] shadow-[0_0_80px_color-mix(in_srgb,var(--color-accent)_4%,transparent)] overflow-hidden">
 
         {/* Scanlines */}
         <div

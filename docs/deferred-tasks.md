@@ -353,3 +353,4 @@ Format: data · źródło (zadanie/raport) · co zauważono · propozycja (zadan
 - 2026-12-22 · HA-3.20 · `cart.spec.ts:76` („adding same product twice increases quantity”) padł raz w CI (PR #95) i przeszedł przy ponowieniu · dopisać do niestabilnych testów
 - 2026-12-22 · HA-3.20 · `shop-flow.spec.ts:186` („typed before the page scripts are ready, Enter after they are…”) padł raz w CI (PR #95, commit e551c7a) i przeszedł przy ponowieniu · dopisać do niestabilnych testów
 - 2026-12-22 · HA-3.20 · przełączniki w oknie cookies nie podają stanu czytnikom ekranu (przycisk „Przełącz …” bez `aria-pressed`) · dodać stan, bez zmiany wyglądu
+- 2026-12-22 · HA-3.20 · niestabilne, zielone przy ponowieniu: `suggest.spec.ts:132` („375: mobile header field suggests”, CI, PR #95), `listing.spec.ts:567` („a filter change is a client navigation…”, lokalnie), `tests/site/keyboard.spec.ts:35` („open cart: focus moves in…”, lokalnie) · dopisać do niestabilnych testów
