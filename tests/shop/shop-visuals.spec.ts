@@ -121,7 +121,12 @@ test.describe('slider height', () => {
         const heading = (await slide.getByRole('heading').boundingBox())!;
         const cta = (await slide.getByRole('link').boundingBox())!;
         expect(heading.y).toBeGreaterThanOrEqual(90);
-        expect(cta.y + cta.height).toBeLessThanOrEqual(h - 24);
+        const dots = (await page.getByTestId('hero-dot').last().boundingBox())!;
+        expect(cta.y + cta.height).toBeLessThanOrEqual(dots.y);
+        // The floating cart button must not cover the dots while the slider is at the top of the page
+        const cart = (await page.getByTestId('cart-trigger').boundingBox())!;
+        const covered = dots.x + dots.width > cart.x && dots.y + dots.height > cart.y && dots.y < cart.y + cart.height;
+        expect(covered, `${name}: cart over the dots`).toBe(false);
       }
     });
   }

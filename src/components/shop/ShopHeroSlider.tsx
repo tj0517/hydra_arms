@@ -41,8 +41,9 @@ export interface HeroSliderBlock {
 const SWIPE_MIN_PX = 40
 
 // Screen-relative heights never drop below the compact one, so the text fits on a phone held sideways.
-const SLIDER_HEIGHTS: Record<string, { className: string; frames: ImageFrame[] }> = {
-  full: { className: 'h-screen min-h-[360px] md:min-h-[400px]', frames: fullWidthFrames(FULL_HEIGHT) },
+const SLIDER_HEIGHTS: Record<string, { className: string; dots?: string; frames: ImageFrame[] }> = {
+  // On a phone the floating cart button covers the bottom of the screen — the dots sit above it.
+  full: { className: 'h-screen min-h-[360px] md:min-h-[400px]', dots: 'bottom-20 md:bottom-3', frames: fullWidthFrames(FULL_HEIGHT) },
   'three-quarters': { className: 'h-[75vh] min-h-[360px] md:min-h-[400px]', frames: fullWidthFrames({ unit: 'vh', value: 75 }) },
   half: { className: 'h-[440px] md:h-[520px]', frames: fullWidthFrames(HALF_HEIGHT) },
   compact: { className: 'h-[360px] md:h-[400px]', frames: fullWidthFrames({ unit: 'px', phone: [360, 360], desktop: [400, 400] }) },
@@ -166,7 +167,7 @@ export default function ShopHeroSlider({ block }: { block: HeroSliderBlock }) {
           </button>
 
           {/* Dots */}
-          <div className="absolute bottom-3 inset-x-0 z-20 flex justify-center gap-1">
+          <div className={`absolute ${height.dots ?? 'bottom-3'} inset-x-0 z-20 flex justify-center gap-1`}>
             {slides.map((slide, i) => (
               <button
                 key={slide._key}
