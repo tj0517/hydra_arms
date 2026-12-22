@@ -30,21 +30,23 @@ export const shopTileGridBlock = defineType({
               title: 'Zdjęcie',
               type: 'image',
               options: { hotspot: true },
-              description: 'Używane jako tło, gdy pole „Tło kafelka” jest puste.',
+              description: 'Tylko wygląd „Zdjęcie”.',
             }),
             defineField({
               name: 'icon',
-              title: 'Ikona',
+              title: 'Rysunek techniczny',
               type: 'image',
               options: { accept: 'image/svg+xml,image/png' },
-              description: 'Ikona kategorii, najlepiej SVG, białe/jednokolorowe. W wyglądzie „Rysunek” — biały rysunek techniczny na przezroczystym tle (PNG lub SVG, ok. 1000×1000).',
+              description: 'Tylko wygląd „Rysunek”: biały rysunek techniczny na przezroczystym tle (PNG lub SVG, ok. 1000×1000).',
             }),
             defineField({
               name: 'background',
               title: 'Tło kafelka',
               type: 'image',
               options: { hotspot: true },
-              description: 'Tło kafelka — pod przyciemnieniem',
+              // Used only by the removed "Ikona" look. Kept hidden: without the field Studio would
+              // report the stored images as unknown data (HA-3.20).
+              hidden: true,
             }),
             defineField({
               name: 'link',
@@ -66,9 +68,9 @@ export const shopTileGridBlock = defineType({
             }),
           ],
           preview: {
-            select: { title: 'label', subtitle: 'link', image: 'image', icon: 'icon', background: 'background' },
-            prepare({ title, subtitle, image, icon, background }) {
-              return { title: title || '(bez etykiety)', subtitle, media: icon ?? background ?? image }
+            select: { title: 'label', subtitle: 'link', image: 'image', icon: 'icon' },
+            prepare({ title, subtitle, image, icon }) {
+              return { title: title || '(bez etykiety)', subtitle, media: icon ?? image }
             },
           },
         },
@@ -81,8 +83,8 @@ export const shopTileGridBlock = defineType({
       options: {
         list: [
           { title: 'Zdjęcie — etykieta na dole zdjęcia', value: 'photo' },
-          { title: 'Ikona — ikona i etykieta na przyciemnionym tle', value: 'icon' },
-          { title: 'Rysunek — duży rysunek techniczny jak na stronie O nas', value: 'drawing' },
+          // Value of the removed "Ikona" look, on purpose: grids saved with it become "Rysunek" (HA-3.20).
+          { title: 'Rysunek — duży rysunek techniczny jak na stronie O nas', value: 'icon' },
         ],
         layout: 'radio',
       },

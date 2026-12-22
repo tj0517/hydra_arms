@@ -58,13 +58,13 @@ interface TileGridBlock {
     description?: string
     image?: SanityImage
     icon?: SanityImage
-    background?: SanityImage
     link?: string
     tag?: string
     ctaText?: string
   }>
   columns?: '2' | '3' | '4' | '5'
-  variant?: 'photo' | 'icon' | 'drawing'
+  /** 'icon' = "Rysunek": it took over the value of the removed "Ikona" look, so grids saved with it need no change (HA-3.20). */
+  variant?: 'photo' | 'icon'
 }
 
 interface TextCtaBlock {
@@ -370,7 +370,7 @@ const colsMap: Record<string, string> = {
   '5': 'grid-cols-2 sm:grid-cols-3 md:grid-cols-5',
 }
 
-// Width of one photo/icon tile in colsMap (`sizes` of its image).
+// Width of one photo tile in colsMap (`sizes` of its image).
 const tileSizes: Record<string, string> = {
   '2': '(max-width: 639px) 100vw, (max-width: 1399px) 50vw, 640px',
   '3': '(max-width: 767px) 50vw, (max-width: 1399px) 33vw, 420px',
@@ -430,9 +430,8 @@ function TileGridSection({ block }: { block: TileGridBlock }) {
   if (!block.tiles?.length) return null
   const cols = colsMap[block.columns ?? '4'] ?? colsMap['4']
   const sizes = tileSizes[block.columns ?? '4'] ?? tileSizes['4']
-  const isIcon = block.variant === 'icon'
   // "Rysunek" runs edge to edge; its heading lines up with the cards, as on /o-nas.
-  const isDrawing = block.variant === 'drawing'
+  const isDrawing = block.variant === 'icon'
 
   return (
     <section className={`py-10 md:py-16 ${isDrawing ? '' : 'max-w-[1400px] mx-auto px-[clamp(32px,5vw,64px)]'}`}>
@@ -455,16 +454,6 @@ function TileGridSection({ block }: { block: TileGridBlock }) {
       ) : (
         <div className={`grid ${cols} gap-3`}>
           {block.tiles.map((tile) => {
-            if (isIcon) {
-              const inner = <IconTile tile={tile} sizes={sizes} />
-              return tile.link ? (
-                <Link key={tile._key} href={tile.link}>
-                  {inner}
-                </Link>
-              ) : (
-                <div key={tile._key}>{inner}</div>
-              )
-            }
             const inner = (
               <div className="group relative overflow-hidden border border-white/10 hover:border-accent/40 aspect-[4/3] flex items-end bg-white/[0.02] transition-all duration-300">
                 <SectionPicture
@@ -516,7 +505,7 @@ function DrawingTiles({ tiles, columns }: { tiles: Tile[]; columns: string }) {
         const cell = `flex flex-col border-b border-white/[0.08] py-8 md:py-12 ${drawingCellClass(i, stages)}`
         const content = (
           <SegmentCardContent
-            drawing={<TileDrawing tile={tile} />}
+            drawing={sourceArea(tile.icon) && <TileDrawing tile={tile} />}
             drawingHeight="h-[140px] sm:h-[180px] md:h-[260px]"
             tag={tile.tag}
             title={tile.label}
@@ -557,69 +546,6 @@ function TileDrawing({ tile }: { tile: Tile }) {
       className="w-full h-full object-contain"
       data-testid="tile-drawing"
     />
-  )
-}
-
-function IconTile({ tile, sizes }: { tile: Tile; sizes: string }) {
-  const bg = tile.background ?? tile.image
-  const iconUrl = tile.icon ? urlFor(tile.icon).url() : null
-
-  return (
-    <div className="group relative overflow-hidden border border-white/10 hover:border-accent/40 aspect-square sm:aspect-[4/3] flex flex-col items-center justify-center text-center bg-bg-card transition-all duration-300">
-      {sourceArea(bg) ? (
-        <>
-          {/* Square tile below sm, 4:3 above. */}
-          <SectionPicture
-            sources={[{ image: bg, frame: { minRatio: 1, maxRatio: 4 / 3, sizes: () => sizes } }]}
-            alt=""
-            className="transition-transform duration-500 group-hover:scale-[1.04]"
-            testId="tile-image"
-          />
-          <div className="absolute inset-0 bg-black/75 group-hover:bg-black/65 transition-colors duration-300" />
-        </>
-      ) : (
-        <div
-          aria-hidden
-          className="absolute inset-0"
-          style={{
-            backgroundImage:
-              'radial-gradient(circle at 50% 35%, rgba(19,255,21,0.07), transparent 60%), linear-gradient(rgba(192,200,199,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(192,200,199,0.05) 1px, transparent 1px)',
-            backgroundSize: '100% 100%, 24px 24px, 24px 24px',
-          }}
-        />
-      )}
-      <div className="relative z-10 px-2.5 py-3 md:px-4 md:py-4 flex flex-col items-center gap-2.5 md:gap-3 w-full">
-        {iconUrl && (
-          <span
-            aria-hidden
-            className="block shrink-0 w-9 h-9 md:w-12 md:h-12 bg-white group-hover:bg-accent group-hover:scale-110 transition-all duration-300"
-            style={{
-              maskImage: `url(${iconUrl})`,
-              WebkitMaskImage: `url(${iconUrl})`,
-              maskSize: 'contain',
-              WebkitMaskSize: 'contain',
-              maskRepeat: 'no-repeat',
-              WebkitMaskRepeat: 'no-repeat',
-              maskPosition: 'center',
-              WebkitMaskPosition: 'center',
-            }}
-          />
-        )}
-        <div>
-          {tile.label && (
-            <p className="text-[13px] sm:text-sm md:text-base font-semibold text-white leading-snug text-balance hyphens-auto group-hover:text-accent transition-colors">
-              {tile.label}
-            </p>
-          )}
-          {tile.description && (
-            <p className="font-mono text-[12px] text-white/50 mt-1 tracking-wider line-clamp-2">
-              {tile.description}
-            </p>
-          )}
-        </div>
-      </div>
-      <div className="absolute inset-x-0 bottom-0 h-px bg-accent origin-left scale-x-0 group-hover:scale-x-100 transition-transform duration-300" />
-    </div>
   )
 }
 

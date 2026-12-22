@@ -5,7 +5,7 @@ import CornerCTA from "@/components/ui/CornerCTA";
 
 interface SegmentCardContentProps {
   /** The drawing itself; fills the top of the card. */
-  drawing: ReactNode;
+  drawing?: ReactNode;
   drawingHeight?: string;
   tag?: string;
   title?: string;
@@ -17,6 +17,7 @@ interface SegmentCardContentProps {
 
 /**
  * Inside of a client-segment card: drawing, green tag, title, description, corner button.
+ * An empty field leaves no space: each margin belongs to a field that has something below it.
  * Shared by /o-nas, /uslugi, the home page (ClientSegmentsGrid) and the shop's "Rysunek" tiles (HA-3.20).
  */
 export default function SegmentCardContent({
@@ -28,17 +29,18 @@ export default function SegmentCardContent({
   ctaLabel,
   ctaHref,
 }: SegmentCardContentProps) {
+  const hasText = Boolean(tag || title || desc || ctaLabel);
   return (
     <>
-      <div className={`${drawingHeight} mb-6 md:mb-8`}>{drawing}</div>
+      {drawing && <div className={`${drawingHeight} ${hasText ? "mb-6 md:mb-8" : ""}`}>{drawing}</div>}
       <div className="flex flex-col flex-1">
         {tag && (
-          <div className="font-mono text-[12px] tracking-[0.25em] text-accent/70 border border-accent/20 px-2.5 py-1 inline-block mb-5 w-fit">
+          <div className={`font-mono text-[12px] tracking-[0.25em] text-accent/70 border border-accent/20 px-2.5 py-1 inline-block ${title || desc ? "mb-5" : ""} w-fit`}>
             {tag}
           </div>
         )}
         {title && (
-          <h3 className="text-[clamp(1.4rem,2vw,1.9rem)] font-normal text-text leading-[1.1] mb-4">
+          <h3 className={`text-[clamp(1.4rem,2vw,1.9rem)] font-normal text-text leading-[1.1] ${desc ? "mb-4" : ""}`}>
             {title}
           </h3>
         )}

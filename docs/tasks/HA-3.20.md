@@ -72,6 +72,8 @@ Zadanie dodaje wariant kafelków „Rysunek”, ustawienie wysokości slidera i 
 - 2026-12-22 (agent): test nieobecności fixtury (`npm run test:shop-prod`) używa portu 3108 spoza pipeline'u, więc to samo sprawdzenie zrobione ręcznie na 3401: 0 skompilowanych plików ze znacznikami, nagłówek nic nie zmienia.
 - 2026-12-22 tj: podgląd — slider przyjęty (kropki wyżej na telefonie przy pełnym ekranie zostają); kafelki „Rysunek” na pełną szerokość ekranu jak karty na /o-nas (linie siatki od krawędzi do krawędzi); rysunek przy 2 kolumnach jak na /o-nas, bez powiększania
 - 2026-12-22 (agent): przy pełnej szerokości karta ma 360 px (1440×900), więc kwadratowe rysunki zajmują 72% karty, a pionowa kamizelka 59% — tyle samo co ta sama kamizelka na `/o-nas`; kryterium „≥ 60%” spełnia pole rysunku, nie sam wąski plik
+- 2026-12-22 tj: druga runda podglądu przyjęta; wariant kafelka „Ikona” usunięty całkiem — zapisane „icon” renderuje się jako „Rysunek”; puste pola karty nie zostawiają miejsca
+- 2026-12-22 (agent): puste pola — red proof na kodzie sprzed zmiany: 16 px po pustym opisie (tytuł → przycisk 48 zamiast 32 px; sam tytuł: 16 px pustego miejsca pod nim). Po zmianie 32 px i 0 px. Rząd mieszany bez zmian w zachowaniu: przyciski w jednej linii jak na `/o-nas`, w karcie bez opisu odstęp tytuł → przycisk 116 px przy 1440 (opis 3 linie) i 185 px przy 375 (opis 6 linii)
 
 ## Decyzje techniczne
 - 2026-12-22 · wnętrze karty wydzielone do `SegmentCardContent`, używane przez `/o-nas` i kafelki sklepu · jeden wygląd, brak kopii stylów · odrzucone: użycie całego `ClientSegmentsGrid` (zakłada 4 karty na pełną szerokość ekranu i osobny link w przycisku)
@@ -83,3 +85,6 @@ Zadanie dodaje wariant kafelków „Rysunek”, ustawienie wysokości slidera i 
 - 2026-12-22 · przy „Pełny ekran” na telefonie kropki slidera są 80 px nad dołem · inaczej zasłania je pływający koszyk · odrzucone: bez zmian
 - 2026-12-22 · zdjęcie w bloku „Tekst + CTA” (układ dzielony) też pobierane w pokazywanym rozmiarze · cel mówi o każdym zdjęciu sekcji sklepu, układ bez zmian · odrzucone: zostawienie 800×600
 - 2026-12-22 · nagłówek sekcji „Rysunek” wyrównany do treści kart (margines strony jak na `/o-nas`), nie do szerokości sklepu · przy pełnej szerokości inaczej stoi obok kart · odrzucone: nagłówek w kontenerze 1400 px
+- 2026-12-22 · „Rysunek” zapisuje się w Studio jako `icon` (wartość po usuniętej „Ikonie”) · Studio odrzuca wartość spoza listy i zablokowałoby publikację strony sklepu, a tak zapisana siatka ma od razu zaznaczony „Rysunek” · odrzucone: nowa wartość `drawing` z wyjątkiem w rendererze i w walidacji
+- 2026-12-22 · pole „Tło kafelka” ukryte w Studio, nie usunięte · używała go tylko „Ikona”; po usunięciu Studio zgłaszałoby zapisane tła jako nieznane dane · odrzucone: usunięcie pola
+- 2026-12-22 · kafelek bez rysunku nie rezerwuje miejsca na rysunek · ta sama zasada co dla pozostałych pustych pól · odrzucone: puste 260 px

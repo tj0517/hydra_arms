@@ -18,7 +18,7 @@ async function open(page: Page, size: { width: number; height: number }, fixture
   await page.goto('/sklep', { waitUntil: 'domcontentloaded' });
   await hideBanner(page);
   await page.addStyleTag({ content: 'nextjs-portal { display: none !important; }' });
-  await page.getByTestId('hero-slider').waitFor({ timeout: 20_000 });
+  await page.getByTestId(fixture === 'shop-visuals-empty' ? 'drawing-tiles' : 'hero-slider').first().waitFor({ timeout: 20_000 });
 }
 
 const heightOf = async (l: Locator) => (await l.boundingBox())!.height;
@@ -41,7 +41,7 @@ async function measure(image: Locator) {
 test.describe('"Rysunek" tiles', () => {
   test('1440×900: large drawing, only the filled fields, the whole card is the link', async ({ page }) => {
     await open(page, DESKTOP);
-    const cards = page.getByTestId('drawing-tile');
+    const cards = mainTiles(page);
     await expect(cards).toHaveCount(4);
     await cards.first().scrollIntoViewIfNeeded();
 
@@ -85,7 +85,7 @@ test.describe('"Rysunek" tiles', () => {
 
   test('375×812: 2 cards per row, nothing sticks out of a card', async ({ page }) => {
     await open(page, PHONE);
-    const cards = page.getByTestId('drawing-tile');
+    const cards = mainTiles(page);
     await expect(cards).toHaveCount(4);
     const boxes = await Promise.all([0, 1, 2, 3].map(async i => (await cards.nth(i).boundingBox())!));
     expect(boxes[0].y).toBe(boxes[1].y);
@@ -97,6 +97,9 @@ test.describe('"Rysunek" tiles', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(PHONE.width);
   });
 });
+
+/** The main "Rysunek" grid of the fixture. */
+const mainTiles = (page: Page) => banner(page, 'Kategorie z rysunkiem').getByTestId('drawing-tile');
 
 /** Position, padding and lines of each card, measured from the left edge of the screen. */
 const cellGeometry = (cells: Locator) => cells.evaluateAll(els => els.map(el => {
@@ -114,8 +117,8 @@ test.describe('"Rysunek" grid vs the client-segment cards on /o-nas', () => {
   for (const size of [DESKTOP, { width: 1920, height: 1080 }, { width: 800, height: 1000 }]) {
     test(`${size.width}×${size.height}: same cells, lines and padding, edge to edge`, async ({ page }) => {
       await open(page, size);
-      const tiles = await cellGeometry(page.getByTestId('drawing-tile'));
-      const grid = (await page.getByTestId('drawing-tiles').boundingBox())!;
+      const tiles = await cellGeometry(mainTiles(page));
+      const grid = (await page.getByTestId('drawing-tiles').first().boundingBox())!;
       await page.goto('/o-nas', { waitUntil: 'domcontentloaded' });
       const cards = await cellGeometry(page.locator('div.grid > div').filter({ has: page.getByRole('heading', { level: 3, name: /^(Siły Zbrojne|Służby mundurowe|Przemysł B2B|Rynek cywilny)$/ }) }));
       console.log(`[full width ${size.width}] grid x=${grid.x} w=${grid.width}; tiles ${tiles.map(t => `${t.x}+${t.width}`).join(' ')}; /o-nas ${cards.map(t => `${t.x}+${t.width}`).join(' ')}`);
@@ -128,7 +131,7 @@ test.describe('"Rysunek" grid vs the client-segment cards on /o-nas', () => {
 
   test('375×812: edge to edge with the page padding of /o-nas on the outer sides, one line between the 2 cards', async ({ page }) => {
     await open(page, PHONE);
-    const tiles = await cellGeometry(page.getByTestId('drawing-tile'));
+    const tiles = await cellGeometry(mainTiles(page));
     await page.goto('/o-nas', { waitUntil: 'domcontentloaded' });
     const [card] = await cellGeometry(page.locator('div.grid > div').filter({ has: page.getByRole('heading', { level: 3, name: 'Siły Zbrojne' }) }));
     expect([tiles[0].x, tiles[1].x + tiles[1].width]).toEqual([0, PHONE.width]);
@@ -137,13 +140,75 @@ test.describe('"Rysunek" grid vs the client-segment cards on /o-nas', () => {
     for (const t of tiles) expect([t.title, t.lineColor, t.lines[1], t.padding[0]]).toEqual([card.title, card.lineColor, card.lines[1], card.padding[0]]);
   });
 
-  test('photo and icon tiles keep the shop width', async ({ page }) => {
+  test('photo tiles keep the shop width', async ({ page }) => {
     await open(page, { width: 1920, height: 1080 });
-    for (const heading of ['Kafelki ze zdjęciem', 'Kafelki z ikoną']) {
-      const box = (await banner(page, heading).boundingBox())!;
-      expect([box.x, box.width], heading).toEqual([260, 1400]);
-    }
+    const box = (await banner(page, 'Kafelki ze zdjęciem').boundingBox())!;
+    expect([box.x, box.width]).toEqual([260, 1400]);
   });
+});
+
+test('a grid saved earlier as "Ikona" shows as "Rysunek": large drawings, no tile background', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', e => { if (!/setAttribute/.test(e.message)) errors.push(e.message); }); // dismissCookies runs before <html> exists
+  await open(page, DESKTOP);
+  const section = banner(page, 'Zapisane jako ikona');
+  const cards = section.getByTestId('drawing-tile');
+  await expect(cards).toHaveCount(2);
+  await expect(section.getByTestId('tile-image')).toHaveCount(0); // the stored background / photo is not used
+  for (const [i, href] of ['/sklep?cat=4003', '/sklep?cat=2003'].entries()) {
+    await expect(cards.nth(i)).toHaveAttribute('href', href);
+    const { box } = await measure(cards.nth(i).getByTestId('tile-drawing'));
+    expect(box[1]).toBe(260);
+  }
+  const box = (await section.getByTestId('drawing-tiles').boundingBox())!;
+  expect([box.x, box.width]).toEqual([0, DESKTOP.width]);
+  expect(errors).toEqual([]);
+});
+
+test.describe('empty card fields leave no space', () => {
+  /** Vertical distances inside each card, in px. */
+  const layout = (page: Page, heading: string) => banner(page, heading).getByTestId('drawing-tile').evaluateAll(els => els.map(el => {
+    const rect = (e: Element) => e.getBoundingClientRect();
+    const title = el.querySelector('h3')!;
+    const desc = el.querySelector('p');
+    const button = [...el.querySelectorAll('span')].find(s => s.textContent === 'Zobacz produkty')?.closest('div');
+    const last = button ?? desc ?? title;
+    const s = getComputedStyle(el);
+    const px = (n: number) => Math.round(n * 10) / 10;
+    return {
+      titleToButton: button ? px(rect(button).top - rect(title).bottom) : null,
+      descToButton: button && desc ? px(rect(button).top - rect(desc).bottom) : null,
+      drawingToTitle: px(rect(title).top - rect(el.querySelector('img')!).bottom),
+      // what is left under the last filled field, beyond the card padding and line
+      unused: px(rect(el).bottom - rect(last).bottom - parseFloat(s.paddingBottom) - parseFloat(s.borderBottomWidth)),
+      buttonTop: button ? px(rect(button).top) : null,
+    };
+  }));
+
+  for (const size of [DESKTOP, PHONE]) {
+    const at = `${size.width}×${size.height}`;
+    const drawingGap = size === DESKTOP ? 32 : 24; // the drawing's own bottom margin, as on /o-nas
+
+    test(`${at}: (a) title + button, (b) title only`, async ({ page }) => {
+      await open(page, size, 'shop-visuals-empty');
+      const a = await layout(page, 'Tytuł i przycisk');
+      const b = await layout(page, 'Sam tytuł');
+      console.log(`[empty ${at}] a ${JSON.stringify(a[0])}\n[empty ${at}] b ${JSON.stringify(b[0])}`);
+      for (const c of a) expect(c).toMatchObject({ titleToButton: 32, drawingToTitle: drawingGap, unused: 0 });
+      for (const c of b) expect(c).toMatchObject({ titleToButton: null, drawingToTitle: drawingGap, unused: 0 });
+    });
+
+    test(`${at}: (c) mixed row — buttons in one line, as on /o-nas`, async ({ page }) => {
+      await open(page, size, 'shop-visuals-empty');
+      const c = await layout(page, 'Rząd mieszany');
+      console.log(`[empty ${at}] c ${JSON.stringify(c)}`);
+      expect(c[0].descToButton).toBe(32);
+      for (let row = 0; row < 4; row += size === DESKTOP ? 4 : 2) {
+        const tops = c.slice(row, row + (size === DESKTOP ? 4 : 2)).map(x => x.buttonTop);
+        expect(new Set(tops).size).toBe(1);
+      }
+    });
+  }
 });
 
 test.describe('slider height', () => {
@@ -209,7 +274,6 @@ test.describe('sharp images on a 2× screen', () => {
     expectSharp('slide ¾', await measure(page.getByTestId('hero-slide-image').first()), 3840);
     expectSharp('drawing', await measure(page.getByTestId('tile-drawing').first()), 1000);
     expectSharp('photo tile', await measure(page.getByAltText('Zdjęcie A')), 2400);
-    expectSharp('icon tile background', await measure(page.getByTestId('tile-image').nth(2)), 2400);
   });
 });
 
@@ -223,11 +287,20 @@ test.describe('screenshots', () => {
         await page.waitForTimeout(1000);
         await page.screenshot({ path: `${SHOT_DIR}/slider${f || '-three-quarters'}-${name}.png` });
       }
-      const tiles = page.getByTestId('drawing-tiles');
+      const tiles = page.getByTestId('drawing-tiles').first();
       for (let i = 0; i < 4; i++) await measure(page.getByTestId('tile-drawing').nth(i));
       await tiles.evaluate(el => window.scrollTo(0, el.getBoundingClientRect().top + scrollY - 200));
       await page.waitForTimeout(2000);
       await page.screenshot({ path: `${SHOT_DIR}/tiles-${name}.png` });
+
+      await open(page, size, 'shop-visuals-empty');
+      for (const [file, heading] of [['a', 'Tytuł i przycisk'], ['b', 'Sam tytuł'], ['c', 'Rząd mieszany']]) {
+        const section = banner(page, heading);
+        for (let i = 0; i < 4; i++) await measure(section.getByTestId('tile-drawing').nth(i));
+        await section.evaluate(el => window.scrollTo(0, el.getBoundingClientRect().top + scrollY - 80));
+        await page.waitForTimeout(1500);
+        await page.screenshot({ path: `${SHOT_DIR}/empty-${file}-${name}.png` });
+      }
     });
   }
 });

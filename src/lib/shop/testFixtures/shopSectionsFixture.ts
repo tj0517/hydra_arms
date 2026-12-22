@@ -111,7 +111,7 @@ const VISUALS_SECTIONS: ShopSection[] = [
     _type: 'shopTileGridBlock',
     subtitle: 'Katalog',
     heading: 'Kategorie z rysunkiem',
-    variant: 'drawing',
+    variant: 'icon',
     columns: '4',
     tiles: [
       {
@@ -153,15 +153,34 @@ const VISUALS_SECTIONS: ShopSection[] = [
     ],
   },
   {
-    _key: 'ha320-icon', _type: 'shopTileGridBlock', heading: 'Kafelki z ikoną', variant: 'icon', columns: '2',
+    // A grid saved in Studio before HA-3.20 as "Ikona": no tag or button; a photo that must not show
+    _key: 'ha320-legacy', _type: 'shopTileGridBlock', heading: 'Zapisane jako ikona', variant: 'icon', columns: '4',
     tiles: [
-      { _key: 'i1', label: 'Ikona A', link: '/sklep', background: img('image-ha320photo-2400x1600-png'), icon: img('image-ha320knife-1000x1000-png') },
-      { _key: 'i2', label: 'Ikona B', link: '/sklep', icon: img('image-ha320flashlight-1000x1000-png') },
+      { _key: 'i1', label: 'Ikona A', description: 'Opis', link: '/sklep?cat=4003', icon: img('image-ha320knife-1000x1000-png') },
+      { _key: 'i2', label: 'Ikona B', link: '/sklep?cat=2003', image: img('image-ha320photo-2400x1600-png'), icon: img('image-ha320flashlight-1000x1000-png') },
     ],
   },
 ]
 
+/** Cards with empty fields: only title + button, only title, and a row where some have a description. */
+type DrawingTile = NonNullable<Extract<ShopSection, { _type: 'shopTileGridBlock' }>['tiles']>[number]
+const emptyFieldsGrid = (key: string, heading: string, extra: Array<Partial<DrawingTile>>): ShopSection => ({
+  _key: `ha320-${key}`, _type: 'shopTileGridBlock', heading, variant: 'icon', columns: '4',
+  tiles: ['Lornetki', 'Kamizelki', 'Noże', 'Latarki'].map((label, i) => ({
+    _key: `${key}${i}`, label, link: '/sklep',
+    icon: img(['image-ha320binoculars-1000x1000-png', 'image-ha320vest-738x910-png', 'image-ha320knife-1000x1000-png', 'image-ha320flashlight-1000x1000-png'][i]),
+    ...extra[i % extra.length],
+  })),
+})
+const BUTTON = { ctaText: 'Zobacz produkty' }
+const EMPTY_FIELDS: ShopSection[] = [
+  emptyFieldsGrid('a', 'Tytuł i przycisk', [BUTTON]),
+  emptyFieldsGrid('b', 'Sam tytuł', [{}]),
+  emptyFieldsGrid('c', 'Rząd mieszany', [{ ...BUTTON, description: 'Lornetki, lunety i kolimatory do obserwacji i strzelectwa, od sprawdzonych producentów.' }, BUTTON]),
+]
+
 export function shopSectionsFixture(name: string): ShopSection[] | null {
+  if (name === 'shop-visuals-empty') return EMPTY_FIELDS
   if (name === 'shop-visuals') return [VISUALS_SLIDER, ...VISUALS_SECTIONS]
   if (name === 'shop-visuals-full') return [{ ...VISUALS_SLIDER, height: 'full' }, ...VISUALS_SECTIONS]
   if (name === 'shop-visuals-half') return [{ ...VISUALS_SLIDER, height: 'half' }, ...VISUALS_SECTIONS]
