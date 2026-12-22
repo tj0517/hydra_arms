@@ -65,5 +65,18 @@ Zadanie dodaje wariant kafelków „Rysunek”, ustawienie wysokości slidera i 
 - `REFACTOR_PLAN.md`, `COLORS.md`
 
 ## Notatki z realizacji
+- 2026-12-22 (agent): prompt przewidywał model Sonnet; sesja działała na `claude-opus-5-6` i to jest wpisane w `model:`.
+- 2026-12-22 (agent): stan wyjściowy (DPR 2, 1440×900): baner 1440×520 dostawał plik 1600×800 wycięty ze środka/hotspotu, kafelek „Zdjęcie” 628×471 plik 600×400, tło „Ikony” 628×471 plik 600×450, slider 1440×400 plik 2560×711. Po zmianie: baner 3200×1000 (źródło 3840×1200) albo całe 1920×600, kafelki 1280×960, slider ¾ 3200×1600.
+- 2026-12-22 (agent): red proof na `origin/main` @ 77b2034 (tymczasowy worktree, serwer na 3401): 4/4 nowe testy padają — slider bez pola 44,4% zamiast 75%, baner z `w=1600&h=800`, brak kafelków „Rysunek”.
+- 2026-12-22 (agent): HTML siatki kart na `/o-nas` przed i po wydzieleniu wspólnej karty jest identyczny (diff pusty).
+- 2026-12-22 (agent): test nieobecności fixtury (`npm run test:shop-prod`) używa portu 3108 spoza pipeline'u, więc to samo sprawdzenie zrobione ręcznie na 3401: 0 skompilowanych plików ze znacznikami, nagłówek nic nie zmienia.
 
 ## Decyzje techniczne
+- 2026-12-22 · wnętrze karty wydzielone do `SegmentCardContent`, używane przez `/o-nas` i kafelki sklepu · jeden wygląd, brak kopii stylów · odrzucone: użycie całego `ClientSegmentsGrid` (zakłada 4 karty na pełną szerokość ekranu i osobny link w przycisku)
+- 2026-12-22 · przycisk w kafelku jest tekstem w linku całej karty (`CornerCTA` bez `href`) · bez linku w linku, ten sam hover · odrzucone: drugi link nałożony na kartę
+- 2026-12-22 · przycisk bez wypełnionego „Link” się nie pokazuje · jak w banerze; inaczej prowadziłby donikąd · odrzucone: martwy przycisk
+- 2026-12-22 · zdjęcia sekcji idą prosto z CDN Sanity (`SectionPicture`), z kadrem na zakres szerokości okna · tak działał już slider; proporcje pudełka zależą od okna, więc jeden stały kadr zawsze coś obcina · odrzucone: `next/image` (drugie przeskalowanie i jeden kadr dla wszystkich ekranów)
+- 2026-12-22 · limit 3200 px i nigdy więcej niż ma plik źródłowy · większe pliki nie dają widocznej różnicy · odrzucone: powiększanie małych zdjęć na CDN
+- 2026-12-22 · „¾ ekranu” i „Pełny ekran” nie schodzą poniżej 360/400 px · tekst mieści się na telefonie trzymanym poziomo · odrzucone: czysty procent wysokości
+- 2026-12-22 · przy „Pełny ekran” na telefonie kropki slidera są 80 px nad dołem · inaczej zasłania je pływający koszyk · odrzucone: bez zmian
+- 2026-12-22 · zdjęcie w bloku „Tekst + CTA” (układ dzielony) też pobierane w pokazywanym rozmiarze · cel mówi o każdym zdjęciu sekcji sklepu, układ bez zmian · odrzucone: zostawienie 800×600
